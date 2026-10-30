@@ -23,3 +23,20 @@ NLP term project (Afyon Kocatepe University). At the end of each phase, this fil
 - `pytest` was run, but no tests ran because none exist yet.
 - Because `CLAUDE.md` was created with exactly the requested content, the Phase 0 box in the "Phase status" section was not ticked.
 - No data was downloaded; whether CodeSearchNet loads with `datasets` 5.x will be tested in Phase 1.
+
+## 2026-10-30 — Phase 0 follow-up: English log, GitHub setup
+
+**Author:** yagmurdemirkaya
+
+**What was done**
+- Switched the project log to English and translated the Phase 0 entry; only the final report stays in Turkish.
+- Added the "Collaboration" section and two Decisions log entries to `CLAUDE.md`.
+- Added the remote `https://github.com/yagmurdemirkaya/nlp-code-search.git` and pushed `main`.
+
+**Results / decisions**
+- Workflow from Phase 1 on: one branch per phase, a pull request for each, and the other team member reviews and merges.
+- `gh` 2.101.0 is installed and authenticated as `yagmurdemirkaya`.
+
+**Problems / deviations from the plan**
+- The remote already had one commit containing a one-line `README.md`. It was merged with `--allow-unrelated-histories`, keeping our `README.md`. No force-push was used.
+- This setup work was committed directly to `main`, as requested; the branch rule applies from Phase 1.
