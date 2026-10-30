@@ -1,0 +1,18 @@
+# Data (never committed; see CLAUDE.md)
+data/
+*.npy
+
+# Python
+.venv/
+__pycache__/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Hugging Face cache (if pointed inside the repo)
+.cache/
+.huggingface/
+hf_cache/
+
+# macOS
+.DS_Store
