@@ -1,25 +1,25 @@
-# Proje Günlüğü — Doğal Dille Kod Arama
+# Project Log — Natural-Language Code Search
 
-NLP dönem projesi (Afyon Kocatepe Üniversitesi). Her aşamanın sonunda bu dosyaya yapılanlar, sonuçlar/kararlar ve sorunlar (başarısız denemeler ve plandan sapmalar dahil) yazılır.
+NLP term project (Afyon Kocatepe University). At the end of each phase, this file records what was done, results/decisions, and problems (including failed attempts and deviations from the plan).
 
-## 2026-10-30 — Aşama 0: Kurulum
+## 2026-10-30 — Phase 0: Setup
 
-**Yazar:** yagmurdemirkaya
+**Author:** yagmurdemirkaya
 
-**Yapılanlar**
-- `CLAUDE.md`, `.gitignore`, `requirements.txt` ve `README.md` oluşturuldu.
-- Klasör yapısı kuruldu; `src/` altındaki modüller yalnızca açıklama satırı (docstring) içeren boş dosyalar olarak eklendi. Veri işleme, arama veya değerlendirme kodu yazılmadı.
-- `.venv` içinde Python 3.11.16 sanal ortamı oluşturuldu ve bağımlılıklar kuruldu.
-- Git deposu başlatıldı, ilk commit atıldı.
+**What was done**
+- Created `CLAUDE.md`, `.gitignore`, `requirements.txt` and `README.md`.
+- Set up the folder structure; the modules under `src/` were added as empty files containing only a docstring. No data processing, retrieval or evaluation code was written.
+- Created a Python 3.11.16 virtual environment in `.venv` and installed the dependencies.
+- Initialized the git repository and made the first commit.
 
-**Sonuçlar / kararlar**
-- Sürümler: numpy 2.4.6, scipy 1.17.1, pandas 3.1.0, datasets 5.1.0, huggingface_hub 2.4.0, torch 2.15.0, transformers 5.22.1, sentence-transformers 6.2.0, bm25s 0.3.16, matplotlib 3.11.2, tqdm 4.70.1, pytest 9.2.0.
-- 12 paketin tamamı sorunsuz içe aktarıldı; `uv pip check` uyumsuzluk bulmadı.
-- Torch MPS kullanılabilir durumda; MPS üzerinde basit bir tensör işlemi doğru sonuç verdi.
+**Results / decisions**
+- Versions: numpy 2.4.6, scipy 1.17.1, pandas 3.1.0, datasets 5.1.0, huggingface_hub 2.4.0, torch 2.15.0, transformers 5.22.1, sentence-transformers 6.2.0, bm25s 0.3.16, matplotlib 3.11.2, tqdm 4.70.1, pytest 9.2.0.
+- All 12 packages imported without problems; `uv pip check` found no incompatibilities.
+- Torch MPS is available; a simple tensor operation on MPS gave the correct result.
 
-**Sorunlar / plandan sapmalar**
-- Makinede Python 3.11 yüklü değildi (sistem Python'u 3.9.6). Python 3.11 `uv` ile indirildi ve sanal ortam `uv venv` ile oluşturuldu; bu nedenle `.venv` içinde `pip` yoktur, paketler `uv pip` ile kurulur.
-- `requirements.txt` yalnızca doğrudan bağımlılıkları sabitler; dolaylı bağımlılıkların sürümleri sabit değildir.
-- `pytest` çalıştırıldı ancak henüz test olmadığı için hiçbir test koşmadı.
-- `CLAUDE.md` birebir istenen içerikle oluşturulduğu için "Phase status" bölümündeki Aşama 0 kutusu işaretlenmedi.
-- Veri indirilmedi; `datasets` 5.x ile CodeSearchNet'in yüklenip yüklenemediği Aşama 1'de sınanacak.
+**Problems / deviations from the plan**
+- Python 3.11 was not installed on the machine (the system Python is 3.9.6). Python 3.11 was downloaded with `uv` and the virtual environment was created with `uv venv`; as a result `.venv` has no `pip`, and packages are installed with `uv pip`.
+- `requirements.txt` pins only the direct dependencies; versions of indirect dependencies are not pinned.
+- `pytest` was run, but no tests ran because none exist yet.
+- Because `CLAUDE.md` was created with exactly the requested content, the Phase 0 box in the "Phase status" section was not ticked.
+- No data was downloaded; whether CodeSearchNet loads with `datasets` 5.x will be tested in Phase 1.
