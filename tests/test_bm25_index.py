@@ -114,3 +114,11 @@ def test_test_split_refused_without_flag() -> None:
 
     with pytest.raises(SystemExit):
         load_split("test")
+
+
+def test_b_extension_requires_previous_summary() -> None:
+    from src.bm25_experiments import B_EXTENSION, main
+
+    assert B_EXTENSION == (1.0,)  # b = 1.0 is the upper end of the valid range [0, 1]
+    with pytest.raises(SystemExit):
+        main(["--stage", "b-extension"])

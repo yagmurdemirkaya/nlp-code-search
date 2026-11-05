@@ -265,3 +265,34 @@ NLP term project (Afyon Kocatepe University). At the end of each phase, this fil
 - The optimum lies on the edge of the planned grid (b = 0.9). A larger b (e.g. 1.0) was not tried because the grid was fixed in the phase plan. The team may decide to extend it (valid only).
 - lucene/atire IDF are slightly but significantly better than robertson. The IDF variant was kept at the textbook robertson, since only k1/b were to be tuned. Open for the team.
 - New file not in the §7 layout: `src/bm25_experiments.py`. The results folder grows by about 0.35 MB per run file (5.4 MB in total now). Each file stays well below the 5 MB limit.
+
+## 2026-11-06 — Phase 4 (follow-up): b = 1.0 extension, IDF decision, overlap-tokenization note
+
+**Author:** Yağmur Demirkaya
+
+**What was done**
+- The team decided on the open points of Phase 4 on the same branch (`phase-4-bm25`, PR #4).
+- `src/bm25_experiments.py`: new stage `--stage b-extension --previous-summary <file>`. It runs b = 1.0 for every k1 of the grid (tokenization c, robertson). Then it re-selects over the original grid, read from the earlier summary file, plus the new points, using the same rule (highest valid MRR@10). It checks that the processed data checksum and the query order are unchanged.
+- `docs/leakage_check.md` and its generator `render_leakage_md` in `src/prepare_data.py` now say that the overlap statistic splits on `[^a-z0-9]` (so `_` is a separator) and is not BM25 variant (a). The generator output was checked to be identical to the edited file; no data was regenerated.
+
+**Results** (valid, full pool, 19,791 queries; results/20261106_001725_*)
+
+| tok | IDF | k1 | b | MRR@10 | R@1 | R@5 | R@10 |
+|---|---|---|---|---|---|---|---|
+| c | robertson | 0.9 | 1.0 | 0.4445 | 0.3416 | 0.5840 | 0.6573 |
+| c | robertson | 1.2 | 1.0 | 0.4471 | 0.3454 | 0.5845 | 0.6585 |
+| **c (selected)** | robertson | **1.5** | **1.0** | **0.4472** | 0.3471 | 0.5814 | 0.6556 |
+| c | robertson | 2.0 | 1.0 | 0.4447 | 0.3469 | 0.5770 | 0.6497 |
+| c (previous choice) | robertson | 1.5 | 0.9 | 0.4435 | 0.3430 | 0.5785 | 0.6543 |
+
+- vs the previous choice (k1 1.5, b 0.9): ΔMRR@10 +0.0037 [+0.0024, +0.0050]. The Recall@10 change is not significant (McNemar 176 vs 151 discordant, p = 0.18).
+- b = 1.0 means full length normalization. It is the upper end of b's range, so the grid cannot be extended further. The best k1 is practically tied: k1 1.2 is only 0.00013 MRR@10 below k1 1.5 at b = 1.0.
+
+**Decisions**
+- New BM25 setting for all later phases: tokenization (c), robertson IDF, k1 = 1.5, b = 1.0 (supersedes b = 0.9).
+- IDF stays robertson, as pre-registered (only k1/b are tuned; robertson is the textbook formula).
+- Side note: lucene (+0.0007) and atire (+0.0012 MRR@10) were measured at k1 1.5, b 0.9 in the first Phase 4 run. Both differences are statistically significant but practically negligible at n ≈ 19.8k. They were not rerun at b = 1.0.
+- The Phase 3 overlap statistic is kept as computed; the tokenization difference is documented.
+
+**Problems / failed attempts**
+- None.

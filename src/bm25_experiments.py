@@ -13,6 +13,10 @@ Steps:
 5. Cross-check against ``bm25s`` on a seeded sample of documents and queries.
 6. Timing: index build (tokenization and weight matrix separately) and per-query search time.
 
+Follow-up stage ``--stage b-extension --previous-summary <file>`` (team decision 2026-11-06):
+runs b = 1.0 for every k1 of the grid (tokenization c, robertson) and selects the best of the
+original grid (read from the earlier summary file) plus the new points, by the same rule.
+
 Every run writes ``results/<ts>_bm25_<split>_...json`` with per-query ranks; a summary JSON and a
 CSV table collect the comparison. Report numbers come only from these files.
 """
@@ -21,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import platform
 import time
 from collections.abc import Sequence
@@ -50,6 +55,7 @@ VARIANTS = ("a", "b", "c")
 TEXTBOOK = {"k1": 1.2, "b": 0.75, "idf_variant": "robertson"}
 K1_GRID = (0.9, 1.2, 1.5, 2.0)
 B_GRID = (0.5, 0.75, 0.9)
+B_EXTENSION = (1.0,)
 SUPPLEMENTARY_IDF = ("lucene", "atire")
 CHUNK_SIZE = 1000
 TIMING_QUERIES = 1000
@@ -268,12 +274,78 @@ def _fmt_row(r: dict) -> str:
     )
 
 
+def run_b_extension(split: str, previous_summary: str, final_test_run: bool = False) -> None:
+    """Extend the grid with b in :data:`B_EXTENSION` and re-select over the combined grid."""
+    prev_path = RESULTS_DIR / previous_summary
+    prev = json.loads(prev_path.read_text(encoding="utf-8"))
+    if prev["split"] != split:
+        raise ValueError("previous summary is for another split")
+    df, sha = load_split(split, final_test_run)
+    if prev["data"]["sha256"] != sha:
+        raise ValueError("processed data changed since the previous summary")
+    ts = timestamp()
+    variant = prev["selected"]["tokenizer"]
+    index = BM25Index.from_texts(df["code"].tolist(), tokenizer=variant, **TEXTBOOK)
+
+    def load_run(file: str) -> dict:
+        r = json.loads((RESULTS_DIR / file).read_text(encoding="utf-8"))
+        if r["per_query"]["ids"] != df["id"].tolist():
+            raise ValueError(f"{file}: query order differs")
+        return {"name": r["name"], "file": file, **{k: r["params"][k] for k in
+                ("tokenizer", "idf_variant", "k1", "b")}, **r["metrics"],
+                "ranks": np.asarray(r["per_query"]["ranks"])}  # fmt: skip
+
+    old_grid = [
+        load_run(row["file"])
+        for row in prev["table"]
+        if row["tokenizer"] == variant and row["idf_variant"] == "robertson"
+    ]
+    new_rows = []
+    for k1 in K1_GRID:
+        for b in B_EXTENSION:
+            name = f"bm25_{split}_full_grid_tok-{variant}_robertson_k1-{k1}_b-{b}"
+            run = run_config(
+                index.with_params(k1, b, "robertson"), df, split, sha, name, ts,
+                {"stage": "k1_b_grid_extension", "previous_summary": previous_summary},
+            )  # fmt: skip
+            new_rows.append(run)
+            print(_fmt_row(run))
+    old_best = next(r for r in old_grid if r["file"] == prev["selected"]["file"])
+    best = max([*old_grid, *new_rows], key=lambda r: r[PRIMARY])
+    print(f"selected: tok-{variant} k1={best['k1']} b={best['b']} ({PRIMARY} {best[PRIMARY]:.4f})")
+    comparisons = [compare(r, old_best) for r in new_rows]
+    summary = {
+        "name": f"bm25_{split}_b_extension_summary",
+        "split": split,
+        "pool_size": "full",
+        "n_queries": len(df),
+        "data": {"file": f"data/processed/{split}.parquet", "sha256": sha},
+        "previous_summary": previous_summary,
+        "selection_rule": f"highest {PRIMARY} on {split} over original grid + extension",
+        "b_extension": list(B_EXTENSION),
+        "previous_selected": prev["selected"],
+        "selected": {k: best[k] for k in ("tokenizer", "idf_variant", "k1", "b", "file")},
+        "selection_changed": best["file"] != old_best["file"],
+        "table": [{k: r[k] for k in [*TABLE_COLUMNS, "file"]} for r in [*old_grid, *new_rows]],
+        "comparisons_vs_previous_selected": comparisons,
+    }
+    path = write_result(f"bm25_{split}_b_extension_summary", summary, ts=ts)
+    print(f"wrote {path.name}")
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--split", default="valid", choices=["valid", "test"])
     parser.add_argument("--final-test-run", action="store_true")
+    parser.add_argument("--stage", default="phase4", choices=["phase4", "b-extension"])
+    parser.add_argument("--previous-summary", help="results file name (b-extension stage)")
     args = parser.parse_args(argv)
     split = args.split
+    if args.stage == "b-extension":
+        if not args.previous_summary:
+            parser.error("--previous-summary is required for --stage b-extension")
+        run_b_extension(split, args.previous_summary, args.final_test_run)
+        return
 
     df, sha = load_split(split, args.final_test_run)
     ts = timestamp()
