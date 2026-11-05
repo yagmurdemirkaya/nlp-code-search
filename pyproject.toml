@@ -8,6 +8,8 @@ testpaths = ["tests"]
 [tool.ruff]
 target-version = "py311"
 line-length = 100
+# Generated doc that quotes third-party code verbatim; never reformat it.
+extend-exclude = ["docs/data_stats.md"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
