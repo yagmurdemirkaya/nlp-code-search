@@ -224,3 +224,44 @@ NLP term project (Afyon Kocatepe University). At the end of each phase, this fil
 **Notes**
 - The 20 random (query, code) pairs in `docs/leakage_check.md` are a new sample, because removing rows shifts the seeded sample. They need to be reviewed again.
 - Some mixed-language queries still remain below 15% (e.g. Chinese comments mixed with English in valid-021924); this is accepted under the rule.
+
+## 2026-11-06 — Phase 4: BM25 + tokenization ablation (valid)
+
+**Author:** Yağmur Demirkaya
+
+**What was done**
+- `src/tokenize_code.py`: variants a/b/c (CLAUDE.md §3 rule 10). Before implementing, the team decided that `_` stays inside tokens in (a), so that (a) keeps identifiers whole and the a → b step measures identifier splitting. (b) splits on `_` and at camelCase boundaries (`readJsonFile` → read json file, `HTTPServer` → http server, `__init__` → init). (c) also removes Python keywords (`keyword.kwlist`, lowercased; soft keywords such as `match`/`type` are kept) and the 33-word Lucene English stop set. A larger list (scikit-learn, 318 words) was rejected because it contains code-relevant words ("name", "get", "find", "empty").
+- `src/bm25_search.py`: `build_term_matrix`, `top_k` (O(n), ties to the lower index), `BM25Index` (index from texts, distinct in-vocabulary query terms, top-k search, chunked pessimistic ranks, `with_params` reusing the tf matrix for the grid).
+- `src/evaluate.py`: `timestamp()`, `dumps_result()`, `write_result()` (never overwrites an existing file; per-query arrays on one line).
+- `src/bm25_experiments.py` (new runner): ablation → grid → supplementary IDF → paired comparisons → bm25s cross-check → timing. It refuses the test split unless `--final-test-run` is given.
+- Tests: `tests/test_tokenize_code.py`, `tests/test_bm25_index.py`, a code-corpus cross-check with negative IDF in `tests/test_bm25_crosscheck.py`. 232 passed.
+- `docs/sources.md`: bm25s (MIT), the Lucene stop list (Apache-2.0), `keyword.kwlist`, and the BM25S and Kamphuis et al. (2020) papers.
+
+**Results** (valid, full pool, 19,791 queries/candidates, results/20261106_001239_*; summary `…_bm25_valid_phase4_summary.json`, table `…_bm25_valid_phase4_table.csv`)
+
+| tokenization | IDF | k1 | b | MRR@10 | R@1 | R@5 | R@10 |
+|---|---|---|---|---|---|---|---|
+| a | robertson | 1.2 | 0.75 | 0.2585 | 0.1953 | 0.3413 | 0.4007 |
+| b | robertson | 1.2 | 0.75 | 0.4011 | 0.3013 | 0.5340 | 0.6061 |
+| c | robertson | 1.2 | 0.75 | 0.4339 | 0.3311 | 0.5717 | 0.6481 |
+| **c (selected)** | robertson | **1.5** | **0.9** | **0.4435** | 0.3430 | 0.5785 | 0.6543 |
+
+- Paired comparisons (ΔMRR@10, bootstrap 95% CI; McNemar on R@10): b − a +0.1426 [+0.1378, +0.1476], 4,630 vs 566 discordant, p ≈ 0; c − b +0.0328 [+0.0306, +0.0350], 1,059 vs 227, p = 1.1e-128; selected − textbook (c) +0.0096 [+0.0079, +0.0114], 344 vs 222, p = 3.3e-7.
+- Grid (variant c, robertson): MRR@10 rises with b for every k1 (b = 0.5: 0.399–0.407; 0.75: 0.431–0.434; 0.9: 0.441–0.444). k1 matters much less: at b = 0.9 the range is 0.4405 (k1 0.9) to 0.4435 (k1 1.5).
+- Supplementary IDF at k1 = 1.5, b = 0.9 (not used for selection): lucene 0.4442, atire 0.4446 (+0.0007 [+0.0002, +0.0011] and +0.0012 [+0.0007, +0.0016] vs robertson).
+- Negative robertson IDF on valid: a/b have 4 such terms: `def` (in all 19,791 documents, IDF −10.59), `return` (−1.08), `if` (−0.70), `self` (−0.13). c has only `self`. Many queries start with "Return …", so under a/b a document scores lower because it contains `return`. This is one reason why (c) helps.
+- Vocabulary: a 89,554 terms, b 31,179, c 31,120. Queries with no in-vocabulary term: a 22, b 1, c 2 (they get rank = pool size under the pessimistic tie rule).
+- Timing (MacBook Air, Apple Silicon, CPU, single process): index build a 0.41 s, b 0.59 s, c 0.60 s (tokenization 0.28–0.49 s, matrix + weights 0.12–0.15 s). Single-query search (tokenize + score + top-10, 1,000 seeded queries): median 0.17 / 0.19 / 0.11 ms (a/b/c), p95 ≤ 0.32 ms. Batch evaluation of all 19,791 queries in chunks of 1,000: 0.7–1.9 s.
+- bm25s cross-check (2,000 seeded documents, 200 queries from them, k1 1.2, b 0.75, each variant a/b/c): after the known differences are applied, scores agree within float32 precision (max abs diff ≤ 8.2e-6) for robertson, lucene and atire. The differences: (1) lucene/robertson omit the (k1 + 1) factor, so a constant scale; (2) bm25s robertson clips negative IDF to 0 by default (`allow_negative=False`), so raw robertson scores differ in 62/200 queries for a and b (only 1 for c), and the top-10 order differs in 46–48 queries; (3) bm25s adds a repeated query token once per occurrence (88/93/63 of the 200 queries have repeats), so the check passes distinct tokens. atire matches exactly.
+
+**Decisions**
+- (a) keeps `_` inside tokens (team decision); §3 rule 10 wording updated.
+- BM25 setting for all later phases: tokenization (c), robertson IDF, k1 = 1.5, b = 0.9, chosen by the pre-fixed rule "highest valid MRR@10".
+
+**Problems / failed attempts**
+- One new unit test failed at first: its expected query terms forgot that `a` occurs as a variable in the test corpus. The test was wrong, not the code; the query was changed.
+
+**Deviations from the plan / open points**
+- The optimum lies on the edge of the planned grid (b = 0.9). A larger b (e.g. 1.0) was not tried because the grid was fixed in the phase plan. The team may decide to extend it (valid only).
+- lucene/atire IDF are slightly but significantly better than robertson. The IDF variant was kept at the textbook robertson, since only k1/b were to be tuned. Open for the team.
+- New file not in the §7 layout: `src/bm25_experiments.py`. The results folder grows by about 0.35 MB per run file (5.4 MB in total now). Each file stays well below the 5 MB limit.

@@ -25,8 +25,11 @@ nDCG uses gain ``2**g - 1`` and discount ``1 / log2(i + 1)`` for 1-based positio
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Hashable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
 
 import numpy as np
 from scipy.stats import binom
@@ -340,3 +343,45 @@ def mcnemar_exact(
         return McNemarResult(b=b, c=c, p_value=1.0)
     p = min(1.0, 2.0 * float(binom.cdf(min(b, c), n, 0.5)))
     return McNemarResult(b=b, c=c, p_value=p)
+
+
+# --------------------------------------------------------------------------------------------
+# Result files (CLAUDE.md §3 rule 12)
+# --------------------------------------------------------------------------------------------
+
+RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
+
+
+def timestamp() -> str:
+    """Local time as ``YYYYmmdd_HHMMSS``, the prefix of every results file name."""
+    return datetime.now().strftime("%Y%m%d_%H%M%S")
+
+
+def dumps_result(payload: Mapping[str, object]) -> str:
+    """JSON text for a result: metadata indented, each ``per_query`` array on one line.
+
+    Per-query arrays (ids, ranks) have one entry per query, so writing them one value per line
+    would make files several times larger and hard to read.
+    """
+    head = {k: v for k, v in payload.items() if k != "per_query"}
+    text = json.dumps(head, indent=2, ensure_ascii=False)
+    per_query = payload.get("per_query")
+    if per_query is None:
+        return text + "\n"
+    if not isinstance(per_query, Mapping):
+        raise TypeError("per_query must be a mapping of name -> list")
+    lines = [
+        f"    {json.dumps(k)}: {json.dumps(v, separators=(',', ':'), ensure_ascii=False)}"
+        for k, v in per_query.items()
+    ]
+    prefix = text[:-2] + ",\n" if head else "{\n"  # drop the closing "\n}" of the head object
+    return prefix + '  "per_query": {\n' + ",\n".join(lines) + "\n  }\n}\n"
+
+
+def write_result(name: str, payload: Mapping[str, object], ts: str | None = None) -> Path:
+    """Write ``results/<ts>_<name>.json`` and return its path; never overwrites a file."""
+    path = RESULTS_DIR / f"{ts or timestamp()}_{name}.json"
+    path.parent.mkdir(exist_ok=True)
+    with path.open("x", encoding="utf-8") as fh:  # "x": fail if the file already exists
+        fh.write(dumps_result(payload))
+    return path

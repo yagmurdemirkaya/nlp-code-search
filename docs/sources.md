@@ -13,6 +13,8 @@ Every dataset, pretrained model, code source and paper used in this project is l
 | 4 | Guo, D., Lu, S., Duan, N., Wang, Y., Zhou, M., & Yin, J. (2022). *UniXcoder: Unified Cross-Modal Pre-training for Code Representation.* ACL 2022. | Code-specific embeddings |
 | 5 | Cormack, G. V., Clarke, C. L. A., & Büttcher, S. (2009). *Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods.* SIGIR 2009. | Hybrid retrieval (RRF) |
 | 6 | *Doğal Dil İşleme: Temeller, Modeller ve Yöntemler* (2026). Course textbook. | Ch. 3, 4, 5, 8, §11.6, Ch. 16 |
+| 7 | Lù, X. H. (2024). *BM25S: Orders of magnitude faster lexical search via eager sparse scoring.* arXiv:2407.03618. | BM25 cross-check library |
+| 8 | Kamphuis, C., de Vries, A. P., Boytsov, L., & Lin, J. (2020). *Which BM25 Do You Mean? A Large-Scale Reproducibility Study of Scoring Variants.* ECIR 2020. | BM25 IDF variants (robertson, lucene, atire) |
 
 ## Datasets
 
@@ -48,3 +50,6 @@ Every dataset, pretrained model, code source and paper used in this project is l
 |----------------|---------|---------|----------|
 | See `requirements.txt` | pinned | TBD (Phase 10 audit) | — |
 | UniXcoder official code-search usage (microsoft/CodeBERT repo) | TBD | TBD | Pooling reference |
+| bm25s (Lù, 2024; https://github.com/xhluca/bm25s) | 0.3.16 | MIT | Cross-check of our BM25 scores only (Phase 4); not used for reported runs |
+| Apache Lucene `EnglishAnalyzer.ENGLISH_STOP_WORDS_SET` (33 English stopwords) | list unchanged across Lucene versions; checked equal to `bm25s.stopwords.STOPWORDS_EN` 0.3.16 | Apache-2.0 | Stopword list copied into `src/tokenize_code.py` (variant c) |
+| Python standard library `keyword.kwlist` | Python 3.11 | PSF-2.0 | Python keyword list (variant c) |

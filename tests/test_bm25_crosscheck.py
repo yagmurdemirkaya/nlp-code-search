@@ -44,3 +44,32 @@ def test_matches_bm25s_up_to_constant(variant: str, scale: float) -> None:
     ours = _our_scores(variant)
     theirs = _bm25s_scores(variant)
     assert theirs == pytest.approx(ours * scale, abs=1e-5)  # bm25s computes in float32
+
+
+CODE_DOCS = [
+    "def read_json(self, path):\n    return json.load(open(path))",
+    "def write_json(self, path, obj):\n    json.dump(obj, open(path, 'w'))",
+    "def size(self):\n    return len(self.items)",
+    "def clear(self):\n    self.items = []",
+    "def load_yaml(path):\n    return yaml.safe_load(open(path))",
+]
+CODE_QUERIES = ["read json from a path", "return the size of self", "self self items", "xyz"]
+
+
+def test_crosscheck_code_corpus_with_negative_idf() -> None:
+    """Real-data style check: 'self', 'return', 'path' occur in > half the documents.
+
+    atire matches exactly; lucene matches ours / (k1 + 1); robertson matches ours / (k1 + 1)
+    only after clipping negative IDF to 0, which bm25s does by default (allow_negative=False).
+    """
+    from src.bm25_experiments import crosscheck_bm25s
+
+    out = crosscheck_bm25s(CODE_DOCS, CODE_QUERIES, tokenizer="b")
+    assert out["n_negative_robertson_idf_terms"] > 0
+    v = out["variants"]
+    for variant in ("robertson", "lucene", "atire"):
+        assert v[variant]["max_abs_diff_vs_expected"] < 1e-5
+    assert v["atire"]["max_abs_diff_vs_scaled_ours"] < 1e-5
+    assert v["lucene"]["max_abs_diff_vs_scaled_ours"] < 1e-5
+    assert v["robertson"]["n_queries_differing_vs_scaled_ours"] > 0  # clipping shows up
+    assert out["n_queries_with_repeated_tokens"] == 1
