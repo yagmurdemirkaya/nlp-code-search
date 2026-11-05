@@ -45,7 +45,9 @@ SPLITS = ("valid", "test")
 SEED = 42
 POOL_SIZES: dict[str, int | None] = {"1k": 1_000, "5k": 5_000, "full": None}
 MIN_QUERY_WORDS = 3
-MAX_NON_LATIN_SHARE = 0.30
+MAX_NON_LATIN_SHARE = 0.15
+# Superseded first rule (all letters, 30%); kept only to report which queries change status.
+V1_MAX_NON_LATIN_SHARE = 0.30
 PROCESSED_DIR = DATA_DIR / "processed"
 PROCESSED_COLUMNS = [
     "id",
@@ -311,17 +313,67 @@ def has_docstring_node(code: str) -> bool | None:
 # --------------------------------------------------------------------------------------------
 
 
+# Unicode name prefixes of letters from non-Latin writing systems.
+NON_LATIN_SCRIPTS = (
+    "CJK", "IDEOGRAPHIC", "HANGUL", "HIRAGANA", "KATAKANA", "HALFWIDTH KATAKANA",
+    "HALFWIDTH HANGUL", "BOPOMOFO", "YI", "CYRILLIC", "ARABIC", "HEBREW", "SYRIAC", "THAANA",
+    "THAI", "LAO", "TIBETAN", "MYANMAR", "KHMER", "DEVANAGARI", "BENGALI", "GURMUKHI",
+    "GUJARATI", "ORIYA", "TAMIL", "TELUGU", "KANNADA", "MALAYALAM", "SINHALA", "GEORGIAN",
+    "ARMENIAN", "ETHIOPIC", "MONGOLIAN",
+)  # fmt: skip
+_URL = re.compile(r"\b[A-Za-z][A-Za-z0-9+.-]*://\S+|\bwww\.\S+")
+
+
 def is_latin_letter(ch: str) -> bool:
     """True if `ch` is a letter of the Latin script (ASCII or accented, e.g. é, ß, ğ)."""
     return unicodedata.name(ch, "").startswith("LATIN")
 
 
+def script_class(ch: str) -> str:
+    """'latin', 'non_latin' (letter of a listed writing system) or 'ignored'.
+
+    Ignored: non-letters and letters of neither kind, i.e. Greek, mathematical alphanumeric
+    symbols (𝐲), modifier letters (ᵀ) and other notation.
+    """
+    if not ch.isalpha():
+        return "ignored"
+    name = unicodedata.name(ch, "")
+    if name.startswith(("LATIN", "FULLWIDTH LATIN")):
+        return "latin"
+    if name.startswith(NON_LATIN_SCRIPTS):
+        return "non_latin"
+    return "ignored"
+
+
+def remove_urls(text: str) -> str:
+    """Replace URLs (scheme://... or www....) with a space."""
+    return _URL.sub(" ", text)
+
+
 def non_latin_share(text: str) -> float:
-    """Share of alphabetic characters that are not Latin script; 0.0 if there are no letters."""
+    """Share of non-Latin-script letters among Latin + non-Latin letters, URLs removed first.
+
+    Ignored characters (see `script_class`) count in neither group; 0.0 if no letter counts.
+    """
+    classes = [script_class(c) for c in remove_urls(text)]
+    latin, non_latin = classes.count("latin"), classes.count("non_latin")
+    return non_latin / (latin + non_latin) if latin + non_latin else 0.0
+
+
+def non_latin_share_v1(text: str) -> float:
+    """Superseded first rule: share of all letters whose Unicode name is not LATIN.
+
+    Used only to report which queries change status under the current rule.
+    """
     letters = [c for c in text if c.isalpha()]
     if not letters:
         return 0.0
     return sum(not is_latin_letter(c) for c in letters) / len(letters)
+
+
+def is_non_latin_query(query: str) -> bool:
+    """§3 rule 3 language filter: non-Latin share above MAX_NON_LATIN_SHARE."""
+    return non_latin_share(query) > MAX_NON_LATIN_SHARE
 
 
 def normalize_code(code: str) -> str:
@@ -386,7 +438,7 @@ def apply_filters(df: pd.DataFrame) -> tuple[pd.DataFrame, list[dict], dict[str,
         ),
     )
     step("query_under_3_words", df["query"].map(lambda q: len(q.split()) < MIN_QUERY_WORDS))
-    step("non_latin_query", df["query"].map(non_latin_share) > MAX_NON_LATIN_SHARE)
+    step("non_latin_query", df["query"].map(is_non_latin_query))
     step("duplicate_code", df["code"].map(normalize_code).duplicated(keep="first"))
     step("shared_query", df["query"].map(normalize_query).duplicated(keep=False))
     return df.reset_index(drop=True), log, removed
@@ -482,26 +534,85 @@ def _md_cell(text: str) -> str:
     return text.replace("|", "\\|").replace("`", "'")
 
 
-def _language_examples(
-    before: pd.DataFrame, removed: pd.DataFrame, n: int = 10
-) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """10 removed queries (seeded sample) and the 10 kept queries closest to the threshold.
-
-    Borderline kept = highest non-Latin share among the kept rows; if fewer than n have any
-    non-Latin letter, the rest are kept queries with non-ASCII Latin letters (seeded sample).
-    """
-    rem = removed.sample(n=min(n, len(removed)), random_state=SEED)
-    kept = before[~before["id"].isin(removed["id"])].copy()
-    kept["share"] = kept["query"].map(non_latin_share)
-    top = kept[kept["share"] > 0].sort_values(["share", "id"], ascending=[False, True]).head(n)
-    if len(top) < n:
-        accented = kept[(kept["share"] == 0) & ~kept["query"].map(str.isascii)]
-        extra = accented.sample(n=min(n - len(top), len(accented)), random_state=SEED)
-        top = pd.concat([top, extra])
-    return rem, top
+def language_comparison(reaching: pd.DataFrame) -> pd.DataFrame:
+    """Old (v1) vs current language decision for the rows that reach the language filter."""
+    out = reaching[["id", "split", "query"]].copy()
+    out["share_v1"] = out["query"].map(non_latin_share_v1)
+    out["share"] = out["query"].map(non_latin_share)
+    out["drop_v1"] = out["share_v1"] > V1_MAX_NON_LATIN_SHARE
+    out["drop"] = out["share"] > MAX_NON_LATIN_SHARE
+    return out.reset_index(drop=True)
 
 
-def render_prep_md(summary: dict, lang_removed: pd.DataFrame, lang_kept: pd.DataFrame) -> str:
+def _lang_rows(rows: pd.DataFrame) -> list[str]:
+    out = ["| id | share (current) | share (v1) | query |", "|---|---|---|---|"]
+    for _, r in rows.iterrows():
+        out.append(
+            f"| {r['id']} | {r['share']:.2f} | {r['share_v1']:.2f} | "
+            f"{_md_cell(mask_pii(r['query'])[:160])} |"
+        )
+    return out if len(rows) else ["(none)"]
+
+
+def render_language_section(summary: dict, lang: pd.DataFrame, n: int = 10) -> list[str]:
+    """Markdown lines: rule, status changes v1 -> current, and examples near the threshold."""
+    L = [
+        "## Language filter (CLAUDE.md §3 rule 3)",
+        "",
+        f"A query is dropped if more than {MAX_NON_LATIN_SHARE:.0%} of its counted letters "
+        "are from a non-Latin writing system. URLs are removed first. Counted letters: Latin "
+        "script (Unicode name starts with `LATIN`, so é, ß, ğ count as Latin) and letters of "
+        "non-Latin writing systems (CJK, Hangul, Kana, Cyrillic, Arabic, Hebrew, Thai, "
+        "Devanagari and other Indic scripts, Georgian, Armenian, ...; list "
+        "`NON_LATIN_SCRIPTS`). Greek letters, mathematical alphanumeric symbols (𝐲), modifier "
+        "letters (ᵀ) and other notation count in neither group. Latin-script non-English "
+        "queries remain (documented limitation).",
+        "",
+        f"Status change against the first rule (v1: all letters, URLs included, threshold "
+        f"{V1_MAX_NON_LATIN_SHARE:.0%}), on the rows that reach this filter:",
+        "",
+        "| split | rows reaching filter | removed v1 | removed now | newly removed | newly kept |",
+        "|---|---|---|---|---|---|",
+    ]
+    for s, st in summary["splits"].items():
+        c = st["language_change"]
+        L.append(
+            f"| {s} | {c['n_reaching']:,} | {c['removed_v1']:,} | {c['removed']:,} | "
+            f"{c['newly_removed']:,} | {c['newly_kept']:,} |"
+        )
+    newly_removed = lang[lang["drop"] & ~lang["drop_v1"]].sort_values("share")
+    newly_kept = lang[~lang["drop"] & lang["drop_v1"]].sort_values("share", ascending=False)
+    valid = lang[lang["split"] == "valid"]
+    kept_near = (
+        valid[~valid["drop"] & (valid["share"] > 0)]
+        .sort_values(["share", "id"], ascending=[False, True])
+        .head(n)
+    )
+    removed_near = valid[valid["drop"]].sort_values(["share", "id"]).head(n)
+    L += [
+        "",
+        "Examples are masked with `mask_pii`; shares are shown under both rules.",
+        "",
+        "### Newly removed (both splits, all, lowest current share first)",
+        "",
+        *_lang_rows(newly_removed),
+        "",
+        "### Newly kept (both splits, all)",
+        "",
+        *_lang_rows(newly_kept),
+        "",
+        f"### Near the threshold — {n} removed with the lowest share (valid)",
+        "",
+        *_lang_rows(removed_near),
+        "",
+        f"### Near the threshold — {n} kept with the highest share (valid)",
+        "",
+        *_lang_rows(kept_near),
+    ]
+    return L
+
+
+def render_prep_md(summary: dict, lang: pd.DataFrame) -> str:
     """docs/data_prep.md: filter table, stripping statistics and language-filter examples."""
     L = [
         "# Data preparation — CodeSearchNet Python (Phase 3)",
@@ -541,9 +652,9 @@ def render_prep_md(summary: dict, lang_removed: pd.DataFrame, lang_kept: pd.Data
         "in the middle of the body, e.g. a note before a loop, so it would leak and is not a "
         "function summary; `regex_none`: the fallback found no leading literal).",
         "- `query_under_3_words`: fewer than 3 whitespace-separated words.",
-        f"- `non_latin_query`: more than {MAX_NON_LATIN_SHARE:.0%} of the query's letters are "
-        "not Latin script (Unicode character name does not start with `LATIN`). Latin-script "
-        "non-English queries remain (documented limitation).",
+        f"- `non_latin_query`: more than {MAX_NON_LATIN_SHARE:.0%} of the counted letters are "
+        "from a non-Latin writing system (URLs removed; Greek and math notation ignored); see "
+        "the language filter section below.",
         "- `duplicate_code`: whitespace-normalized stripped code seen before (first by id kept).",
         "- `shared_query`: the case/whitespace-normalized query occurs for more than one "
         "remaining function; all of them are dropped.",
@@ -584,33 +695,22 @@ def render_prep_md(summary: dict, lang_removed: pd.DataFrame, lang_kept: pd.Data
         L.append(f"| {s} | {p['1k']:,} | {p['5k']:,} | {p['full']:,} |")
     L += [
         "",
-        "## Language filter examples (valid split, masked with `mask_pii`)",
+        "## Queries repeated in their own code (kept)",
         "",
-        "### 10 removed queries (random sample, seed 42)",
-        "",
-        "| id | non-Latin share | query |",
-        "|---|---|---|",
-    ]
-    for _, r in lang_removed.iterrows():
-        L.append(
-            f"| {r['id']} | {non_latin_share(r['query']):.2f} | "
-            f"{_md_cell(mask_pii(r['query'])[:160])} |"
+        "After stripping, the normalized query text still occurs verbatim in "
+        + " and ".join(
+            f"{st['overlap']['contains_query_after']} {s}" for s, st in summary["splits"].items()
         )
-    L += [
+        + " documents. Each case was inspected: the function's author repeated the summary "
+        "in a comment (e.g. `# Run the example coroutine.`) or in a log/error message string "
+        "inside the code. This is author-written repetition, not pipeline leakage: the "
+        "docstring itself is removed, and `test_no_document_contains_its_own_query` checks "
+        "that a surviving occurrence also existed outside the docstring in the original code. "
+        "These rows are kept, since that text is genuinely part of the indexed code. Ids are "
+        "listed in `docs/leakage_check.md`.",
         "",
-        "### 10 borderline kept queries",
-        "",
-        "Highest non-Latin share among kept queries; filled with queries containing accented "
-        "Latin letters if fewer than 10 have any non-Latin letter.",
-        "",
-        "| id | non-Latin share | query |",
-        "|---|---|---|",
+        *render_language_section(summary, lang),
     ]
-    for _, r in lang_kept.iterrows():
-        L.append(
-            f"| {r['id']} | {non_latin_share(r['query']):.2f} | "
-            f"{_md_cell(mask_pii(r['query'])[:160])} |"
-        )
     return "\n".join(L) + "\n"
 
 
@@ -651,7 +751,8 @@ def render_leakage_md(summary: dict, pairs: pd.DataFrame) -> str:
         "example coroutine.`) or a log/error message string. "
         "`test_no_document_contains_its_own_query` enforces exactly this: a query may survive "
         "only if it occurred at least twice in the original code and stripping removed one "
-        "occurrence. These rows are kept (no filter for them in §3 rule 3); ids: "
+        "occurrence. This is author-written repetition, not pipeline leakage; these rows are kept "
+        "(team decision 2026-11-05). Ids: "
         + "; ".join(
             f"{s} " + ", ".join(st["overlap"]["contains_query_after_ids"])
             for s, st in summary["splits"].items()
@@ -685,11 +786,16 @@ def render_leakage_md(summary: dict, pairs: pd.DataFrame) -> str:
     return "\n".join(L)
 
 
-def process_split(split: str) -> tuple[pd.DataFrame, dict, dict[str, pd.DataFrame], pd.DataFrame]:
+def process_split(split: str) -> tuple[pd.DataFrame, dict, pd.DataFrame]:
     """Build records, filter, and compute statistics for one split."""
     raw = load_interim(split)
     records = build_records(raw)
     final, log, removed = apply_filters(records)
+    reaching = records[
+        ~records["id"].isin(removed["empty_or_unusable"]["id"])
+        & ~records["id"].isin(removed["query_under_3_words"]["id"])
+    ]
+    lang = language_comparison(reaching)
     methods = records["strip_method"].value_counts()
     cov_before = [
         query_coverage(q, c) for q, c in zip(final["query"], final["code_original"], strict=True)
@@ -701,6 +807,15 @@ def process_split(split: str) -> tuple[pd.DataFrame, dict, dict[str, pd.DataFram
         "strip_methods": {k: int(v) for k, v in methods.items()},
         "n_extra_strings_removed": int((records["n_removed"] > 1).sum()),
         "fallback_after_filters": int(final["strip_method"].str.startswith("regex").sum()),
+        "language_change": {
+            "n_reaching": len(lang),
+            "removed_v1": int(lang["drop_v1"].sum()),
+            "removed": int(lang["drop"].sum()),
+            "newly_removed": int((lang["drop"] & ~lang["drop_v1"]).sum()),
+            "newly_kept": int((~lang["drop"] & lang["drop_v1"]).sum()),
+            "newly_removed_ids": lang.loc[lang["drop"] & ~lang["drop_v1"], "id"].tolist(),
+            "newly_kept_ids": lang.loc[~lang["drop"] & lang["drop_v1"], "id"].tolist(),
+        },
         "overlap": {
             "tokenization": "lowercase, split on [^a-z0-9] (variant a)",
             "coverage_before": float(np.mean(cov_before)),
@@ -716,7 +831,7 @@ def process_split(split: str) -> tuple[pd.DataFrame, dict, dict[str, pd.DataFram
             ],
         },
     }
-    return final, stats, removed, records
+    return final, stats, lang
 
 
 def main() -> None:
@@ -732,15 +847,22 @@ def main() -> None:
         "params": {
             "min_query_words": MIN_QUERY_WORDS,
             "max_non_latin_share": MAX_NON_LATIN_SHARE,
+            "language_rule": "non-Latin script letters / (Latin + non-Latin letters), URLs "
+            "removed, Greek/math/modifier letters ignored",
+            "language_rule_v1_for_comparison": {
+                "max_non_latin_share": V1_MAX_NON_LATIN_SHARE,
+                "rule": "non-LATIN letters / all letters",
+            },
             "pool_sizes": POOL_SIZES,
         },
         "splits": {},
         "files": {},
     }
-    lang_examples = None
+    lang_frames = []
     leakage_pairs = None
     for split in SPLITS:
-        final, stats, removed, records = process_split(split)
+        final, stats, lang = process_split(split)
+        lang_frames.append(lang)
         pools = make_pools(final["id"].tolist())
         stats["pool_sizes"] = {k: len(v) for k, v in pools.items()}
         summary["splits"][split] = stats
@@ -759,17 +881,8 @@ def main() -> None:
             summary["files"][manifest_key(path)] = record_local_file(path, note)
 
         if split == "valid":
-            before_lang = records[
-                ~records["id"].isin(removed["empty_or_unusable"]["id"])
-                & ~records["id"].isin(removed["query_under_3_words"]["id"])
-            ]
-            lang_examples = _language_examples(before_lang, removed["non_latin_query"])
             leakage_pairs = final.sample(n=20, random_state=SEED)
-            summary["example_ids"] = {
-                "language_removed": lang_examples[0]["id"].tolist(),
-                "language_kept": lang_examples[1]["id"].tolist(),
-                "leakage_pairs": leakage_pairs["id"].tolist(),
-            }
+            summary["example_ids"] = {"leakage_pairs": leakage_pairs["id"].tolist()}
         o = stats["overlap"]
         print(
             f"{split}: {stats['n_input']:,} -> {len(final):,} | fallback "
@@ -780,9 +893,10 @@ def main() -> None:
     out_json = REPO_ROOT / "results" / results_name
     out_json.parent.mkdir(exist_ok=True)
     out_json.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    assert lang_examples is not None and leakage_pairs is not None
+    assert leakage_pairs is not None
     docs = REPO_ROOT / "docs"
-    (docs / "data_prep.md").write_text(render_prep_md(summary, *lang_examples), encoding="utf-8")
+    lang_all = pd.concat(lang_frames, ignore_index=True)
+    (docs / "data_prep.md").write_text(render_prep_md(summary, lang_all), encoding="utf-8")
     (docs / "leakage_check.md").write_text(
         render_leakage_md(summary, leakage_pairs), encoding="utf-8"
     )

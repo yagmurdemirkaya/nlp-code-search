@@ -140,10 +140,50 @@ def test_has_docstring_node() -> None:
         ("设置密码", 1.0),
         ("Set 密码", 2 / 5),
         ("123 !!", 0.0),
+        ("获取列表 详情请参考 http://mp.weixin.qq.com/wiki/3/17e69.html", 1.0),  # URL removed
+        ("see www.example.com/abc 中文", 1.0 * 2 / 5),
+        ("Compute -2𝐲ᵀBEⱼ𝐛ⱼ.", 0.0),  # math symbols and modifier letters ignored
+        ("Return κ and ϵ for x.", 0.0),  # Greek ignored
+        ("κ 中", 1.0),
     ],
 )
 def test_non_latin_share(text: str, share: float) -> None:
     assert pd_.non_latin_share(text) == pytest.approx(share)
+
+
+@pytest.mark.parametrize(
+    ("ch", "cls"),
+    [
+        ("a", "latin"),
+        ("ğ", "latin"),
+        ("ⱼ", "latin"),
+        ("Ａ", "latin"),
+        ("中", "non_latin"),
+        ("자", "non_latin"),
+        ("カ", "non_latin"),
+        ("ж", "non_latin"),
+        ("ز", "non_latin"),
+        ("ש", "non_latin"),
+        ("ก", "non_latin"),
+        ("क", "non_latin"),
+        ("κ", "ignored"),
+        ("𝐲", "ignored"),
+        ("ᵀ", "ignored"),
+        ("1", "ignored"),
+        (" ", "ignored"),
+    ],
+)
+def test_script_class(ch: str, cls: str) -> None:
+    assert pd_.script_class(ch) == cls
+
+
+def test_language_threshold_and_v1() -> None:
+    assert pd_.MAX_NON_LATIN_SHARE == 0.15
+    assert not pd_.is_non_latin_query("abcdef 中")  # 1/7 = 0.14
+    assert pd_.is_non_latin_query("abcde 中")  # 1/6 = 0.17
+    # v1 counted every letter, including URL letters and math symbols.
+    assert pd_.non_latin_share_v1("Compute 𝐲") == pytest.approx(1 / 8)
+    assert pd_.non_latin_share_v1("中 http://ab.cd") == pytest.approx(1 / 9)
 
 
 def _records(rows: list[tuple[str, str]]) -> pd.DataFrame:

@@ -202,3 +202,25 @@ NLP term project (Afyon Kocatepe University). At the end of each phase, this fil
 - Language rule: Chinese queries that contain URLs or identifiers can stay just under 30% (e.g. `获取关注者列表 详情请参考 http://…`, share 0.27), because Latin letters in the URL count. Ignoring URLs would remove 14 more valid queries (0 test). This was not changed; it is open for the team to decide.
 - The 20 rows whose query also appears in a comment or message were kept. Adding a filter for them would be a change to §3 rule 3; open for the team to decide.
 - New files not in the §7 layout: `docs/data_prep.md`, `tests/test_processed_data.py`. `pyproject.toml` excludes the two generated docs from ruff.
+
+## 2026-11-05 — Phase 3 (follow-up): Language filter refinement and repeated-query decision
+
+**Author:** Yağmur Demirkaya
+
+**What was done**
+- Implemented the team's decisions on the two Phase 3 open points on the same branch (`phase-3-data-prep`, PR #3).
+- Language filter (`src/prepare_data.py`): URLs (`scheme://…`, `www.…`) are removed before counting. `script_class()` sorts each letter into one of three groups: Latin (Unicode name starts with `LATIN` / `FULLWIDTH LATIN`), non-Latin (name starts with a listed writing system in `NON_LATIN_SCRIPTS`: CJK, Hangul, Kana, Cyrillic, Arabic, Hebrew, Thai, Devanagari and other Indic scripts, …), or ignored (Greek, mathematical alphanumeric symbols such as 𝐲, modifier letters such as ᵀ, other notation). Share = non-Latin / (Latin + non-Latin); a query is dropped if the share is above 15% (was 30% of all letters). The first rule is kept as `non_latin_share_v1`, used only to report which queries change status.
+- Checked which non-ASCII letters actually occur in the extracted queries (both splits): CJK, Cyrillic, Hangul, Arabic, accented Latin, a few modifier/math/Greek characters. All are classified as intended.
+- `docs/data_prep.md` now has a language filter section (rule, status-change table, all newly removed and newly kept queries, and the 10 removed / 10 kept queries nearest the threshold, masked), plus a section explaining that the 20 queries repeated in their own code are author-written repetition and are kept.
+- New tests: share cases (URL, Greek, math symbols), `script_class` for 17 characters, the threshold boundary, and the v1 function.
+- Regenerated `data/processed/*` and the pools; `data/MANIFEST.json` updated and verified. New results file `results/20261105_235821_prepare_data.json`. The earlier `results/20261105_234634_prepare_data.json` stays in the repo as the record of the first rule.
+
+**Results**
+- Status change against the first rule (rows reaching the language filter): valid 58 → 83 removed (+25 newly removed, 0 newly kept); test 33 → 37 (+4, 0).
+- Final sizes: **valid 19,791, test 19,647** (were 19,816 / 19,651). Pools 1k/5k are unchanged in size.
+- The newly removed queries include the WeChat API queries whose Latin URL letters had kept them below the old threshold (share 0.18–0.26 under v1, 0.82–1.00 now), and mixed Korean/Chinese–English queries with shares of 0.16–0.30. The highest kept share is 0.14 (`kwarg 바인딩된 함수 return. ex) …`).
+- `pytest`: 181 passed. `ruff check` and `ruff format --check`: clean.
+
+**Notes**
+- The 20 random (query, code) pairs in `docs/leakage_check.md` are a new sample, because removing rows shifts the seeded sample. They need to be reviewed again.
+- Some mixed-language queries still remain below 15% (e.g. Chinese comments mixed with English in valid-021924); this is accepted under the rule.
