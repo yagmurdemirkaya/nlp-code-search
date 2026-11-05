@@ -15,9 +15,9 @@
 - Raw data, processed files and embeddings live in data/ (gitignored) and are never committed or redistributed. Scripts regenerate everything.
 
 ## 3. Fixed experimental rules
-1. Query = first paragraph of the docstring, with parameter/return/raise sections removed (`:param`, `Args:`, `Returns:`, `Raises:`, numpy-style `Parameters` blocks, etc.).
-2. Indexed document = the function's code (signature and name kept) with the docstring removed via `ast` (parse only; never execute code). Many functions are Python 2 and will not parse: use a documented regex fallback for those and count how often it is used.
-3. Filters, in this order, each with removed/remaining counts logged: empty or unusable after stripping; query under 3 words; non-English query; exact-duplicate code (whitespace-normalized, keep one); query text shared by more than one function (drop all of them — ambiguous answer).
+1. Query = first paragraph of the docstring, with parameter/return/raise sections removed (`:param`, `Args:`, `Returns:`, `Raises:`, numpy-style `Parameters` blocks, etc.). Also strip the string-literal prefix and quotes that some upstream `docstring` fields keep (`r"""…`, `u"""…`, `r'''…`; 2.94% of valid, 0.83% of test).
+2. Indexed document = the function's code (signature and name kept) with the docstring removed via `ast` (parse only; never execute code). About 1% of functions do not parse (valid 1.26%, test 1.03%; mostly Python 2): keep a documented regex fallback for those and count how often it is used.
+3. Filters, in this order, each with removed/remaining counts logged: empty or unusable after stripping; query under 3 words; non-Latin-script query (more than 30% of its letters non-Latin, e.g. Cyrillic, CJK; Latin-script non-English queries may remain — documented limitation); exact-duplicate code (whitespace-normalized, keep one); query text shared by more than one function (drop all of them — ambiguous answer).
 4. Within a split, every surviving function is both a candidate and a query; the single correct answer to a query is its own function.
 5. Ranks are 1-based. If the correct function is not in the top k, its reciprocal rank is 0 and the query stays in the average.
 6. Metrics: MRR@10 (primary), Recall@1/5/10. Method comparisons: paired bootstrap 95% CI on the metric difference (1,000 resamples over queries, seed 42) and an exact McNemar test on Recall@10 hits.
@@ -46,7 +46,7 @@
 8. Git hygiene: review staged files before every commit; never commit data/, embeddings, model files, .env or any file over 5 MB (tests/test_repo_hygiene.py enforces this). Never force-push or rewrite history on main.
 9. Dependencies: pinned in requirements*.txt and installed only in .venv. No sudo, no global installs, no `curl | sh`. Do not add a dependency without explaining why and asking; run pip-audit after any dependency change and report findings.
 10. No destructive commands (rm -rf, git reset --hard, deleting branches or files outside the project) without asking first.
-11. Personal data: the corpus can contain names, emails and URLs. Every example shown in docs, report material or the demo goes through src/privacy.py `mask_pii()` (emails, likely API keys/tokens).
+11. Personal data: the corpus can contain names, emails and URLs. Every example shown in docs, report material or the demo goes through src/privacy.py `mask_pii()` (emails, likely API keys/tokens). Repo names and URLs (GitHub usernames) are not masked: every code example shows its source repository as attribution (each example keeps its source repo's license).
 12. Demo app: localhost only, code rendered as plain text (st.code), never unsafe_allow_html, query length capped.
 13. Licenses of the dataset, models and any reused code are recorded in docs/sources.md.
 
@@ -110,6 +110,9 @@ app/                  # Streamlit demo
 - 2026-11-05: CodeSearchNet pinned to Hugging Face `code-search-net/code_search_net` @ `bd0cf261e357a3eb5c8fba490d23ec1a1cd59555` (main; native parquet, byte-identical to refs/convert/parquet @ 7e3332b8). Files: python/validation-00000-of-00001.parquet (SHA-256 22eaacb4…1422bb), python/test-00000-of-00001.parquet (3167e79e…afae5f), README.md. Constant `HF_REVISION` in src/download_data.py.
 - 2026-11-05: Internal schema id, split, repo, path, func_name, url, code (= `whole_func_string`, docstring included), docstring (= `func_documentation_string`); id = "<split>-<6-digit raw row index>". Saved as data/interim/{valid,test}.parquet, also checksummed in data/MANIFEST.json.
 - 2026-11-05: Phase 2 inspection script src/data_stats.py (not in the original layout) writes docs/data_stats.md + results/<ts>_data_stats.json; docs/data_stats.md excluded from ruff (verbatim third-party code).
+- 2026-11-05: Language filter (implemented in Phase 3): no new dependency; drop a query if more than 30% of its letters are non-Latin-script (Cyrillic, CJK, etc.). Latin-script non-English queries may remain; this limitation is documented in the report. §3 rule 3 updated.
+- 2026-11-05: GitHub usernames in repo names/URLs are not masked. Every code example in docs, the report or the demo shows its source repository as attribution (each example keeps its source repo's license). Emails and token-like strings are still masked with `mask_pii`. §5 rule 11 updated.
+- 2026-11-05: §3 rule 2 corrected after Phase 2 inspection: only ~1% of functions fail `ast.parse` (valid 1.26%, test 1.03%), not "many"; the regex fallback is kept. §3 rule 1 extended: query extraction strips the upstream string-prefix quirk (`r"""…`, `u"""…`).
 
 ## 11. Phase status
 - [x] 0 Setup, security baseline, GitHub

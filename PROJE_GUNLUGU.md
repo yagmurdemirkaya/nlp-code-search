@@ -156,3 +156,19 @@ NLP term project (Afyon Kocatepe University). At the end of each phase, this fil
 - Language filter method: the heuristic here only sizes the problem. A proper detector would need a new dependency (to be asked) or a documented rule.
 - Strip the string prefix and quotes from the `docstring` field (or take the docstring from `ast`) when building queries.
 - GitHub usernames appear in `repo`/`url`; `mask_pii` does not mask them (public handles, not emails/keys). Decide whether examples in the report should show them.
+
+## 2026-11-05 — Phase 2 (follow-up): Decisions on the open points
+
+**Author:** Yağmur Demirkaya
+
+**What was done**
+- Recorded the team's decisions on the Phase 2 open points on the same branch (`phase-2-data-download`, PR #2). There are no code changes; CLAUDE.md and this log were updated, and the decisions are also in the Decisions log.
+
+**Decisions**
+- Language filter: no new dependency. A query is dropped if more than 30% of its letters are non-Latin-script, which catches Cyrillic, CJK and similar scripts. Latin-script non-English queries (e.g. French) may remain; the report documents this limitation. It will be implemented in Phase 3, not now. CLAUDE.md §3 rule 3 was updated to match.
+- GitHub usernames: repo names and URLs are not masked. Every code example shown in docs, the report or the demo shows its source repository as attribution, and each example keeps its source repo's license. Emails and token-like strings are still masked with `mask_pii`. CLAUDE.md §5 rule 11 was updated. The examples in `docs/data_stats.md` already show `repo / path`.
+- CLAUDE.md §3 rule 2 was corrected: only about 1% of functions fail `ast.parse` (valid 1.26%, test 1.03%), not "many". The regex fallback is kept.
+- CLAUDE.md §3 rule 1 was extended: query extraction must strip the upstream string-prefix quirk (`r"""…`, `u"""…`).
+
+**Notes**
+- The Phase 2 heuristic in `src/data_stats.py` uses an 80%-ASCII threshold to size the problem; it is not the Phase 3 filter rule. The Phase 3 rule (more than 30% non-Latin letters) will be implemented separately with its own tests.
