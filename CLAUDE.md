@@ -125,6 +125,10 @@ app/                  # Streamlit demo
 - 2026-11-06: b grid extended with b = 1.0 (team decision; valid, tokenization c, robertson, k1 ∈ {0.9, 1.2, 1.5, 2.0}). b = 1.0 wins, so the BM25 setting for all later phases is now **tokenization (c), robertson IDF, k1 = 1.5, b = 1.0** (valid MRR@10 0.4472; supersedes k1 = 1.5, b = 0.9 above; results/20261106_001725_bm25_valid_b_extension_summary.json). b = 1.0 is the upper end of the range [0, 1], so no further extension is possible. k1 = 1.2 at b = 1.0 is practically tied (0.4471).
 - 2026-11-06: IDF stays robertson (pre-registered: only k1 and b are tuned; robertson is the textbook formula). lucene/atire are +0.0007/+0.0012 MRR@10 at k1 1.5, b 0.9: statistically significant but practically negligible at n ≈ 19.8k.
 - 2026-11-06: Phase 3's overlap statistic (`overlap_tokens` in src/prepare_data.py, docs/leakage_check.md) splits on `[^a-z0-9]`, i.e. treats `_` as a separator, unlike BM25 variant (a). It is a descriptive statistic only and is kept as computed; the difference is noted in docs/leakage_check.md.
+- 2026-11-06: Models pinned (Phase 5): all-MiniLM-L6-v2 @ `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (main, safetensors); microsoft/unixcoder-base @ `558aa506226b13a7e83f66cb38c53e61b9603eac` (`refs/pr/8`, SFconvertbot safetensors conversion; parent = main `5604afdc`, adds only model.safetensors; main has only pickle .bin); paraphrase-multilingual-MiniLM-L12-v2 @ `e8f8c211226b894fcb81acc59f3b34ba3efd5f42` (main, safetensors; weights not downloaded until Phase 8). All Apache-2.0. Only allowlisted files are downloaded to data/models/, SHA-256 in data/MANIFEST.json; constant `MODELS` in src/dense_search.py.
+- 2026-11-06: UniXcoder encoding = official zero-shot code-search usage (microsoft/CodeBERT @ `c0de43d3`, MIT): `[CLS] <encoder-only> [SEP] tokens[:L-4] [SEP]`, mean pooling over non-padding tokens, L2 normalization; raw docstring-stripped code as input (not space-joined `code_tokens`). Reproduces the model card example (0.3002 / 0.1881). MiniLM via sentence-transformers (modules.json allowlist: Transformer, Pooling, Normalize).
+- 2026-11-06: Max length (same for documents and queries) selected on valid by the pre-fixed rule "highest MRR@10": **MiniLM 256** (0.5154 vs 0.4935 at 512), **UniXcoder 256** (0.5231 vs 0.5094 at 512); results/20261106_003235_*. Both 512-vs-256 differences are significant (bootstrap CI excludes 0, McNemar p < 1e-19).
+- 2026-11-06: Phase 5 runner src/dense_experiments.py (not in the original layout); refuses the test split without `--final-test-run`. Embedding cache = data/embeddings/<model>_<rev8>_<split>_<kind>_len<L>.npy + JSON sidecar (data/ids/npy checksums); a mismatching cache is an error, never reused.
 
 ## 11. Phase status
 - [x] 0 Setup, security baseline, GitHub
@@ -132,7 +136,7 @@ app/                  # Streamlit demo
 - [x] 2 Data download & inspection
 - [x] 3 Data preparation & leakage checks
 - [x] 4 BM25 + tokenization ablation (valid)
-- [ ] 5 Dense retrieval (valid)
+- [x] 5 Dense retrieval (valid)
 - [ ] 6 FINAL TEST RUN, pool-size experiment, statistics, figures
 - [ ] 7 Hybrid RRF + 99 real queries
 - [ ] 8 Optional: Turkish queries (8a export, 8b run)

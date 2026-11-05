@@ -40,16 +40,19 @@ Every dataset, pretrained model, code source and paper used in this project is l
 
 | Model | Revision | License | Notes |
 |-------|----------|---------|-------|
-| sentence-transformers/all-MiniLM-L6-v2 | TBD (Phase 5) | TBD — check model card | Training data includes CodeSearchNet (leakage) |
-| microsoft/unixcoder-base | TBD (Phase 5) | TBD — check model card | Pretrained on CodeSearchNet data (leakage) |
-| sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 | TBD (Phase 8, optional) | TBD — check model card | Turkish queries |
+| sentence-transformers/all-MiniLM-L6-v2 | `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (main) | Apache-2.0 (card) | Training data includes CodeSearchNet (leakage); safetensors on main |
+| microsoft/unixcoder-base | `558aa506226b13a7e83f66cb38c53e61b9603eac` (`refs/pr/8`, SFconvertbot safetensors conversion of main `5604afdc`) | Apache-2.0 (card) | Pretrained on CodeSearchNet data (leakage, per paper); main has only pickle `.bin` |
+| sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 | `e8f8c211226b894fcb81acc59f3b34ba3efd5f42` (main) | Apache-2.0 (card) | Turkish queries (Phase 8, optional); weights not yet downloaded |
+
+Details (architecture, max length, pooling, training data) are in `docs/model_notes.md`.
 
 ## Software and reused code
 
 | Package / code | Version | License | Used for |
 |----------------|---------|---------|----------|
 | See `requirements.txt` | pinned | TBD (Phase 10 audit) | — |
-| UniXcoder official code-search usage (microsoft/CodeBERT repo) | TBD | TBD | Pooling reference |
+| UniXcoder official usage: microsoft/CodeBERT `UniXcoder/unixcoder.py`, `UniXcoder/downstream-tasks/code-search/model.py` (https://github.com/microsoft/CodeBERT) | commit `c0de43d3aaf38e89290f1efb771f8de845e7a489` | MIT | Encoder-only input format and mean pooling, re-implemented (not copied) in `src/dense_search.py` `UniXcoderEncoder` |
+| sentence-transformers (Reimers & Gurevych, 2019; https://github.com/UKPLab/sentence-transformers) | 6.2.0 | Apache-2.0 | Loading and encoding all-MiniLM-L6-v2 |
 | bm25s (Lù, 2024; https://github.com/xhluca/bm25s) | 0.3.16 | MIT | Cross-check of our BM25 scores only (Phase 4); not used for reported runs |
 | Apache Lucene `EnglishAnalyzer.ENGLISH_STOP_WORDS_SET` (33 English stopwords) | list unchanged across Lucene versions; checked equal to `bm25s.stopwords.STOPWORDS_EN` 0.3.16 | Apache-2.0 | Stopword list copied into `src/tokenize_code.py` (variant c) |
 | Python standard library `keyword.kwlist` | Python 3.11 | PSF-2.0 | Python keyword list (variant c) |
