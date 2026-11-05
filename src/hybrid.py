@@ -1,1 +1,1 @@
-"""Optional hybrid retrieval using reciprocal rank fusion."""
+"""Hybrid retrieval by reciprocal rank fusion (RRF) of BM25 and dense rankings."""

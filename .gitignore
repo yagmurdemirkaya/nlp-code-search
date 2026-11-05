@@ -1,18 +1,26 @@
-# Data (never committed; see CLAUDE.md)
+# Data, processed files and embeddings (never committed; see CLAUDE.md §2)
 data/
-*.npy
 
 # Python
 .venv/
 __pycache__/
+.ruff_cache/
+.pytest_cache/
 
 # Jupyter
 .ipynb_checkpoints/
 
-# Hugging Face cache (if pointed inside the repo)
-.cache/
-.huggingface/
-hf_cache/
+# Secrets (only .env.example is committed)
+.env
+.env.*
+!.env.example
+
+# Arrays, model weights and pickles
+*.npy
+*.pt
+*.bin
+*.safetensors
+*.pkl
 
 # macOS
 .DS_Store
