@@ -16,6 +16,7 @@ from src.evaluate import (
     mrr_at_k,
     ndcg_at_k,
     rank_by_score,
+    rank_of_correct,
     rank_of_target,
     recall_at_k_graded,
 )
@@ -106,8 +107,11 @@ def test_bm25_order_ties_by_lower_doc_number(bm25_order, scorer, corpus) -> None
     assert bm25_order == [D1, D3, D4, D2, D5]
     _, vocab = corpus
     scores = scorer.score([vocab[t] for t in preprocess(QUERY)])
-    # rank_of_target follows the same tie rule as rank_by_score.
+    # rank_of_target follows the same tie rule as rank_by_score. This "lower doc number first"
+    # rule is the book's stated rule for this example only; experiments use rank_of_correct.
     assert [rank_of_target(scores, d) for d in range(5)] == [1, 4, 2, 3, 5]
+    # Under the pessimistic experiment rule the tied zero-score docs D2 and D5 both get rank 5.
+    assert [rank_of_correct(scores, d) for d in range(5)] == [1, 5, 2, 3, 5]
 
 
 def test_batch_scoring_matches_single(scorer, corpus) -> None:

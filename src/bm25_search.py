@@ -13,8 +13,13 @@ Scoring:
                   IDF(t) * tf(t, d) * (k1 + 1) / (tf(t, d) + k1 * (1 - b + b * |d| / avgdl))
 
 ``|d|`` is the document length in tokens (row sum of ``tf``), ``avgdl`` its mean over the
-collection. By default each distinct query term is counted once (a repeated query term does not
-add weight); ``count_query_duplicates=True`` multiplies by the query term count instead.
+collection.
+
+Query terms: each **distinct** query term is counted once, so a repeated query term adds no extra
+weight. This is the textbook form (Ch. 16, §16.4.1: the sum runs over the terms of the query)
+and the project decision for all experiments (CLAUDE.md Decisions log, 2026-11-05).
+``count_query_duplicates=True`` (multiply by the query term count) exists only for comparison
+with libraries and is not used for reported results.
 
 IDF variants (N = number of documents, n = document frequency of the term):
 

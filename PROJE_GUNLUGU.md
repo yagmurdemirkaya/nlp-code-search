@@ -105,3 +105,23 @@ NLP term project (Afyon Kocatepe University). At the end of each phase, this fil
 **Open points for the team**
 - Tie rule for the real experiments: with "lower index wins", a correct function tied with others (e.g. many BM25 scores of 0) gets an optimistic rank if its index is low. Alternatives: pessimistic (rank after all ties) or average rank. To be decided before Phase 4.
 - Whether BM25 queries should weight repeated query terms (currently no).
+
+## 2026-11-05 — Phase 1 (follow-up): Tie rule and BM25 query-term decisions
+
+**Author:** Yağmur Demirkaya
+
+**What was done**
+- Implemented the team's decisions on the two open points of the Phase 1 entry, on the same branch (`phase-1-evaluation`, PR #1).
+- `src/evaluate.py`: new `rank_of_correct(scores, correct_idx)` (pessimistic rule: rank = 1 + number of other candidates with score >= the correct item's score) and the chunk version `ranks_of_correct_batch(scores, correct_idx)` for Phases 4–5. The module docstring now describes both tie rules and when each one applies. `rank_by_score` / `rank_of_target` keep the "lower doc number first" rule and are marked as textbook-example only.
+- `src/bm25_search.py`: the docstring now states that each distinct query term is counted once (textbook form, §16.4.1) as the project decision; `count_query_duplicates=True` is only for library comparisons.
+- Tests: no ties, ties at the top, all-zero scores (rank = n, so a Recall@10 miss), single candidate and input errors, batch = single. The textbook test also checks that the pessimistic rule ranks the tied zero-score docs D2 and D5 both at 5, while the book's order D1,D3,D4,D2,D5 is unchanged.
+- CLAUDE.md §7 layout now lists `requirements-lock.txt`, `pyproject.toml`, `src/__init__.py` and `tests/__init__.py`. Two Decisions log entries added (2026-11-05).
+
+**Results / decisions**
+- `pytest`: 45 passed. `ruff check` and `ruff format --check`: clean.
+- Ties in real experiments: pessimistic. A method cannot gain from index order or from giving many candidates equal scores (e.g. BM25 score 0 when no query term matches).
+- BM25 query terms: distinct terms counted once.
+
+**Problems / deviations from the plan**
+- `ranks_of_correct_batch` was not explicitly requested. It was added because Phases 4–5 compute similarities in query chunks, and it is tested against the single-query helper.
+- The earlier tie-rule Decisions log entry was left unchanged (append-only); the new entry states that it supersedes it for experiment ranks.

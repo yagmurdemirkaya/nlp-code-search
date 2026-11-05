@@ -6,8 +6,17 @@ Conventions (CLAUDE.md §3, rules 5-6):
   and Recall@k hit 0, and it stays in the average (no query is ever dropped).
 * "Per-query ranks" are the 1-based rank of the single correct document for each query.
   ``np.inf`` means "not retrieved at all" (e.g. a truncated candidate list).
-* Ties in a score vector are broken by the lower document index (stable order), both in
-  :func:`rank_by_score` and :func:`rank_of_target`, so the two always agree.
+* Two tie rules exist, for different purposes:
+
+  - **Pessimistic (all real experiments):** :func:`rank_of_correct` and
+    :func:`ranks_of_correct_batch`. The correct item's rank is 1 + the number of *other*
+    candidates whose score is >= its score, so every tie counts against the system. A method
+    cannot gain from lucky index order or from giving many candidates the same score
+    (e.g. many BM25 scores of 0).
+  - **Lower index first (textbook Ch. 16 example only):** :func:`rank_by_score` and
+    :func:`rank_of_target` break ties in favor of the lower document index (stable order),
+    because the book uses that rule for its worked example. The two functions always agree
+    with each other. Do not use them for reported experiment ranks.
 
 Graded-relevance helpers (:func:`recall_at_k_graded`, :func:`ndcg_at_k`) work on a full ranking
 plus a ``{doc_id: grade}`` mapping; a document is relevant when its grade is >= 1.
@@ -30,6 +39,9 @@ from scipy.stats import binom
 def rank_by_score(scores: np.ndarray) -> np.ndarray:
     """Return document indices sorted by descending score; ties go to the lower index.
 
+    This is the textbook Ch. 16 tie rule. It is fine for producing a displayed ranking, but the
+    rank of the correct item in experiments must come from :func:`rank_of_correct`.
+
     Args:
         scores: 1-D array of scores, one per document.
 
@@ -43,11 +55,60 @@ def rank_by_score(scores: np.ndarray) -> np.ndarray:
     return np.argsort(-scores, kind="stable")
 
 
+def rank_of_correct(scores: np.ndarray, correct_idx: int) -> int:
+    """Return the 1-based rank of the correct candidate under the **pessimistic** tie rule.
+
+    rank = 1 + #{j != correct_idx : scores[j] >= scores[correct_idx]}
+
+    So the correct item is placed after every candidate that ties with it. This is the rule for
+    all reported experiment ranks (CLAUDE.md Decisions log, 2026-11-05). O(n), no sorting.
+
+    Examples: scores [0.9, 0.5, 0.1], correct 1 -> 2 (no ties); [0.9, 0.9, 0.9, 0.1], correct 0
+    -> 3 (tie at top); all-zero scores over n candidates -> n.
+
+    Raises:
+        ValueError: if ``scores`` is not 1-D or contains NaN.
+        IndexError: if ``correct_idx`` is out of range.
+    """
+    scores = np.asarray(scores)
+    if scores.ndim != 1:
+        raise ValueError("scores must be 1-D")
+    if not 0 <= correct_idx < scores.shape[0]:
+        raise IndexError("correct_idx out of range")
+    if np.isnan(scores).any():
+        raise ValueError("scores contain NaN")
+    # count_nonzero(scores >= s) includes the correct item itself, which supplies the "1 +".
+    return int(np.count_nonzero(scores >= scores[correct_idx]))
+
+
+def ranks_of_correct_batch(scores: np.ndarray, correct_idx: np.ndarray) -> np.ndarray:
+    """Pessimistic ranks for a chunk of queries (row-wise :func:`rank_of_correct`).
+
+    Args:
+        scores: shape (n_queries, n_candidates), one score row per query.
+        correct_idx: shape (n_queries,), column of the correct candidate in each row.
+
+    Returns:
+        Integer array of shape (n_queries,) with 1-based ranks.
+    """
+    scores = np.asarray(scores)
+    idx = np.asarray(correct_idx, dtype=np.int64)
+    if scores.ndim != 2 or idx.shape != (scores.shape[0],):
+        raise ValueError("scores must be 2-D and correct_idx must have one entry per row")
+    if (idx < 0).any() or (idx >= scores.shape[1]).any():
+        raise IndexError("correct_idx out of range")
+    if np.isnan(scores).any():
+        raise ValueError("scores contain NaN")
+    correct = scores[np.arange(scores.shape[0]), idx][:, None]
+    return np.count_nonzero(scores >= correct, axis=1).astype(np.int64)
+
+
 def rank_of_target(scores: np.ndarray, target: int) -> int:
     """Return the 1-based rank of ``target`` under the :func:`rank_by_score` tie rule.
 
-    Computed in O(n) without sorting: 1 + (#docs scoring higher) + (#docs with an equal score
-    and a lower index).
+    **Textbook example only**: ties go to the lower document index. For experiment ranks use
+    :func:`rank_of_correct` (pessimistic). Computed in O(n) without sorting:
+    1 + (#docs scoring higher) + (#docs with an equal score and a lower index).
     """
     scores = np.asarray(scores)
     if not 0 <= target < scores.shape[0]:

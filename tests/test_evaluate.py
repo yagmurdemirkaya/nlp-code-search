@@ -13,7 +13,9 @@ from src.evaluate import (
     ndcg_at_k_from_ranks,
     paired_bootstrap_ci,
     rank_by_score,
+    rank_of_correct,
     rank_of_target,
+    ranks_of_correct_batch,
     recall_at_k,
     reciprocal_ranks,
     retrieval_metrics,
@@ -51,6 +53,49 @@ def test_rank_of_target_matches_sort_with_ties() -> None:
     order = rank_by_score(scores)
     for target in range(scores.size):
         assert rank_of_target(scores, target) == int(np.where(order == target)[0][0]) + 1
+
+
+# --- pessimistic rank of the correct item ------------------------------------------------------
+
+
+def test_rank_of_correct_no_ties() -> None:
+    scores = np.array([0.9, 0.5, 0.1, 0.7])
+    assert [rank_of_correct(scores, i) for i in range(4)] == [1, 3, 4, 2]
+
+
+def test_rank_of_correct_ties_at_top() -> None:
+    scores = np.array([0.9, 0.9, 0.9, 0.1])
+    # Every tied item is placed after the other two, whatever its index.
+    assert [rank_of_correct(scores, i) for i in range(3)] == [3, 3, 3]
+    assert rank_of_correct(scores, 3) == 4
+    # The textbook rule would instead give index 0 rank 1.
+    assert rank_of_target(scores, 0) == 1
+
+
+def test_rank_of_correct_all_zero_scores() -> None:
+    scores = np.zeros(1000)
+    assert rank_of_correct(scores, 0) == 1000
+    assert rank_of_correct(scores, 999) == 1000
+    # A query with no signal (all scores equal) counts as a miss.
+    assert recall_at_k([rank_of_correct(scores, 0)], 10) == 0.0
+
+
+def test_rank_of_correct_single_candidate_and_errors() -> None:
+    assert rank_of_correct(np.array([0.0]), 0) == 1
+    with pytest.raises(IndexError):
+        rank_of_correct(np.array([1.0, 2.0]), 2)
+    with pytest.raises(ValueError):
+        rank_of_correct(np.array([1.0, np.nan]), 0)
+
+
+def test_ranks_of_correct_batch_matches_single() -> None:
+    rng = np.random.default_rng(42)
+    scores = rng.integers(0, 3, size=(20, 30)).astype(float)  # many ties
+    correct = rng.integers(0, 30, size=20)
+    expected = [rank_of_correct(row, int(c)) for row, c in zip(scores, correct, strict=True)]
+    assert ranks_of_correct_batch(scores, correct).tolist() == expected
+    with pytest.raises(ValueError):
+        ranks_of_correct_batch(scores, correct[:5])
 
 
 # --- paired bootstrap --------------------------------------------------------------------------

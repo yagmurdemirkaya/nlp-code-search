@@ -58,10 +58,12 @@
 ## 7. Repo layout
 ```
 CLAUDE.md  README.md  LICENSE  PROJE_GUNLUGU.md (project log, English)
-requirements.txt  requirements-dev.txt  .gitignore  .env.example  .claude/settings.json
+requirements.txt  requirements-dev.txt  requirements-lock.txt  .gitignore  .env.example  .claude/settings.json
+pyproject.toml        # tool config only (pytest pythonpath, ruff); no dependencies
 data/                 # gitignored: raw/, interim/, processed/, embeddings/, MANIFEST.json
 docs/                 # sources.md, model_notes.md, data_stats.md, leakage_check.md, ...
 src/
+  __init__.py         # empty; makes `import src.<module>` work
   download_data.py    # pinned download, checksums, safe extraction
   prepare_data.py     # queries, docstring removal, filters, pools
   privacy.py          # mask_pii()
@@ -72,7 +74,7 @@ src/
   evaluate.py         # MRR@k, Recall@k, nDCG@k, bootstrap, McNemar
   error_analysis.py
   run_all.py          # reproduce all experiments with one command
-tests/
+tests/                # __init__.py (empty), test_*.py
 notebooks/            # exploration only; outputs cleared before commit
 results/              # JSON metrics, CSV tables, PNG figures
 app/                  # Streamlit demo
@@ -102,6 +104,8 @@ app/                  # Streamlit demo
 - 2026-11-05: Tie rule in src/evaluate.py: equal scores are ordered by lower document index (stable sort); rank_of_target uses the same rule. RRF ties: ascending doc id. Documents missing from an RRF input list contribute 0 (no imputed rank).
 - 2026-11-05: Paired bootstrap = percentile CI of mean(A − B), queries resampled with replacement, numpy default_rng(42), 1,000 resamples. McNemar = exact binomial on discordant pairs, two-sided p = min(1, 2·P(X ≤ min(b, c))).
 - 2026-11-05: BM25 core counts each distinct query term once by default (option to count duplicates); IDF variants robertson (textbook), lucene, atire; no clipping of negative robertson IDF. bm25s "robertson"/"lucene" scores equal ours / (k1 + 1) (rank-equivalent); "atire" matches exactly.
+- 2026-11-05: Ties in all real experiments use the pessimistic rule: rank of the correct item = 1 + number of other candidates with score >= its score (src/evaluate.py `rank_of_correct`, `ranks_of_correct_batch`). The "lower doc number first" rule (`rank_by_score`, `rank_of_target`) is kept only for the textbook Ch. 16 example. This supersedes the earlier tie-rule entry for experiment ranks.
+- 2026-11-05: BM25 counts each distinct query term once (textbook form, §16.4.1); repeated query terms add no weight. `count_query_duplicates=True` is not used for reported results.
 
 ## 11. Phase status
 - [x] 0 Setup, security baseline, GitHub
