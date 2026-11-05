@@ -24,7 +24,7 @@
 7. Pool-size experiment: nested pools 1k ⊂ 5k ⊂ full split (seed 42). A pool's queries come only from functions inside that pool.
 8. Dense retrieval: L2-normalized embeddings, cosine = dot product, exact brute-force search in numpy, similarities computed in query chunks (~1,000) to bound memory. Embeddings cached in data/embeddings/ as .npy; filenames contain model, revision and split.
 9. BM25: our own transparent implementation (numpy/scipy.sparse), cross-checked against `bm25s`. Every result states the IDF variant and k1/b. Textbook reference variant: IDF = ln((N − n + 0.5)/(n + 0.5)), k1 = 1.2, b = 0.75.
-10. Tokenization variants are evaluated separately: (a) lowercase + split on non-alphanumerics; (b) (a) + snake_case/camelCase splitting; (c) (b) + Python keyword and English stopword removal.
+10. Tokenization variants are evaluated separately: (a) lowercase + split on non-alphanumerics, with `_` kept inside tokens (identifiers stay whole); (b) (a) + snake_case/camelCase splitting; (c) (b) + Python keyword and English stopword removal.
 11. Seed 42 wherever randomness exists.
 12. Every experiment writes results/<timestamp>_<name>.json containing split, pool size, n_queries, method, model + revision, all parameters, metrics and per-query ranks. Report numbers come ONLY from these files.
 
@@ -119,13 +119,19 @@ app/                  # Streamlit demo
 - 2026-11-05: Leakage test rule: a query may still occur verbatim in its document only if it occurred at least twice in the original code (comment/message repeating the summary); 7 valid, 13 test such rows are kept.
 - 2026-11-05: Language filter refined (supersedes the 30% rule above): URLs removed before counting; only letters of non-Latin writing systems (`NON_LATIN_SCRIPTS` in src/prepare_data.py) count as non-Latin, Latin letters as Latin, Greek/math alphanumerics/modifier letters/other notation as neither; threshold > 15%. Effect vs. the first rule: valid +25 removed, test +4 removed, 0 newly kept. Final sizes now valid 19,791, test 19,647 (supersedes the sizes in the entry above).
 - 2026-11-05: Queries whose text also appears in a comment or message inside their own code (7 valid, 13 test) are kept: author-written repetition, not pipeline leakage; documented in docs/data_prep.md.
+- 2026-11-06: Tokenization (§3 rule 10, team decision): (a) = runs of `\w` (letters, digits, `_`) lowercased; tokens of only underscores dropped. (b) = the same runs split on `_` and at camelCase boundaries (lower/digit→Upper, `HTTPServer` → http | server; letters and digits not separated), lowercased; compound forms not kept. (c) = (b) minus `keyword.kwlist` (lowercased; soft keywords kept) and the 33-word Lucene English stop set (= `bm25s.stopwords.STOPWORDS_EN`). Same tokenizer for queries and code; OOV query terms dropped.
+- 2026-11-06: BM25 setting for all later phases: **tokenization (c), robertson IDF, k1 = 1.5, b = 0.9** (valid full pool MRR@10 0.4435 vs 0.4339 at textbook k1/b; selection rule = highest valid MRR@10, fixed before the run; results/20261106_001239_*). Caveats: b = 0.9 is the edge of the grid; k1 = 1.2 at b = 0.9 is almost equal (0.4431). The IDF stays robertson (textbook); lucene/atire are +0.0007/+0.0012 MRR@10 and reported as supplementary only.
+- 2026-11-06: Phase 4 runner src/bm25_experiments.py (not in the original layout); it refuses the test split without `--final-test-run`. Result files are written via src/evaluate.py `write_result()` (never overwrites; per-query arrays on one line).
+- 2026-11-06: b grid extended with b = 1.0 (team decision; valid, tokenization c, robertson, k1 ∈ {0.9, 1.2, 1.5, 2.0}). b = 1.0 wins, so the BM25 setting for all later phases is now **tokenization (c), robertson IDF, k1 = 1.5, b = 1.0** (valid MRR@10 0.4472; supersedes k1 = 1.5, b = 0.9 above; results/20261106_001725_bm25_valid_b_extension_summary.json). b = 1.0 is the upper end of the range [0, 1], so no further extension is possible. k1 = 1.2 at b = 1.0 is practically tied (0.4471).
+- 2026-11-06: IDF stays robertson (pre-registered: only k1 and b are tuned; robertson is the textbook formula). lucene/atire are +0.0007/+0.0012 MRR@10 at k1 1.5, b 0.9: statistically significant but practically negligible at n ≈ 19.8k.
+- 2026-11-06: Phase 3's overlap statistic (`overlap_tokens` in src/prepare_data.py, docs/leakage_check.md) splits on `[^a-z0-9]`, i.e. treats `_` as a separator, unlike BM25 variant (a). It is a descriptive statistic only and is kept as computed; the difference is noted in docs/leakage_check.md.
 
 ## 11. Phase status
 - [x] 0 Setup, security baseline, GitHub
 - [x] 1 Evaluation module + textbook tests
 - [x] 2 Data download & inspection
 - [x] 3 Data preparation & leakage checks
-- [ ] 4 BM25 + tokenization ablation (valid)
+- [x] 4 BM25 + tokenization ablation (valid)
 - [ ] 5 Dense retrieval (valid)
 - [ ] 6 FINAL TEST RUN, pool-size experiment, statistics, figures
 - [ ] 7 Hybrid RRF + 99 real queries

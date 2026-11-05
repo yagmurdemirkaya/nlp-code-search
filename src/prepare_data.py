@@ -472,7 +472,10 @@ _TOKEN = re.compile(r"[a-z0-9]+")
 
 
 def overlap_tokens(text: str) -> set[str]:
-    """Token types for the overlap measure: lowercase, split on non-alphanumerics (variant a)."""
+    """Token types for the overlap measure: lowercase, split on [^a-z0-9] (``_`` separates).
+
+    Descriptive statistic only; differs from BM25 variant (a), which keeps ``_`` in tokens.
+    """
     return set(_TOKEN.findall(text.lower()))
 
 
@@ -725,10 +728,15 @@ def render_leakage_md(summary: dict, pairs: pd.DataFrame) -> str:
         "",
         "## Query–code token overlap",
         "",
-        "Coverage = share of a query's token types (lowercase, split on non-alphanumerics; "
-        "tokenization variant a) that also occur in the code. Averaged over the final filtered "
-        "functions of each split. `before` = original code with docstring, `after` = indexed "
-        "code. `contains query` = normalized query text found verbatim in the code.",
+        "Coverage = share of a query's token types (lowercase, split on `[^a-z0-9]`) that also "
+        "occur in the code. Averaged over the final filtered functions of each split. `before` = "
+        "original code with docstring, `after` = indexed code. `contains query` = normalized "
+        "query text found verbatim in the code.",
+        "",
+        "Note: this overlap tokenization treats `_` as a separator (`parse_config_dict` -> "
+        "parse, config, dict). It is *not* BM25 tokenization variant (a) of Phase 4, which keeps "
+        "`_` inside tokens (Decisions log, 2026-11-06). The coverage numbers are a descriptive "
+        "leakage statistic only and are kept as computed.",
         "",
         "| split | n | mean coverage before | mean coverage after | contains query before "
         "| contains query after |",
@@ -817,7 +825,7 @@ def process_split(split: str) -> tuple[pd.DataFrame, dict, pd.DataFrame]:
             "newly_kept_ids": lang.loc[~lang["drop"] & lang["drop_v1"], "id"].tolist(),
         },
         "overlap": {
-            "tokenization": "lowercase, split on [^a-z0-9] (variant a)",
+            "tokenization": "lowercase, split on [^a-z0-9] (_ separates; not BM25 variant a)",
             "coverage_before": float(np.mean(cov_before)),
             "coverage_after": float(np.mean(cov_after)),
             "contains_query_before": int(
