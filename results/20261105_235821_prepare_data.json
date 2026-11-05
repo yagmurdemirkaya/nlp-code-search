@@ -1,0 +1,237 @@
+{
+  "name": "prepare_data",
+  "results_file": "20261105_235821_prepare_data.json",
+  "source": {
+    "repo_id": "code-search-net/code_search_net",
+    "revision": "bd0cf261e357a3eb5c8fba490d23ec1a1cd59555"
+  },
+  "seed": 42,
+  "params": {
+    "min_query_words": 3,
+    "max_non_latin_share": 0.15,
+    "language_rule": "non-Latin script letters / (Latin + non-Latin letters), URLs removed, Greek/math/modifier letters ignored",
+    "language_rule_v1_for_comparison": {
+      "max_non_latin_share": 0.3,
+      "rule": "non-LATIN letters / all letters"
+    },
+    "pool_sizes": {
+      "1k": 1000,
+      "5k": 5000,
+      "full": null
+    }
+  },
+  "splits": {
+    "valid": {
+      "n_input": 23107,
+      "filters": [
+        {
+          "step": "input",
+          "removed": 0,
+          "remaining": 23107
+        },
+        {
+          "step": "empty_or_unusable",
+          "removed": 462,
+          "remaining": 22645
+        },
+        {
+          "step": "query_under_3_words",
+          "removed": 777,
+          "remaining": 21868
+        },
+        {
+          "step": "non_latin_query",
+          "removed": 83,
+          "remaining": 21785
+        },
+        {
+          "step": "duplicate_code",
+          "removed": 0,
+          "remaining": 21785
+        },
+        {
+          "step": "shared_query",
+          "removed": 1994,
+          "remaining": 19791
+        }
+      ],
+      "strip_methods": {
+        "ast": 22796,
+        "regex": 290,
+        "ast_none": 21
+      },
+      "n_extra_strings_removed": 9,
+      "fallback_after_filters": 245,
+      "language_change": {
+        "n_reaching": 21868,
+        "removed_v1": 58,
+        "removed": 83,
+        "newly_removed": 25,
+        "newly_kept": 0,
+        "newly_removed_ids": [
+          "valid-006655",
+          "valid-006673",
+          "valid-006674",
+          "valid-006675",
+          "valid-006676",
+          "valid-006677",
+          "valid-006678",
+          "valid-006679",
+          "valid-006680",
+          "valid-006681",
+          "valid-006682",
+          "valid-006683",
+          "valid-006684",
+          "valid-006685",
+          "valid-006686",
+          "valid-018001",
+          "valid-018002",
+          "valid-018003",
+          "valid-018015",
+          "valid-018022",
+          "valid-019796",
+          "valid-019816",
+          "valid-019817",
+          "valid-019898",
+          "valid-019899"
+        ],
+        "newly_kept_ids": []
+      },
+      "overlap": {
+        "tokenization": "lowercase, split on [^a-z0-9] (variant a)",
+        "coverage_before": 1.0,
+        "coverage_after": 0.3676607403429372,
+        "contains_query_before": 19791,
+        "contains_query_after": 7,
+        "contains_query_after_ids": [
+          "valid-007296",
+          "valid-008836",
+          "valid-010463",
+          "valid-010491",
+          "valid-013025",
+          "valid-017683",
+          "valid-022998"
+        ]
+      },
+      "pool_sizes": {
+        "1k": 1000,
+        "5k": 5000,
+        "full": 19791
+      }
+    },
+    "test": {
+      "n_input": 22176,
+      "filters": [
+        {
+          "step": "input",
+          "removed": 0,
+          "remaining": 22176
+        },
+        {
+          "step": "empty_or_unusable",
+          "removed": 349,
+          "remaining": 21827
+        },
+        {
+          "step": "query_under_3_words",
+          "removed": 462,
+          "remaining": 21365
+        },
+        {
+          "step": "non_latin_query",
+          "removed": 37,
+          "remaining": 21328
+        },
+        {
+          "step": "duplicate_code",
+          "removed": 0,
+          "remaining": 21328
+        },
+        {
+          "step": "shared_query",
+          "removed": 1681,
+          "remaining": 19647
+        }
+      ],
+      "strip_methods": {
+        "ast": 21926,
+        "regex": 225,
+        "ast_none": 22,
+        "regex_none": 3
+      },
+      "n_extra_strings_removed": 19,
+      "fallback_after_filters": 205,
+      "language_change": {
+        "n_reaching": 21365,
+        "removed_v1": 33,
+        "removed": 37,
+        "newly_removed": 4,
+        "newly_kept": 0,
+        "newly_removed_ids": [
+          "test-013192",
+          "test-013193",
+          "test-013200",
+          "test-016552"
+        ],
+        "newly_kept_ids": []
+      },
+      "overlap": {
+        "tokenization": "lowercase, split on [^a-z0-9] (variant a)",
+        "coverage_before": 1.0,
+        "coverage_after": 0.3780130668807673,
+        "contains_query_before": 19647,
+        "contains_query_after": 13,
+        "contains_query_after_ids": [
+          "test-000574",
+          "test-000903",
+          "test-005342",
+          "test-006329",
+          "test-006830",
+          "test-006977",
+          "test-011719",
+          "test-012857",
+          "test-015423",
+          "test-017158",
+          "test-017159",
+          "test-019762",
+          "test-021310"
+        ]
+      },
+      "pool_sizes": {
+        "1k": 1000,
+        "5k": 5000,
+        "full": 19647
+      }
+    }
+  },
+  "files": {
+    "processed/valid.parquet": "d6e13bcd25adbef6a857d3cc092233e1fe2caa8814c57119eda065b73f49f8b4",
+    "processed/valid_pools.json": "72aa5d1af43f43af491df9b7bf9ce5179c089c1142dca8d935399d0733a0e759",
+    "processed/test.parquet": "56ed21f4f757bae13a5104bab7afb5d2de4bf9d16bae7ad930eeabbeaea1af6d",
+    "processed/test_pools.json": "689a1b9a8dce93efa54640d94f2477bf776875e20d6aa370d49984e707cc7be7"
+  },
+  "example_ids": {
+    "leakage_pairs": [
+      "valid-003935",
+      "valid-020270",
+      "valid-006056",
+      "valid-018047",
+      "valid-012002",
+      "valid-017404",
+      "valid-017090",
+      "valid-015857",
+      "valid-008085",
+      "valid-009049",
+      "valid-018952",
+      "valid-012933",
+      "valid-014905",
+      "valid-019462",
+      "valid-000869",
+      "valid-015287",
+      "valid-004859",
+      "valid-021102",
+      "valid-016584",
+      "valid-004065"
+    ]
+  }
+}
