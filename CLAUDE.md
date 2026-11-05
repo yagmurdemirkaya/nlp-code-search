@@ -113,12 +113,16 @@ app/                  # Streamlit demo
 - 2026-11-05: Language filter (implemented in Phase 3): no new dependency; drop a query if more than 30% of its letters are non-Latin-script (Cyrillic, CJK, etc.). Latin-script non-English queries may remain; this limitation is documented in the report. §3 rule 3 updated.
 - 2026-11-05: GitHub usernames in repo names/URLs are not masked. Every code example in docs, the report or the demo shows its source repository as attribution (each example keeps its source repo's license). Emails and token-like strings are still masked with `mask_pii`. §5 rule 11 updated.
 - 2026-11-05: §3 rule 2 corrected after Phase 2 inspection: only ~1% of functions fail `ast.parse` (valid 1.26%, test 1.03%), not "many"; the regex fallback is kept. §3 rule 1 extended: query extraction strips the upstream string-prefix quirk (`r"""…`, `u"""…`).
+- 2026-11-05: Query extraction (§3 rule 1) also strips a Doxygen `!` marker and leading `@brief` tag; section cut lines = reST fields (not roles like :func:`x`), epydoc `@tag`, Google headers, numpy headers/underlines, doctest `>>>`.
+- 2026-11-05: Docstring removal (§3 rule 2) removes only the record's own function docstring (nested defs keep theirs); a docstring-only body becomes `pass`; bare strings directly after the docstring are also removed. "Unusable" (§3 rule 3, first filter) includes docstrings that cannot be located as the function docstring (`ast_none`, `regex_none`).
+- 2026-11-05: Duplicate-code filter runs on whitespace-normalized stripped code (first id kept); shared-query filter on casefolded, whitespace-normalized queries. Processed data: data/processed/{split}.parquet + {split}_pools.json (pools = prefixes of one default_rng(42) permutation, sorted by id). Final sizes: valid 19,816, test 19,651.
+- 2026-11-05: Leakage test rule: a query may still occur verbatim in its document only if it occurred at least twice in the original code (comment/message repeating the summary); 7 valid, 13 test such rows are kept.
 
 ## 11. Phase status
 - [x] 0 Setup, security baseline, GitHub
 - [x] 1 Evaluation module + textbook tests
 - [x] 2 Data download & inspection
-- [ ] 3 Data preparation & leakage checks
+- [x] 3 Data preparation & leakage checks
 - [ ] 4 BM25 + tokenization ablation (valid)
 - [ ] 5 Dense retrieval (valid)
 - [ ] 6 FINAL TEST RUN, pool-size experiment, statistics, figures

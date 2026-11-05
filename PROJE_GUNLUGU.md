@@ -172,3 +172,33 @@ NLP term project (Afyon Kocatepe University). At the end of each phase, this fil
 
 **Notes**
 - The Phase 2 heuristic in `src/data_stats.py` uses an 80%-ASCII threshold to size the problem; it is not the Phase 3 filter rule. The Phase 3 rule (more than 30% non-Latin letters) will be implemented separately with its own tests.
+
+## 2026-11-05 — Phase 3: Data preparation & leakage checks
+
+**Author:** Yağmur Demirkaya
+
+**What was done**
+- `src/prepare_data.py` implements CLAUDE.md §3 rules 1–4 and 7. It reads the checksum-verified interim parquet and writes `data/processed/{valid,test}.parquet` (columns `id, split, repo, path, func_name, url, query, code, strip_method`) and `data/processed/{valid,test}_pools.json`. All four files are recorded in `data/MANIFEST.json`. It also writes `docs/data_prep.md`, `docs/leakage_check.md` and `results/20261105_234634_prepare_data.json`.
+- Query (rule 1): strip the upstream string prefix and quotes, and a Doxygen `!` marker / leading `@brief` tag. Then take the first paragraph and cut it at the first section line (reST fields, epydoc `@param`, Google headers, numpy headers or `----` underlines, doctest `>>>`). Finally collapse whitespace.
+- Document (rule 2): the docstring node of the record's function is removed using `ast` line/column positions (UTF-8 byte columns converted to characters). If the docstring is the only statement, it is replaced by `pass` so the code still parses. If a second bare string follows the docstring directly, it is also removed (9 valid, 19 test rows); otherwise it would become the new docstring node. Docstrings of nested functions are kept. Fallback for unparsable code: find the end of the `def` header by bracket-depth scanning, then remove a leading string literal.
+- Filters (rule 3), in order, with removed/remaining counts. Language rule as decided: more than 30% of letters are not Latin script (Unicode name does not start with `LATIN`), so accented Latin letters and Turkish letters count as Latin. No new dependency.
+- Pools (rule 7): prefixes of one `default_rng(42)` permutation, each stored sorted by id.
+- Tests: `tests/test_prepare_data.py` (36 synthetic cases) and `tests/test_processed_data.py` (real files; skipped if not generated). The second checks that no docstring node is left, that no query survives in its document because of the docstring, the filter invariants, and that the pools are nested.
+
+**Results**
+- Filters (valid / test): input 23,107 / 22,176; empty_or_unusable −462 / −349; query < 3 words −777 / −462; non-Latin −58 / −33; duplicate code −0 / −0; shared query −1,994 / −1,681; **final 19,816 / 19,651**.
+- Regex fallback: used for 290 valid (1.26%) and 225 test (1.03%) functions, i.e. exactly the unparsable ones. 246 / 205 remain after filtering. In all fallback cases the docstring's opening text no longer appears in the code.
+- Token overlap (query token types found in code, variant a): 1.000 before stripping, 0.368 (valid) and 0.378 (test) after.
+- The normalized query text still occurs verbatim in 7 valid and 13 test documents. Each case was inspected: the function repeats its summary in a comment or a log/error string. The test allows this only when the text occurred at least twice in the original code.
+
+**Problems / failed attempts**
+- First dry run: 950 valid rows were "unusable". About 480 came from Doxygen-style docstrings (`"""!\n @brief Text`, one repository), where `@brief` was cut as an epydoc section. Others were reST roles (``:func:`x` ...``) at the start of a line, which were mistaken for fields. Both fixed; unusable rows went down to 462.
+- 21 valid / 22 test rows parse, but their function has no docstring node: the upstream `docstring` is a bare string in the middle of the body (e.g. "This loop was unrolled to gain about 10% in speed"). This text would leak and does not describe the function, so these rows go to `empty_or_unusable` (method `ast_none`; also `regex_none`, 3 test rows).
+- A first results file from a run before the doc-text fix was deleted (same numbers; superseded).
+
+**Deviations from the plan / open points**
+- `empty_or_unusable` now also covers "docstring not located" (`ast_none`, `regex_none`). This is recorded in the Decisions log.
+- `shared_query` removes about 8.5% of each split. This is a large share, but it is the rule as written. Typical shared queries: "see the function description in base.py" (23 functions).
+- Language rule: Chinese queries that contain URLs or identifiers can stay just under 30% (e.g. `获取关注者列表 详情请参考 http://…`, share 0.27), because Latin letters in the URL count. Ignoring URLs would remove 14 more valid queries (0 test). This was not changed; it is open for the team to decide.
+- The 20 rows whose query also appears in a comment or message were kept. Adding a filter for them would be a change to §3 rule 3; open for the team to decide.
+- New files not in the §7 layout: `docs/data_prep.md`, `tests/test_processed_data.py`. `pyproject.toml` excludes the two generated docs from ruff.

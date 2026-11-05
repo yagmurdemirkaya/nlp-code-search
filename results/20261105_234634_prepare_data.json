@@ -1,0 +1,207 @@
+{
+  "name": "prepare_data",
+  "results_file": "20261105_234634_prepare_data.json",
+  "source": {
+    "repo_id": "code-search-net/code_search_net",
+    "revision": "bd0cf261e357a3eb5c8fba490d23ec1a1cd59555"
+  },
+  "seed": 42,
+  "params": {
+    "min_query_words": 3,
+    "max_non_latin_share": 0.3,
+    "pool_sizes": {
+      "1k": 1000,
+      "5k": 5000,
+      "full": null
+    }
+  },
+  "splits": {
+    "valid": {
+      "n_input": 23107,
+      "filters": [
+        {
+          "step": "input",
+          "removed": 0,
+          "remaining": 23107
+        },
+        {
+          "step": "empty_or_unusable",
+          "removed": 462,
+          "remaining": 22645
+        },
+        {
+          "step": "query_under_3_words",
+          "removed": 777,
+          "remaining": 21868
+        },
+        {
+          "step": "non_latin_query",
+          "removed": 58,
+          "remaining": 21810
+        },
+        {
+          "step": "duplicate_code",
+          "removed": 0,
+          "remaining": 21810
+        },
+        {
+          "step": "shared_query",
+          "removed": 1994,
+          "remaining": 19816
+        }
+      ],
+      "strip_methods": {
+        "ast": 22796,
+        "regex": 290,
+        "ast_none": 21
+      },
+      "n_extra_strings_removed": 9,
+      "fallback_after_filters": 246,
+      "overlap": {
+        "tokenization": "lowercase, split on [^a-z0-9] (variant a)",
+        "coverage_before": 1.0,
+        "coverage_after": 0.36771021081569927,
+        "contains_query_before": 19816,
+        "contains_query_after": 7,
+        "contains_query_after_ids": [
+          "valid-007296",
+          "valid-008836",
+          "valid-010463",
+          "valid-010491",
+          "valid-013025",
+          "valid-017683",
+          "valid-022998"
+        ]
+      },
+      "pool_sizes": {
+        "1k": 1000,
+        "5k": 5000,
+        "full": 19816
+      }
+    },
+    "test": {
+      "n_input": 22176,
+      "filters": [
+        {
+          "step": "input",
+          "removed": 0,
+          "remaining": 22176
+        },
+        {
+          "step": "empty_or_unusable",
+          "removed": 349,
+          "remaining": 21827
+        },
+        {
+          "step": "query_under_3_words",
+          "removed": 462,
+          "remaining": 21365
+        },
+        {
+          "step": "non_latin_query",
+          "removed": 33,
+          "remaining": 21332
+        },
+        {
+          "step": "duplicate_code",
+          "removed": 0,
+          "remaining": 21332
+        },
+        {
+          "step": "shared_query",
+          "removed": 1681,
+          "remaining": 19651
+        }
+      ],
+      "strip_methods": {
+        "ast": 21926,
+        "regex": 225,
+        "ast_none": 22,
+        "regex_none": 3
+      },
+      "n_extra_strings_removed": 19,
+      "fallback_after_filters": 205,
+      "overlap": {
+        "tokenization": "lowercase, split on [^a-z0-9] (variant a)",
+        "coverage_before": 1.0,
+        "coverage_after": 0.378025175563912,
+        "contains_query_before": 19651,
+        "contains_query_after": 13,
+        "contains_query_after_ids": [
+          "test-000574",
+          "test-000903",
+          "test-005342",
+          "test-006329",
+          "test-006830",
+          "test-006977",
+          "test-011719",
+          "test-012857",
+          "test-015423",
+          "test-017158",
+          "test-017159",
+          "test-019762",
+          "test-021310"
+        ]
+      },
+      "pool_sizes": {
+        "1k": 1000,
+        "5k": 5000,
+        "full": 19651
+      }
+    }
+  },
+  "files": {
+    "processed/valid.parquet": "3ce01558d6caa55c2211f5bd77d678980307939ac61f12cb6b0d78355995fe66",
+    "processed/valid_pools.json": "57c768c66716a74c5e39eac857a870d27378dabcc0322e69896c15d045f0e9f2",
+    "processed/test.parquet": "ffcae06b496d877b8f8f6a60e0314b2775ec4497e5bc01a4a5de827c8e9c31ca",
+    "processed/test_pools.json": "4f558a9a286b8c3ef18c9a2333fcc6e91be7c0eb6441f8a9a34bcc23852d290f"
+  },
+  "example_ids": {
+    "language_removed": [
+      "valid-006635",
+      "valid-006654",
+      "valid-018472",
+      "valid-006665",
+      "valid-019832",
+      "valid-019872",
+      "valid-018475",
+      "valid-012726",
+      "valid-019837",
+      "valid-006663"
+    ],
+    "language_kept": [
+      "valid-018003",
+      "valid-018015",
+      "valid-018002",
+      "valid-006677",
+      "valid-006676",
+      "valid-006655",
+      "valid-006673",
+      "valid-006674",
+      "valid-015369",
+      "valid-006675"
+    ],
+    "leakage_pairs": [
+      "valid-001852",
+      "valid-000540",
+      "valid-021185",
+      "valid-011575",
+      "valid-012972",
+      "valid-019089",
+      "valid-020263",
+      "valid-011483",
+      "valid-011904",
+      "valid-003912",
+      "valid-006073",
+      "valid-015411",
+      "valid-015194",
+      "valid-008459",
+      "valid-004404",
+      "valid-005517",
+      "valid-001321",
+      "valid-016197",
+      "valid-009649",
+      "valid-000769"
+    ]
+  }
+}
