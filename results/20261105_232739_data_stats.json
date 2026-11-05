@@ -1,0 +1,211 @@
+{
+  "name": "data_stats",
+  "source": {
+    "repo_id": "code-search-net/code_search_net",
+    "revision": "bd0cf261e357a3eb5c8fba490d23ec1a1cd59555"
+  },
+  "seed": 42,
+  "example_ids": [
+    "valid-008504",
+    "valid-021192",
+    "valid-022579",
+    "valid-015412",
+    "valid-007753"
+  ],
+  "splits": {
+    "valid": {
+      "n_rows": 23107,
+      "expected_rows": 23107,
+      "n_unique_ids": 23107,
+      "n_missing": {
+        "id": 0,
+        "split": 0,
+        "repo": 0,
+        "path": 0,
+        "func_name": 0,
+        "url": 0,
+        "code": 0,
+        "docstring": 0
+      },
+      "n_empty_docstring": 0,
+      "n_docstring_with_string_prefix": 680,
+      "n_docstring_not_found_in_code": 0,
+      "n_exact_duplicate_code": 0,
+      "n_exact_duplicate_docstring": 759,
+      "n_repos": 679,
+      "docstring_words": {
+        "mean": 43.185658025706495,
+        "min": 1.0,
+        "max": 2940.0,
+        "p5": 4.0,
+        "p25": 9.0,
+        "p50": 22.0,
+        "p75": 49.0,
+        "p95": 145.0,
+        "p99": 340.9399999999987
+      },
+      "docstring_chars": {
+        "mean": 334.5735058640239,
+        "min": 1.0,
+        "max": 21748.0,
+        "p5": 26.0,
+        "p25": 61.0,
+        "p50": 164.0,
+        "p75": 378.0,
+        "p95": 1145.7000000000007,
+        "p99": 2669.9799999999777
+      },
+      "first_paragraph_words": {
+        "mean": 12.643657766044921,
+        "min": 1.0,
+        "max": 253.0,
+        "p5": 3.0,
+        "p25": 6.0,
+        "p50": 9.0,
+        "p75": 15.0,
+        "p95": 35.0,
+        "p99": 60.0
+      },
+      "code_lines": {
+        "mean": 29.39286796208941,
+        "min": 3.0,
+        "max": 1742.0,
+        "p5": 6.0,
+        "p25": 11.0,
+        "p50": 19.0,
+        "p75": 34.0,
+        "p95": 83.0,
+        "p99": 178.0
+      },
+      "code_chars": {
+        "mean": 1121.1906781494786,
+        "min": 87.0,
+        "max": 70934.0,
+        "p5": 218.0,
+        "p25": 402.0,
+        "p50": 679.0,
+        "p75": 1249.0,
+        "p95": 3309.7000000000007,
+        "p99": 7248.09999999998
+      },
+      "parse": {
+        "ok": 22817,
+        "fail": 290
+      },
+      "parse_fail_share": 0.012550309430042844,
+      "parse_fail_with_py2_marker": 242,
+      "parse_ok_with_py2_marker": 401,
+      "docstring_under_3_words": 464,
+      "first_paragraph_under_3_words": 759,
+      "language_flag_first_paragraph": {
+        "likely_english": 22412,
+        "latin_no_english_words": 538,
+        "non_latin": 157
+      },
+      "pii_records_with_match": {
+        "private_key": 0,
+        "url_credentials": 0,
+        "token": 0,
+        "assigned_secret": 12,
+        "email": 24
+      }
+    },
+    "test": {
+      "n_rows": 22176,
+      "expected_rows": 22176,
+      "n_unique_ids": 22176,
+      "n_missing": {
+        "id": 0,
+        "split": 0,
+        "repo": 0,
+        "path": 0,
+        "func_name": 0,
+        "url": 0,
+        "code": 0,
+        "docstring": 0
+      },
+      "n_empty_docstring": 0,
+      "n_docstring_with_string_prefix": 183,
+      "n_docstring_not_found_in_code": 0,
+      "n_exact_duplicate_code": 0,
+      "n_exact_duplicate_docstring": 672,
+      "n_repos": 680,
+      "docstring_words": {
+        "mean": 39.147050865800864,
+        "min": 1.0,
+        "max": 3290.0,
+        "p5": 4.0,
+        "p25": 9.0,
+        "p50": 19.0,
+        "p75": 45.0,
+        "p95": 128.0,
+        "p99": 312.0
+      },
+      "docstring_chars": {
+        "mean": 306.94733044733044,
+        "min": 1.0,
+        "max": 26162.0,
+        "p5": 26.0,
+        "p25": 54.0,
+        "p50": 144.0,
+        "p75": 350.0,
+        "p95": 1040.0,
+        "p99": 2599.0
+      },
+      "first_paragraph_words": {
+        "mean": 12.06439393939394,
+        "min": 1.0,
+        "max": 562.0,
+        "p5": 3.0,
+        "p25": 6.0,
+        "p50": 9.0,
+        "p75": 13.0,
+        "p95": 32.0,
+        "p99": 58.0
+      },
+      "code_lines": {
+        "mean": 26.992108585858585,
+        "min": 3.0,
+        "max": 784.0,
+        "p5": 5.0,
+        "p25": 11.0,
+        "p50": 18.0,
+        "p75": 32.0,
+        "p95": 78.0,
+        "p99": 141.0
+      },
+      "code_chars": {
+        "mean": 1067.2319624819625,
+        "min": 95.0,
+        "max": 31499.0,
+        "p5": 215.75,
+        "p25": 397.0,
+        "p50": 675.0,
+        "p75": 1240.25,
+        "p95": 3195.75,
+        "p99": 6158.5
+      },
+      "parse": {
+        "ok": 21948,
+        "fail": 228
+      },
+      "parse_fail_share": 0.010281385281385282,
+      "parse_fail_with_py2_marker": 202,
+      "parse_ok_with_py2_marker": 344,
+      "docstring_under_3_words": 339,
+      "first_paragraph_under_3_words": 496,
+      "language_flag_first_paragraph": {
+        "likely_english": 21822,
+        "latin_no_english_words": 300,
+        "non_latin": 54
+      },
+      "pii_records_with_match": {
+        "private_key": 0,
+        "url_credentials": 7,
+        "token": 1,
+        "assigned_secret": 22,
+        "email": 27
+      }
+    }
+  }
+}

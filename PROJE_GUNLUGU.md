@@ -125,3 +125,34 @@ NLP term project (Afyon Kocatepe University). At the end of each phase, this fil
 **Problems / deviations from the plan**
 - `ranks_of_correct_batch` was not explicitly requested. It was added because Phases 4–5 compute similarities in query chunks, and it is tested against the single-query helper.
 - The earlier tie-rule Decisions log entry was left unchanged (append-only); the new entry states that it supersedes it for experiment ranks.
+
+## 2026-11-05 — Phase 2: Data download & inspection
+
+**Author:** Yağmur Demirkaya
+
+**What was done**
+- Looked up the dataset on the Hub without downloading anything (metadata only). The official repo is `code-search-net/code_search_net`, not gated. `main` @ `bd0cf261e357a3eb5c8fba490d23ec1a1cd59555` (2026-02-23, "Convert dataset to Parquet (#15)") has native parquet files. `refs/convert/parquet` @ `7e3332b8…` has the same files, byte-identical according to their LFS SHA-256. The old `script` branch with the loading script was not used. The file list and the revision were shown to the team and approved before any download.
+- `src/download_data.py`: the pinned revision is a constant. It downloads over HTTPS with `hf_hub_download` (no loading script, no remote code) only `python/validation-00000-of-00001.parquet` (30.7 MB), `python/test-00000-of-00001.parquet` (28.7 MB) and the dataset card `README.md`. Train and other languages were not downloaded. Each file is checked against the Hub's LFS SHA-256 and then recorded in `data/MANIFEST.json` (sha256, bytes, source URL, revision). `verify_file` re-checks the hash on every load. It also maps the data to the internal schema (`id, split, repo, path, func_name, url, code, docstring`) and writes `data/interim/{valid,test}.parquet`, which are also checksummed. `safe_extract` (zip/tar) rejects absolute paths, `..`, links and devices, and extracts only under `data/raw/`. No archive was needed this phase.
+- `src/privacy.py`: `mask_pii()` masks PEM private keys, credentials in URLs, prefixed tokens (AWS, GitHub, Slack, Google, Stripe, `sk-`, `hf_`, JWT), quoted values of at least 8 chars assigned to secret-like names, and emails. `count_pii()` counts matches for statistics.
+- `src/data_stats.py` → `docs/data_stats.md` and `results/20261105_232739_data_stats.json`. `docs/sources.md` now records the dataset revision, license and terms.
+- Tests: `tests/test_download_data.py`, `tests/test_privacy.py`, `tests/test_data_stats.py` (synthetic data, no network).
+
+**Results**
+- Rows: valid 23,107 and test 22,176, the same as the dataset card's `python` config. No missing values, no exact-duplicate code. Duplicate docstrings: 3.28% (valid) and 3.03% (test).
+- `ast.parse` (Python 3.11) fails for only 1.26% (valid, 290) and 1.03% (test, 228); 83–89% of these failures contain a Python-2 marker. This is far fewer than expected in CLAUDE.md §3.2 ("many functions are Python 2"), so the regex fallback will only matter for about 1% of functions.
+- Docstrings under 3 words: 2.01% / 1.53%; first paragraph under 3 words: 3.28% / 2.24%. Rough language heuristic on the first paragraph: non-Latin script 0.68% / 0.24%; Latin script with no English function words 2.33% / 1.35%. This second group mixes real non-English text (French) with code or grammar fragments.
+- `mask_pii` matches (records per category, may overlap): valid 24 email + 12 assigned secret; test 27 email + 22 assigned secret + 7 URL credentials + 1 token (mostly emails and sample OAuth/password values in docstrings).
+- Upstream quirk: 680 valid (2.94%) and 183 test (0.83%) `docstring` fields still begin with the literal's prefix and quotes (e.g. `r"""Flat-top …`).
+
+**Problems / failed attempts**
+- The first Python-2 marker regex flagged 5,359 parseable valid functions. The causes were reST ``` ``code`` ``` backticks in docstrings and decimals or URLs (`0.02`, `1607.06450`) matching the octal pattern. The backtick marker was dropped and the octal pattern tightened (401 remain, mostly `.has_key(` and `print x` lines inside docstring examples). A first generated stats file from the faulty run was deleted before committing.
+
+**Deviations from the plan**
+- `src/data_stats.py` is a new module (not in the §7 layout); it is in src/ so the statistics can be regenerated with one command. `pyproject.toml` excludes `docs/data_stats.md` from ruff so the quoted third-party code is never reformatted.
+- `textwrap.dedent` was tested as a parse aid; it rescued 0 functions (the upstream code is already dedented).
+- No dependency added, so `pip-audit` was not re-run.
+
+**Open points for Phase 3**
+- Language filter method: the heuristic here only sizes the problem. A proper detector would need a new dependency (to be asked) or a documented rule.
+- Strip the string prefix and quotes from the `docstring` field (or take the docstring from `ast`) when building queries.
+- GitHub usernames appear in `repo`/`url`; `mask_pii` does not mask them (public handles, not emails/keys). Decide whether examples in the report should show them.

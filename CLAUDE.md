@@ -65,6 +65,7 @@ docs/                 # sources.md, model_notes.md, data_stats.md, leakage_check
 src/
   __init__.py         # empty; makes `import src.<module>` work
   download_data.py    # pinned download, checksums, safe extraction
+  data_stats.py       # Phase 2 descriptive statistics -> docs/data_stats.md
   prepare_data.py     # queries, docstring removal, filters, pools
   privacy.py          # mask_pii()
   tokenize_code.py    # tokenization variants a/b/c
@@ -106,11 +107,14 @@ app/                  # Streamlit demo
 - 2026-11-05: BM25 core counts each distinct query term once by default (option to count duplicates); IDF variants robertson (textbook), lucene, atire; no clipping of negative robertson IDF. bm25s "robertson"/"lucene" scores equal ours / (k1 + 1) (rank-equivalent); "atire" matches exactly.
 - 2026-11-05: Ties in all real experiments use the pessimistic rule: rank of the correct item = 1 + number of other candidates with score >= its score (src/evaluate.py `rank_of_correct`, `ranks_of_correct_batch`). The "lower doc number first" rule (`rank_by_score`, `rank_of_target`) is kept only for the textbook Ch. 16 example. This supersedes the earlier tie-rule entry for experiment ranks.
 - 2026-11-05: BM25 counts each distinct query term once (textbook form, §16.4.1); repeated query terms add no weight. `count_query_duplicates=True` is not used for reported results.
+- 2026-11-05: CodeSearchNet pinned to Hugging Face `code-search-net/code_search_net` @ `bd0cf261e357a3eb5c8fba490d23ec1a1cd59555` (main; native parquet, byte-identical to refs/convert/parquet @ 7e3332b8). Files: python/validation-00000-of-00001.parquet (SHA-256 22eaacb4…1422bb), python/test-00000-of-00001.parquet (3167e79e…afae5f), README.md. Constant `HF_REVISION` in src/download_data.py.
+- 2026-11-05: Internal schema id, split, repo, path, func_name, url, code (= `whole_func_string`, docstring included), docstring (= `func_documentation_string`); id = "<split>-<6-digit raw row index>". Saved as data/interim/{valid,test}.parquet, also checksummed in data/MANIFEST.json.
+- 2026-11-05: Phase 2 inspection script src/data_stats.py (not in the original layout) writes docs/data_stats.md + results/<ts>_data_stats.json; docs/data_stats.md excluded from ruff (verbatim third-party code).
 
 ## 11. Phase status
 - [x] 0 Setup, security baseline, GitHub
 - [x] 1 Evaluation module + textbook tests
-- [ ] 2 Data download & inspection
+- [x] 2 Data download & inspection
 - [ ] 3 Data preparation & leakage checks
 - [ ] 4 BM25 + tokenization ablation (valid)
 - [ ] 5 Dense retrieval (valid)

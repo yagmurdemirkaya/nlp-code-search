@@ -18,8 +18,21 @@ Every dataset, pretrained model, code source and paper used in this project is l
 
 | Resource | Source | Revision / commit | License | Notes |
 |----------|--------|-------------------|---------|-------|
-| CodeSearchNet (Python, valid + test) | Hugging Face Hub (raw parquet) | TBD (Phase 2) | TBD — check dataset card | Train split not used; data not redistributed |
+| CodeSearchNet (Python, valid + test) | Hugging Face Hub `code-search-net/code_search_net`, files `python/validation-00000-of-00001.parquet`, `python/test-00000-of-00001.parquet` (+ `README.md` card) | `bd0cf261e357a3eb5c8fba490d23ec1a1cd59555` (main, 2026-02-23) | `other` — see terms below | Train split not used or downloaded; data not redistributed; SHA-256 in data/MANIFEST.json |
 | CodeSearchNet 99 queries + annotations | github/CodeSearchNet (archived) | TBD | TBD — check repo LICENSE | Optional |
+
+### CodeSearchNet license and terms
+
+- Hugging Face dataset card (`README.md` @ `bd0cf26`): license field `other`. Licensing section: each
+  example is extracted from a GitHub repository with its own license, and per-example license
+  information is not included; users must determine the license of the code themselves.
+- Consequences for this project: the data is used for non-commercial academic research only, is not
+  committed or redistributed (scripts download it from the pinned revision), and only short,
+  `mask_pii`-filtered excerpts are quoted in docs and the report, always with repository and path.
+- Citation: Husain et al. (2019), reference 1 above. Original data: https://github.com/github/CodeSearchNet
+  (archived) and https://doi.org/10.5281/zenodo.7908468 (links from the card; not downloaded).
+- The license of the github/CodeSearchNet repository itself (code + 99 queries) is checked when it
+  is downloaded (Phase 7).
 
 ## Pretrained models
 
