@@ -53,6 +53,7 @@
 ## 6. Environment
 - Python 3.11, virtualenv in .venv. Primary machine: MacBook Air (Apple Silicon); use torch MPS if available, else CPU. Google Colab is a backup only.
 - Runtime dependencies pinned in requirements.txt; dev tools (pytest, ruff, pip-audit) in requirements-dev.txt.
+- requirements-lock.txt (`pip freeze` of .venv) pins the full dependency tree, including transitive packages, for reproducibility. Regenerate it after any dependency change.
 
 ## 7. Repo layout
 ```
@@ -97,10 +98,14 @@ app/                  # Streamlit demo
 - 2026-10-30: Project log in English; only the final report is in Turkish.
 - 2026-11-05: Project restarted from an empty folder with explicit security rules (no remote code, pinned downloads, no pickle).
 - 2026-11-05: Code model is UniXcoder via plain transformers; jina-embeddings-v2-base-code dropped because it requires trust_remote_code.
+- 2026-11-05: requirements-lock.txt (`pip freeze` of .venv) added to pin the full dependency tree.
+- 2026-11-05: Tie rule in src/evaluate.py: equal scores are ordered by lower document index (stable sort); rank_of_target uses the same rule. RRF ties: ascending doc id. Documents missing from an RRF input list contribute 0 (no imputed rank).
+- 2026-11-05: Paired bootstrap = percentile CI of mean(A − B), queries resampled with replacement, numpy default_rng(42), 1,000 resamples. McNemar = exact binomial on discordant pairs, two-sided p = min(1, 2·P(X ≤ min(b, c))).
+- 2026-11-05: BM25 core counts each distinct query term once by default (option to count duplicates); IDF variants robertson (textbook), lucene, atire; no clipping of negative robertson IDF. bm25s "robertson"/"lucene" scores equal ours / (k1 + 1) (rank-equivalent); "atire" matches exactly.
 
 ## 11. Phase status
-- [ ] 0 Setup, security baseline, GitHub
-- [ ] 1 Evaluation module + textbook tests
+- [x] 0 Setup, security baseline, GitHub
+- [x] 1 Evaluation module + textbook tests
 - [ ] 2 Data download & inspection
 - [ ] 3 Data preparation & leakage checks
 - [ ] 4 BM25 + tokenization ablation (valid)
