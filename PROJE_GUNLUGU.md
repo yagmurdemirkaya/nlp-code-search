@@ -74,3 +74,54 @@ NLP term project (Afyon Kocatepe University). At the end of each phase, this fil
 - The installed Claude Code CLI version could not be read (running inside the VS Code extension); documented rule syntax was used.
 - As before, the Phase 0 box in CLAUDE.md "Phase status" is left unticked because CLAUDE.md was created with exactly the provided content.
 - Setup committed directly to `main` (the only allowed exception).
+
+## 2026-11-05 — Phase 1: Evaluation module + textbook tests
+
+**Author:** Yağmur Demirkaya
+
+**What was done**
+- Pre-phase housekeeping (on branch `phase-1-evaluation`): ticked "0 Setup" in CLAUDE.md Phase status; added `requirements-lock.txt` (`pip freeze` of `.venv`, 89 packages, runtime + dev, Python 3.11.18 on macOS/Apple Silicon) and documented it in README and CLAUDE.md §6 as the full-tree pin for reproducibility. This closes the "transitive dependencies are not locked" problem noted in Phase 0.
+- `src/evaluate.py`: `rank_by_score`, `rank_of_target`; per-query `reciprocal_ranks`, `hits_at_k`, `ndcg_at_k_from_ranks`; `mrr_at_k`, `recall_at_k`, `retrieval_metrics`; graded `recall_at_k_graded`, `dcg`, `idcg_at_k`, `ndcg_at_k` (gain 2^g − 1, discount 1/log2(i+1)); `paired_bootstrap_ci` (percentile CI, chunked resampling); `mcnemar_exact`.
+- `src/hybrid.py`: `rrf_scores`, `rrf_fuse` with constant c; missing documents and tie handling documented in the module docstring.
+- `src/bm25_search.py`: `compute_idf` (robertson / lucene / atire) and `BM25Scorer` on a scipy.sparse term-frequency matrix (precomputed weight matrix; single and batch scoring; `params()` for result files).
+- Tests: `tests/test_textbook.py` (Ch. 16 reference values), `tests/test_evaluate.py` (metrics edge cases, bootstrap, McNemar, RRF, BM25 variants), `tests/test_bm25_crosscheck.py` (bm25s on the textbook corpus).
+- Added `pyproject.toml` (tool config only: pytest `pythonpath = ["."]`, ruff line length 100 / py311 / rules E,F,W,I,B,UP) and empty `src/__init__.py`, `tests/__init__.py` so tests can `import src.<module>`.
+
+**Results / decisions**
+- All textbook values reproduced (tolerance 1e-4): doc lengths 8,8,7,10,7, avgdl 8; IDF(kitap)=IDF(uzatma)=ln 1.4; BM25 D1..D5 = 0.6729, 0, 0.3546, 0.3053, 0; order D1,D3,D4,D2,D5; IDCG@3 = 9.3928; BM25 Recall@3 = 1/3, nDCG@3 = 0.7453; dense Recall@3 = 1, nDCG@3 = 0.8428; RRF (c=2) 0.5833/0.5/0.3929/0.3667/0.3429, fused order D1..D5, nDCG@3 = 0.9468; MRR@5 = 4/9, MRR@2 = 1/3.
+- McNemar hand check: b=1, c=5 → p = 14/64 = 0.21875; b=0, c=6 → 2/64; b=c=3 → 1.
+- Bootstrap: identical results with the same seed, different with another seed, independent of chunk size; a constant per-query difference gives a point CI.
+- `pytest`: 40 passed. `ruff check` and `ruff format --check`: clean.
+- Decisions (also in the CLAUDE.md Decisions log): tie rule = lower doc index first; RRF ties by ascending doc id, missing docs contribute 0; BM25 counts each distinct query term once by default.
+
+**Problems / failed attempts**
+- Cross-check finding: bm25s 0.3.16 `method="robertson"` gave 0.3059 for D1 instead of 0.6729. Cause: bm25s's robertson and lucene methods leave out the (k1 + 1) factor in the numerator, so their scores are ours / 2.2. This does not change rankings. Its atire method matches ours exactly. The test records this, so the Phase 4 cross-check must compare rankings or rescale.
+
+**Deviations from the plan**
+- The bm25s cross-check test was not requested for this phase; it was added because it needed no data.
+- `pyproject.toml` and the two `__init__.py` files are new (not listed in CLAUDE.md §7); they hold tool configuration only.
+- `pip-audit` was not re-run: no dependency was added or changed (the lock file only records the existing environment).
+
+**Open points for the team**
+- Tie rule for the real experiments: with "lower index wins", a correct function tied with others (e.g. many BM25 scores of 0) gets an optimistic rank if its index is low. Alternatives: pessimistic (rank after all ties) or average rank. To be decided before Phase 4.
+- Whether BM25 queries should weight repeated query terms (currently no).
+
+## 2026-11-05 — Phase 1 (follow-up): Tie rule and BM25 query-term decisions
+
+**Author:** Yağmur Demirkaya
+
+**What was done**
+- Implemented the team's decisions on the two open points of the Phase 1 entry, on the same branch (`phase-1-evaluation`, PR #1).
+- `src/evaluate.py`: new `rank_of_correct(scores, correct_idx)` (pessimistic rule: rank = 1 + number of other candidates with score >= the correct item's score) and the chunk version `ranks_of_correct_batch(scores, correct_idx)` for Phases 4–5. The module docstring now describes both tie rules and when each one applies. `rank_by_score` / `rank_of_target` keep the "lower doc number first" rule and are marked as textbook-example only.
+- `src/bm25_search.py`: the docstring now states that each distinct query term is counted once (textbook form, §16.4.1) as the project decision; `count_query_duplicates=True` is only for library comparisons.
+- Tests: no ties, ties at the top, all-zero scores (rank = n, so a Recall@10 miss), single candidate and input errors, batch = single. The textbook test also checks that the pessimistic rule ranks the tied zero-score docs D2 and D5 both at 5, while the book's order D1,D3,D4,D2,D5 is unchanged.
+- CLAUDE.md §7 layout now lists `requirements-lock.txt`, `pyproject.toml`, `src/__init__.py` and `tests/__init__.py`. Two Decisions log entries added (2026-11-05).
+
+**Results / decisions**
+- `pytest`: 45 passed. `ruff check` and `ruff format --check`: clean.
+- Ties in real experiments: pessimistic. A method cannot gain from index order or from giving many candidates equal scores (e.g. BM25 score 0 when no query term matches).
+- BM25 query terms: distinct terms counted once.
+
+**Problems / deviations from the plan**
+- `ranks_of_correct_batch` was not explicitly requested. It was added because Phases 4–5 compute similarities in query chunks, and it is tested against the single-query helper.
+- The earlier tie-rule Decisions log entry was left unchanged (append-only); the new entry states that it supersedes it for experiment ranks.
