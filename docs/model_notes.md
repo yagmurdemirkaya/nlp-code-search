@@ -30,12 +30,14 @@ and is verified before loading; the weights are also checked against the Hub's L
   its dataset tags and a "Code Search" row with **1,151,414** training tuples. The card does not
   say which CodeSearchNet splits or languages were used.
 - **License:** Apache-2.0 (card metadata).
-- **Leakage notes:** CodeSearchNet (docstring, code) pairs were part of fine-tuning, possibly
-  including our valid/test functions. Its scores here may be optimistic, and the general-vs-code
-  comparison is not a pure test of "domain training".
+- **Leakage notes:** CodeSearchNet (docstring, code) pairs were part of fine-tuning, so it
+  **may have seen evaluation data** (splits not stated). Its scores here may be inflated, and the
+  general-vs-code comparison is not a pure test of "domain training".
 - **Loading code / notes:** `SentenceTransformerEncoder` in `src/dense_search.py`
   (sentence-transformers 6.2.0, `local_files_only=True`, `use_safetensors=True`).
-- **Chosen max length (Phase 5, valid):** **256** (MRR@10 0.5154 vs 0.4935 at 512).
+- **Chosen max length (Phase 5, valid):** **128** (MRR@10 0.5317 vs 0.5154 at 256 and 0.4935 at
+  512; 128 added by team decision, results/20261106_124240_*). 128 is also the sequence length
+  used in its fine-tuning.
 
 ## microsoft/unixcoder-base
 
@@ -44,6 +46,12 @@ and is verified before loading; the weights are also checked against the Hub's L
   safetensors conversion), 2024-10-22. Its parent is main `5604afdc964f6c53782a6813140ade5216b99006`
   (2024-07-31). Compared with main it only adds `model.safetensors` and a `.gitattributes`
   line; config, tokenizer and card files are byte-identical. The PR is not merged.
+- **Why this revision is accepted (team decision 2026-11-06):** (1) security rule 4 explicitly
+  allows the Hub's converted safetensors revision when main lacks safetensors; (2) safetensors is
+  a plain tensor format and cannot execute code on load, unlike the pickle-based
+  `pytorch_model.bin`, which is never downloaded; (3) the converted weights reproduce the model
+  card's zero-shot similarities exactly (0.3002 and 0.1881, on CPU and MPS; checked in
+  `tests/test_dense_search.py`), so they match the published model.
 - **Weights format:** main has only `pytorch_model.bin` (pickle-based, not used). We use the
   converted `model.safetensors` (503,749,592 bytes, SHA-256 `b5a4aa07…6e243b2c`). An older
   conversion PR (#5, `88e74728`, based on a pre-2024 main) exists and was not used.
@@ -58,20 +66,21 @@ and is verified before loading; the weights are also checked against the Hub's L
   `c0de43d3aaf38e89290f1efb771f8de845e7a489` (`UniXcoder/unixcoder.py`,
   `UniXcoder/downstream-tasks/code-search/model.py`; MIT). Our implementation reproduces the
   card's example exactly (cosine 0.3002 and 0.1881; `tests/test_dense_search.py`).
-- **Training data:** not stated on the model card. The paper (Guo et al., 2022) reports
-  pre-training on CodeSearchNet data (functions paired with comments, six languages including
-  Python) plus unimodal code from C4. **The team should confirm the exact wording and section in
-  the paper before the report.**
+- **Training data:** not stated on the model card. The paper (Guo et al., 2022, ACL;
+  arXiv:2203.03850), Appendix B "Pre-training Setting", states pre-training on C4 plus
+  CodeSearchNet: 2.3M functions paired with comments and 4.1M unimodal code. It does not state
+  which CodeSearchNet splits were used.
 - **License:** Apache-2.0 (card metadata).
-- **Leakage notes:** pretrained on CodeSearchNet data, possibly including our valid/test
-  functions.
+- **Leakage notes:** pretrained on CodeSearchNet data, so it **may have seen evaluation data**
+  (our valid/test functions); whether it did is not stated.
 - **Loading code / notes:** `UniXcoderEncoder` in `src/dense_search.py`. It uses plain
   `transformers` (`RobertaTokenizer`, `RobertaModel` with `use_safetensors=True` and
   `add_pooling_layer=False`; the unused pooler weights are reported as "unexpected" and
   ignored). Inputs are sorted by length and padded per batch. Deviation from the fine-tuning
   script: that script feeds space-joined `code_tokens`; we feed the raw docstring-stripped code,
   as the card's zero-shot examples do.
-- **Chosen max length (Phase 5, valid):** **256** (MRR@10 0.5231 vs 0.5094 at 512).
+- **Chosen max length (Phase 5, valid):** **128** (MRR@10 0.5265 vs 0.5231 at 256 and 0.5094 at
+  512; 128 added by team decision, results/20261106_124240_*).
 
 ## sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 (optional, Phase 8)
 

@@ -15,6 +15,10 @@ Steps:
 4. Timing: embedding time (documents, queries) and per-query search time, both as batch
    evaluation and as single queries (encode one query + dot products + top-10).
 
+Follow-up stage ``--stage len-extension --previous-summary <file>`` (team decision 2026-11-06):
+runs max length 128 for both models and re-selects per model over the earlier runs (read from the
+earlier summary) plus the new ones, by the same rule.
+
 Report numbers come only from the results files written here.
 """
 
@@ -44,6 +48,7 @@ from src.prepare_data import SEED
 
 MODEL_KEYS = ("minilm", "unixcoder")
 MAX_LENS = (256, 512)
+LEN_EXTENSION = (128,)
 BATCH_SIZE = {"minilm": 64, "unixcoder": 32}
 LENGTH_THRESHOLDS = (128, 256, 512, 1024)
 TIMING_QUERIES = 1000
@@ -113,151 +118,229 @@ def load_bm25_run(df_ids: list[str], file: str = BM25_SELECTED) -> dict:
     return {"name": r["name"], "ranks": np.asarray(r["per_query"]["ranks"]), **r["metrics"]}
 
 
-def main(argv: Sequence[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--split", default="valid", choices=["valid", "test"])
-    parser.add_argument("--final-test-run", action="store_true")
-    args = parser.parse_args(argv)
-    split = args.split
-    df, sha = load_split(split, args.final_test_run)
-    ts = timestamp()
-    ids, queries, codes = df["id"].tolist(), df["query"].tolist(), df["code"].tolist()
-    rng = np.random.default_rng(SEED)
-    timing_q = [queries[i] for i in rng.permutation(len(df))[:TIMING_QUERIES]]
-    correct = np.arange(len(df))
+def environment() -> dict:
+    """Library versions and platform recorded in every results file."""
+    import sentence_transformers
     import torch
     import transformers
 
-    env = {"python": platform.python_version(), "platform": platform.platform(),
-           "torch": torch.__version__, "transformers": transformers.__version__,
-           "numpy": np.__version__}  # fmt: skip
-    try:
-        import sentence_transformers
+    return {"python": platform.python_version(), "platform": platform.platform(),
+            "torch": torch.__version__, "transformers": transformers.__version__,
+            "sentence_transformers": sentence_transformers.__version__,
+            "numpy": np.__version__}  # fmt: skip
 
-        env["sentence_transformers"] = sentence_transformers.__version__
-    except ImportError:  # pragma: no cover
-        pass
-    print(f"{split}: {len(df):,} functions (full pool) | results prefix {ts}")
 
-    lengths: dict[str, dict] = {}
-    runs: list[dict] = []
-    for key in MODEL_KEYS:
-        spec = MODELS[key]
-        for max_len in MAX_LENS:
-            encoder = load_encoder(key, max_len)
-            if key not in lengths:  # tokenizer lengths do not depend on max_len
-                lengths[key] = {
-                    "code": length_stats(encoder.token_lengths(codes)),
-                    "query": length_stats(encoder.token_lengths(queries)),
-                }
-                ex = lengths[key]["code"]["exceeding"]
-                print(f"{key}: code tokens > 256: {ex['256']['count']:,}, "
-                      f"> 512: {ex['512']['count']:,}")  # fmt: skip
-            bs = BATCH_SIZE[key]
-            d_emb, d_meta = embed_cached(encoder, codes, ids, split, "code", sha, bs, print)
-            q_emb, q_meta = embed_cached(encoder, queries, ids, split, "query", sha, bs, print)
-            t0 = time.perf_counter()
-            ranks = dense_ranks_of_correct(q_emb, d_emb, correct, CHUNK_SIZE)
-            eval_s = time.perf_counter() - t0
-            single = time_single_queries(encoder, timing_q, d_emb)
-            metrics = retrieval_metrics(ranks)
-            name = f"dense_{split}_full_{key}_len-{max_len}"
-            payload = {
-                "name": name,
-                "split": split,
-                "pool_size": "full",
-                "n_candidates": len(df),
-                "n_queries": len(df),
-                "method": "dense",
-                "model": spec.repo_id,
-                "model_revision": spec.revision,
-                "params": {
-                    "model_key": key,
-                    "backend": spec.backend,
-                    "max_len": max_len,
-                    "max_len_applies_to": "documents and queries",
-                    "pooling": "mean over non-padding tokens",
-                    "normalization": "L2",
-                    "similarity": "dot product of L2-normalized vectors (cosine)",
-                    "search": "exact brute force, numpy float32",
-                    "input_format": "[CLS] <encoder-only> [SEP] tokens [SEP]"
-                    if key == "unixcoder"
-                    else "tokenizer default ([CLS] tokens [SEP])",
-                    "batch_size": bs,
-                    "chunk_size": CHUNK_SIZE,
-                    "device": encoder.device,
-                    "tie_rule": "pessimistic (rank = 1 + #other candidates with score >= correct)",
-                },
-                "data": {"file": f"data/processed/{split}.parquet", "sha256": sha},
-                "metrics": metrics,
-                "embeddings": {"code": d_meta, "query": q_meta},
-                "timing": {
-                    "embed_code_s": d_meta["embed_seconds"],
-                    "embed_query_s": q_meta["embed_seconds"],
-                    "embed_from_cache": d_meta["from_cache"] or q_meta["from_cache"],
-                    "batch_eval_s": eval_s,
-                    "batch_eval_ms_per_query": 1e3 * eval_s / len(df),
-                    "single_query": single,
-                },
-                "token_lengths": lengths[key],
-                "environment": env,
-                "per_query": {"ids": ids, "ranks": ranks.tolist()},
-            }
-            path = write_result(name, payload, ts=ts)
-            row = {"name": name, "file": path.name, "model_key": key, "max_len": max_len,
-                   **metrics, "embed_code_s": d_meta["embed_seconds"],
-                   "embed_query_s": q_meta["embed_seconds"],
-                   "single_query_total_mean_ms": single["total"]["mean_ms"],
-                   "ranks": ranks}  # fmt: skip
-            runs.append(row)
-            print(_fmt(row), f"| embed code {d_meta['embed_seconds']:.0f}s")
-            del encoder
+class Context:
+    """Data and fixed inputs shared by all runs of one invocation."""
 
-    selected = {
+    def __init__(self, split: str, final_test_run: bool) -> None:
+        self.split = split
+        self.df, self.sha = load_split(split, final_test_run)
+        self.ts = timestamp()
+        self.ids = self.df["id"].tolist()
+        self.queries = self.df["query"].tolist()
+        self.codes = self.df["code"].tolist()
+        rng = np.random.default_rng(SEED)
+        self.timing_q = [self.queries[i] for i in rng.permutation(len(self.df))[:TIMING_QUERIES]]
+        self.correct = np.arange(len(self.df))
+        self.env = environment()
+        self.lengths: dict[str, dict] = {}
+
+
+def run_one(ctx: Context, key: str, max_len: int, extra: dict | None = None) -> dict:
+    """Embed (cached), evaluate one model/max_len on the full pool, write its results file."""
+    spec, split, n = MODELS[key], ctx.split, len(ctx.df)
+    encoder = load_encoder(key, max_len)
+    if key not in ctx.lengths:  # tokenizer lengths do not depend on max_len
+        ctx.lengths[key] = {
+            "code": length_stats(encoder.token_lengths(ctx.codes)),
+            "query": length_stats(encoder.token_lengths(ctx.queries)),
+        }
+        ex = ctx.lengths[key]["code"]["exceeding"]
+        print(f"{key}: code tokens > 128: {ex['128']['count']:,}, > 256: "
+              f"{ex['256']['count']:,}, > 512: {ex['512']['count']:,}")  # fmt: skip
+    bs = BATCH_SIZE[key]
+    d_emb, d_meta = embed_cached(encoder, ctx.codes, ctx.ids, split, "code", ctx.sha, bs, print)
+    q_emb, q_meta = embed_cached(encoder, ctx.queries, ctx.ids, split, "query", ctx.sha, bs, print)
+    t0 = time.perf_counter()
+    ranks = dense_ranks_of_correct(q_emb, d_emb, ctx.correct, CHUNK_SIZE)
+    eval_s = time.perf_counter() - t0
+    single = time_single_queries(encoder, ctx.timing_q, d_emb)
+    metrics = retrieval_metrics(ranks)
+    name = f"dense_{split}_full_{key}_len-{max_len}"
+    payload = {
+        "name": name,
+        "split": split,
+        "pool_size": "full",
+        "n_candidates": n,
+        "n_queries": n,
+        "method": "dense",
+        "model": spec.repo_id,
+        "model_revision": spec.revision,
+        "params": {
+            "model_key": key,
+            "backend": spec.backend,
+            "max_len": max_len,
+            "max_len_applies_to": "documents and queries",
+            "pooling": "mean over non-padding tokens",
+            "normalization": "L2",
+            "similarity": "dot product of L2-normalized vectors (cosine)",
+            "search": "exact brute force, numpy float32",
+            "input_format": "[CLS] <encoder-only> [SEP] tokens [SEP]"
+            if key == "unixcoder"
+            else "tokenizer default ([CLS] tokens [SEP])",
+            "batch_size": bs,
+            "chunk_size": CHUNK_SIZE,
+            "device": encoder.device,
+            "tie_rule": "pessimistic (rank = 1 + #other candidates with score >= correct)",
+        },
+        "data": {"file": f"data/processed/{split}.parquet", "sha256": ctx.sha},
+        "metrics": metrics,
+        "embeddings": {"code": d_meta, "query": q_meta},
+        "timing": {
+            "embed_code_s": d_meta["embed_seconds"],
+            "embed_query_s": q_meta["embed_seconds"],
+            "embed_from_cache": d_meta["from_cache"] or q_meta["from_cache"],
+            "batch_eval_s": eval_s,
+            "batch_eval_ms_per_query": 1e3 * eval_s / n,
+            "single_query": single,
+        },
+        "token_lengths": ctx.lengths[key],
+        "environment": ctx.env,
+        **(extra or {}),
+        "per_query": {"ids": ctx.ids, "ranks": ranks.tolist()},
+    }
+    path = write_result(name, payload, ts=ctx.ts)
+    row = {"name": name, "file": path.name, "model_key": key, "max_len": max_len, **metrics,
+           "embed_code_s": d_meta["embed_seconds"], "embed_query_s": q_meta["embed_seconds"],
+           "single_query_total_mean_ms": single["total"]["mean_ms"],
+           "ranks": ranks}  # fmt: skip
+    print(_fmt(row), f"| embed code {d_meta['embed_seconds']:.0f}s")
+    return row
+
+
+def load_run(file: str, ids: list[str]) -> dict:
+    """A dense run written earlier, as a table row (query order must match)."""
+    r = json.loads((RESULTS_DIR / file).read_text(encoding="utf-8"))
+    if r["per_query"]["ids"] != ids:
+        raise ValueError(f"{file}: query order differs")
+    t = r["timing"]
+    return {"name": r["name"], "file": file, "model_key": r["params"]["model_key"],
+            "max_len": r["params"]["max_len"], **r["metrics"],
+            "embed_code_s": t["embed_code_s"], "embed_query_s": t["embed_query_s"],
+            "single_query_total_mean_ms": t["single_query"]["total"]["mean_ms"],
+            "ranks": np.asarray(r["per_query"]["ranks"])}  # fmt: skip
+
+
+COLUMNS = ["name", "model_key", "max_len", "MRR@10", "Recall@1", "Recall@5", "Recall@10",
+           "embed_code_s", "embed_query_s", "single_query_total_mean_ms", "file"]  # fmt: skip
+
+
+def select(runs: Sequence[dict]) -> dict[str, dict]:
+    """Per model, the run with the highest primary metric."""
+    return {
         key: max((r for r in runs if r["model_key"] == key), key=lambda r: r[PRIMARY])
         for key in MODEL_KEYS
     }
-    for key, r in selected.items():
-        print(f"selected {key}: max_len {r['max_len']} ({PRIMARY} {r[PRIMARY]:.4f})")
-    by = {(r["model_key"], r["max_len"]): r for r in runs}
-    bm25 = load_bm25_run(ids)
-    comparisons = [compare(by[(k, 512)], by[(k, 256)]) for k in MODEL_KEYS]
-    comparisons.append(compare(selected["unixcoder"], selected["minilm"]))
-    comparisons += [compare(selected[k], bm25) for k in MODEL_KEYS]
 
-    columns = ["name", "model_key", "max_len", "MRR@10", "Recall@1", "Recall@5", "Recall@10",
-               "embed_code_s", "embed_query_s", "single_query_total_mean_ms", "file"]  # fmt: skip
+
+def write_summary(ctx: Context, name: str, runs: list[dict], comparisons: list[dict],
+                  selected: dict[str, dict], bm25: dict, extra: dict) -> None:  # fmt: skip
+    """Summary JSON + CSV table of a stage, and a short console report."""
     summary = {
-        "name": f"dense_{split}_phase5_summary",
-        "split": split,
+        "name": name,
+        "split": ctx.split,
         "pool_size": "full",
-        "n_queries": len(df),
-        "data": {"file": f"data/processed/{split}.parquet", "sha256": sha},
+        "n_queries": len(ctx.df),
+        "data": {"file": f"data/processed/{ctx.split}.parquet", "sha256": ctx.sha},
         "models": {
             k: {"repo_id": MODELS[k].repo_id, "revision": MODELS[k].revision} for k in MODEL_KEYS
-        },  # fmt: skip
-        "selection_rule": f"per model, max_len with the highest {PRIMARY} on {split}",
+        },
+        "selection_rule": f"per model, max_len with the highest {PRIMARY} on {ctx.split}",
+        **extra,
         "selected": {k: {"max_len": r["max_len"], "file": r["file"]} for k, r in selected.items()},
-        "token_lengths": lengths,
-        "table": [{c: r[c] for c in columns} for r in runs],
+        "table": [{c: r[c] for c in COLUMNS} for r in runs],
         "bm25_reference": {
             "file": BM25_SELECTED,
             **{m: bm25[m] for m in ("MRR@10", "Recall@1", "Recall@5", "Recall@10")},
-        },  # fmt: skip
+        },
         "comparisons": comparisons,
-        "environment": env,
+        "environment": ctx.env,
     }
-    path = write_result(f"dense_{split}_phase5_summary", summary, ts=ts)
-    with (RESULTS_DIR / f"{ts}_dense_{split}_phase5_table.csv").open("x", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=columns)
+    path = write_result(name, summary, ts=ctx.ts)
+    table = name.replace("_summary", "_table")
+    with (RESULTS_DIR / f"{ctx.ts}_{table}.csv").open("x", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=COLUMNS)
         w.writeheader()
-        w.writerows({c: r[c] for c in columns} for r in runs)
+        w.writerows({c: r[c] for c in COLUMNS} for r in runs)
+    for key, r in selected.items():
+        print(f"selected {key}: max_len {r['max_len']} ({PRIMARY} {r[PRIMARY]:.4f})")
     for c in comparisons:
         b, m = c["mrr10_diff_bootstrap"], c["recall10_mcnemar"]
         ci = f"[{b['ci_low']:+.4f}, {b['ci_high']:+.4f}]"
         print(f"{c['a']} vs {c['b']}: dMRR@10 {b['observed_diff']:+.4f} {ci} "
-              f"McNemar p={m['p_value']:.3g}")  # fmt: skip
+              f"McNemar b={m['b']} c={m['c']} p={m['p_value']:.3g}")  # fmt: skip
     print(f"wrote {path.name}")
+
+
+def run_phase5(ctx: Context) -> None:
+    """Original Phase 5 stage: max_len in :data:`MAX_LENS` for both models."""
+    runs = [run_one(ctx, key, max_len) for key in MODEL_KEYS for max_len in MAX_LENS]
+    selected = select(runs)
+    by = {(r["model_key"], r["max_len"]): r for r in runs}
+    bm25 = load_bm25_run(ctx.ids)
+    comparisons = [compare(by[(k, 512)], by[(k, 256)]) for k in MODEL_KEYS]
+    comparisons.append(compare(selected["unixcoder"], selected["minilm"]))
+    comparisons += [compare(selected[k], bm25) for k in MODEL_KEYS]
+    write_summary(ctx, f"dense_{ctx.split}_phase5_summary", runs, comparisons, selected, bm25,
+                  {"token_lengths": ctx.lengths})  # fmt: skip
+
+
+def run_len_extension(ctx: Context, previous_summary: str) -> None:
+    """Team decision 2026-11-06: add max_len in :data:`LEN_EXTENSION` for both models and
+    re-select per model over the earlier runs (read from ``previous_summary``) plus the new ones,
+    by the same rule. Compares each new run with the previously selected run of its model, and
+    the (re-)selected models with each other and with BM25."""
+    prev = json.loads((RESULTS_DIR / previous_summary).read_text(encoding="utf-8"))
+    if prev["split"] != ctx.split or prev["data"]["sha256"] != ctx.sha:
+        raise ValueError("previous summary is for other data")
+    old = [load_run(row["file"], ctx.ids) for row in prev["table"]]
+    new = [run_one(ctx, key, max_len, {"stage": "max_len_extension",
+                                       "previous_summary": previous_summary})
+           for key in MODEL_KEYS for max_len in LEN_EXTENSION]  # fmt: skip
+    old_sel = {k: next(r for r in old if r["file"] == v["file"])
+               for k, v in prev["selected"].items()}  # fmt: skip
+    selected = select([*old, *new])
+    bm25 = load_bm25_run(ctx.ids)
+    comparisons = [compare(r, old_sel[r["model_key"]]) for r in new]
+    comparisons.append(compare(selected["unixcoder"], selected["minilm"]))
+    comparisons += [compare(selected[k], bm25) for k in MODEL_KEYS]
+    extra = {
+        "previous_summary": previous_summary,
+        "max_len_extension": list(LEN_EXTENSION),
+        "previous_selected": prev["selected"],
+        "selection_changed": {k: selected[k]["file"] != old_sel[k]["file"] for k in MODEL_KEYS},
+        "token_lengths": ctx.lengths,
+    }
+    write_summary(ctx, f"dense_{ctx.split}_len_extension_summary", [*old, *new], comparisons,
+                  selected, bm25, extra)  # fmt: skip
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--split", default="valid", choices=["valid", "test"])
+    parser.add_argument("--final-test-run", action="store_true")
+    parser.add_argument("--stage", default="phase5", choices=["phase5", "len-extension"])
+    parser.add_argument("--previous-summary", help="results file name (len-extension stage)")
+    args = parser.parse_args(argv)
+    if args.stage == "len-extension" and not args.previous_summary:
+        parser.error("--previous-summary is required for --stage len-extension")
+    ctx = Context(args.split, args.final_test_run)
+    print(f"{ctx.split}: {len(ctx.df):,} functions (full pool) | results prefix {ctx.ts}")
+    if args.stage == "len-extension":
+        run_len_extension(ctx, args.previous_summary)
+    else:
+        run_phase5(ctx)
 
 
 if __name__ == "__main__":
