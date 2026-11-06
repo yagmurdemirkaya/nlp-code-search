@@ -390,3 +390,28 @@ Queries: only 10 (MiniLM) / 7 (UniXcoder) exceed 256 tokens, none exceeds 512.
 - With 128, the order of the two dense models is reversed: in the first Phase 5 run (256) UniXcoder was ahead (+0.0077, CI excluding 0); at 128 MiniLM is ahead by 0.0053, CI including 0. On valid, the two models are practically tied.
 - 128 is the lower edge of the tested grid (as b = 0.9 was for BM25). Shorter inputs (e.g. 64) were not tried. Open for the team.
 - For UniXcoder the 128-vs-256 gain is small and its CI lower bound is just above 0 (+0.0002).
+
+## 2026-11-06 — Phase 5 (follow-up 2): max length 128 accepted, configuration frozen
+
+**Author:** Yağmur Demirkaya
+
+**What was done**
+- Documentation only; no new runs. The Decisions log in CLAUDE.md got two entries: the max-length decision and the frozen configuration for the FINAL TEST RUN.
+
+**Decisions**
+- Max length 128 is accepted for both dense models, and 64 is not tested. Reasons:
+  - (a) MiniLM's model card says it was fine-tuned with a 128-token limit, so 128 matches its training.
+  - (b) UniXcoder's gain from 256 to 128 is marginal (+0.0033 MRR@10, CI [+0.0002, +0.0065]), so it has plateaued.
+  - (c) Unlike b (bounded at 1.0), length has no natural lower bound. Extending the grid again and again on valid risks overfitting to valid.
+- The report must call MiniLM and UniXcoder tied on valid: at 128, ΔMRR@10 = −0.0053 [−0.0111, +0.0006] and the R@10 McNemar p = 0.39. Their order also differed at 256.
+- Frozen configuration for the FINAL TEST RUN (Phase 6 runs exactly these):
+  1. BM25 baseline: tokenization (a), robertson IDF, k1 = 1.2, b = 0.75.
+  2. BM25 best: tokenization (c), robertson IDF, k1 = 1.5, b = 1.0.
+  3. MiniLM: all-MiniLM-L6-v2 @ `1110a243`, max length 128.
+  4. UniXcoder: unixcoder-base @ `558aa506`, max length 128, encoder-only mode, mean pooling.
+
+**Problems / failed attempts**
+- None.
+
+**Deviations from the plan / open points**
+- None. The length grid was closed by a team decision before any test-split run.
