@@ -10,7 +10,7 @@ Every dataset, pretrained model, code source and paper used in this project is l
 | 1 | Husain, H., Wu, H.-H., Gazit, T., Allamanis, M., & Brockschmidt, M. (2019). *CodeSearchNet Challenge: Evaluating the State of Semantic Code Search.* arXiv:1909.09436. | Dataset, task definition, 99 real queries |
 | 2 | Robertson, S., & Zaragoza, H. (2009). *The Probabilistic Relevance Framework: BM25 and Beyond.* Foundations and Trends in Information Retrieval, 3(4), 333–389. | BM25 baseline |
 | 3 | Reimers, N., & Gurevych, I. (2019). *Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks.* EMNLP-IJCNLP 2019. | sentence-transformers, general-purpose embeddings |
-| 4 | Guo, D., Lu, S., Duan, N., Wang, Y., Zhou, M., & Yin, J. (2022). *UniXcoder: Unified Cross-Modal Pre-training for Code Representation.* ACL 2022. | Code-specific embeddings |
+| 4 | Guo, D., Lu, S., Duan, N., Wang, Y., Zhou, M., & Yin, J. (2022). *UniXcoder: Unified Cross-Modal Pre-training for Code Representation.* ACL 2022. arXiv:2203.03850. | Code-specific embeddings; pre-training data (Appendix B "Pre-training Setting": C4 + CodeSearchNet) |
 | 5 | Cormack, G. V., Clarke, C. L. A., & Büttcher, S. (2009). *Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods.* SIGIR 2009. | Hybrid retrieval (RRF) |
 | 6 | *Doğal Dil İşleme: Temeller, Modeller ve Yöntemler* (2026). Course textbook. | Ch. 3, 4, 5, 8, §11.6, Ch. 16 |
 | 7 | Lù, X. H. (2024). *BM25S: Orders of magnitude faster lexical search via eager sparse scoring.* arXiv:2407.03618. | BM25 cross-check library |
@@ -40,16 +40,19 @@ Every dataset, pretrained model, code source and paper used in this project is l
 
 | Model | Revision | License | Notes |
 |-------|----------|---------|-------|
-| sentence-transformers/all-MiniLM-L6-v2 | TBD (Phase 5) | TBD — check model card | Training data includes CodeSearchNet (leakage) |
-| microsoft/unixcoder-base | TBD (Phase 5) | TBD — check model card | Pretrained on CodeSearchNet data (leakage) |
-| sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 | TBD (Phase 8, optional) | TBD — check model card | Turkish queries |
+| sentence-transformers/all-MiniLM-L6-v2 | `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (main) | Apache-2.0 (card) | Training data includes CodeSearchNet (1,151,414 pairs per card; splits not stated, may have seen evaluation data); safetensors on main |
+| microsoft/unixcoder-base | `558aa506226b13a7e83f66cb38c53e61b9603eac` (`refs/pr/8`, SFconvertbot safetensors conversion of main `5604afdc`) | Apache-2.0 (card) | Pre-trained on C4 + CodeSearchNet (2.3M functions with comments, 4.1M unimodal code; Guo et al., 2022, Appendix B) — splits not stated, so it may have seen evaluation data; main has only pickle `.bin` |
+| sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 | `e8f8c211226b894fcb81acc59f3b34ba3efd5f42` (main) | Apache-2.0 (card) | Turkish queries (Phase 8, optional); weights not yet downloaded |
+
+Details (architecture, max length, pooling, training data) are in `docs/model_notes.md`.
 
 ## Software and reused code
 
 | Package / code | Version | License | Used for |
 |----------------|---------|---------|----------|
 | See `requirements.txt` | pinned | TBD (Phase 10 audit) | — |
-| UniXcoder official code-search usage (microsoft/CodeBERT repo) | TBD | TBD | Pooling reference |
+| UniXcoder official usage: microsoft/CodeBERT `UniXcoder/unixcoder.py`, `UniXcoder/downstream-tasks/code-search/model.py` (https://github.com/microsoft/CodeBERT) | commit `c0de43d3aaf38e89290f1efb771f8de845e7a489` | MIT | Encoder-only input format and mean pooling, re-implemented (not copied) in `src/dense_search.py` `UniXcoderEncoder` |
+| sentence-transformers (Reimers & Gurevych, 2019; https://github.com/UKPLab/sentence-transformers) | 6.2.0 | Apache-2.0 | Loading and encoding all-MiniLM-L6-v2 |
 | bm25s (Lù, 2024; https://github.com/xhluca/bm25s) | 0.3.16 | MIT | Cross-check of our BM25 scores only (Phase 4); not used for reported runs |
 | Apache Lucene `EnglishAnalyzer.ENGLISH_STOP_WORDS_SET` (33 English stopwords) | list unchanged across Lucene versions; checked equal to `bm25s.stopwords.STOPWORDS_EN` 0.3.16 | Apache-2.0 | Stopword list copied into `src/tokenize_code.py` (variant c) |
 | Python standard library `keyword.kwlist` | Python 3.11 | PSF-2.0 | Python keyword list (variant c) |

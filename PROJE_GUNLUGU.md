@@ -296,3 +296,122 @@ NLP term project (Afyon Kocatepe University). At the end of each phase, this fil
 
 **Problems / failed attempts**
 - None.
+
+## 2026-11-06 — Phase 5: Dense retrieval (valid)
+
+**Author:** Yağmur Demirkaya
+
+**What was done**
+- Read the model cards of all-MiniLM-L6-v2, microsoft/unixcoder-base and paraphrase-multilingual-MiniLM-L12-v2 as untrusted data. Filled `docs/model_notes.md` (revision, weight format, architecture, max length, pooling, training data, license, leakage) and the model/code license rows in `docs/sources.md`.
+- Weights (security rule 4): MiniLM and the multilingual model have `model.safetensors` on main. UniXcoder's main has only `pytorch_model.bin`. Hub PR #8 (`558aa506`, SFconvertbot, "Adding `safetensors` variant of this model") is based on the current main `5604afdc` and only adds `model.safetensors`, so it was pinned. An older conversion (PR #5) was based on an older main and was not used.
+- `src/dense_search.py`: pinned `MODELS` registry; allowlisted per-file download (no `.bin`/`.h5`/scripts) with SHA-256 in `data/MANIFEST.json`; verification before every load; `modules.json` allowlist for sentence-transformers; MPS if available; MiniLM via sentence-transformers; UniXcoder via plain transformers in encoder-only mode with mean pooling as in the official microsoft/CodeBERT code (@ `c0de43d3`); length-sorted batching; `.npy` cache (`allow_pickle=False`) with a checksum sidecar; chunked exact brute-force search (1,000 queries per chunk) with the pessimistic tie rule.
+- `src/dense_experiments.py`: token-length statistics, 2 models × max length {256, 512} on the valid full pool, selection, paired comparisons, timing. `tests/test_dense_search.py`: 16 new tests, including a check that UniXcoder reproduces the model card's example similarities (0.3002 / 0.1881).
+
+**Results** (valid, full pool, 19,791 queries; results/20261106_003235_*)
+
+Documents longer than the max length (tokens incl. special tokens; these are truncated):
+
+| tokenizer | > 128 | > 256 | > 512 | > 1024 | median | p99 |
+|---|---|---|---|---|---|---|
+| MiniLM (WordPiece) | 9,524 (48.1%) | 4,551 (23.0%) | 1,721 (8.7%) | 479 (2.4%) | 123 | 1,548 |
+| UniXcoder (BPE) | 9,499 (48.0%) | 4,532 (22.9%) | 1,704 (8.6%) | 463 (2.3%) | 123 | 1,514 |
+
+Queries: only 10 (MiniLM) / 7 (UniXcoder) exceed 256 tokens, none exceeds 512.
+
+| model | max len | MRR@10 | R@1 | R@5 | R@10 | embed docs | embed queries | single query (encode + search) |
+|---|---|---|---|---|---|---|---|---|
+| MiniLM | **256** | **0.5154** | 0.4107 | 0.6565 | 0.7335 | 40 s | 10 s | 5.3 ms (4.8 + 0.5) |
+| MiniLM | 512 | 0.4935 | 0.3915 | 0.6306 | 0.7094 | 59 s | 10 s | 4.0 ms (3.5 + 0.5) |
+| UniXcoder | **256** | **0.5231** | 0.4188 | 0.6625 | 0.7392 | 261 s | 43 s | 10.7 ms (9.7 + 1.0) |
+| UniXcoder | 512 | 0.5094 | 0.4065 | 0.6476 | 0.7258 | 358 s | 42 s | 10.3 ms (9.3 + 1.0) |
+| BM25 (Phase 4 setting) | – | 0.4472 | 0.3471 | 0.5814 | 0.6556 | – | – | – |
+
+- Timing: MacBook Air (Apple Silicon), torch MPS, float32, batch size 64 (MiniLM) / 32 (UniXcoder). Single-query time = mean over 1,000 seeded random queries after 20 warm-up queries. Batch evaluation (all queries, chunked matrix product + ranks) takes 0.02 ms per query. Search over 19.8k documents is about 0.5 ms (384-d) / 1 ms (768-d); query encoding dominates.
+- Paired comparisons (bootstrap 95% CI on ΔMRR@10; exact McNemar on R@10):
+  - MiniLM 512 vs 256: −0.0219 [−0.0241, −0.0197], p = 1.2e-58.
+  - UniXcoder 512 vs 256: −0.0138 [−0.0158, −0.0117], p = 3.9e-20.
+  - UniXcoder 256 vs MiniLM 256: +0.0077 [+0.0017, +0.0132]. The R@10 difference is not significant (2,105 vs 1,993 discordant, p = 0.083).
+  - MiniLM 256 vs BM25: +0.0682 [+0.0620, +0.0746], p = 1.6e-109.
+  - UniXcoder 256 vs BM25: +0.0759 [+0.0699, +0.0816], p = 4.4e-126.
+
+**Decisions**
+- Max length (documents and queries): MiniLM 256, UniXcoder 256 (selection rule fixed before running: highest valid MRR@10 per model).
+- Pinned revisions recorded in the Decisions log and in `MODELS` (src/dense_search.py).
+
+**Problems / failed attempts**
+- None in the runs. Small fixes while writing: a result-field name in the console summary, and line length / formatting.
+
+**Deviations from the plan / open points**
+- New file not in the §7 layout: `src/dense_experiments.py`. Model files live in `data/models/` (gitignored), which §2/§7 do not list.
+- Longer input (512) is worse for both models. A plausible reason is that mean pooling over long function bodies dilutes the signature/name tokens; MiniLM was also fine-tuned on 128-token inputs. This was not tested further (e.g., 128) because the planned comparison was 256 vs 512. Open for the team.
+- Both models were trained on CodeSearchNet data (leakage, see `docs/model_notes.md`). The small UniXcoder–MiniLM gap must not be read as an effect of code-specific training alone.
+- UniXcoder's training data is not on its model card; the statement comes from the paper and needs a check of the exact section before the report.
+- MPS results can differ from CPU in the last float digits; the card example matched to 4 decimals on both.
+- The multilingual model was not evaluated (Phase 8); only its card/config were downloaded.
+
+## 2026-11-06 — Phase 5 (follow-up): weight revision, UniXcoder training data, max length 128
+
+**Author:** Yağmur Demirkaya
+
+**What was done**
+- The team decided on the open points of Phase 5 on the same branch (`phase-5-dense`, PR #5).
+- UniXcoder weights from the SFconvertbot safetensors revision `558aa506` are accepted. The reasoning (security rule 4, safetensors cannot execute code, card similarities reproduced exactly) is in `docs/model_notes.md` and the Decisions log.
+- UniXcoder training data is now cited from the paper: Guo et al. (2022, ACL; arXiv:2203.03850), Appendix B "Pre-training Setting", C4 + CodeSearchNet (2.3M functions paired with comments, 4.1M unimodal code). The splits are not stated, so the docs say "may have seen evaluation data" (`docs/model_notes.md`, `docs/sources.md`).
+- `src/dense_experiments.py` was refactored (one function per config run) and got a new stage: `--stage len-extension --previous-summary <file>`. It runs max length 128 for both models, reloads the 256/512 runs from their result files (checking the data checksum and query order), and re-selects per model by the same rule (highest valid MRR@10).
+
+**Results** (valid, full pool, 19,791 queries; results/20261106_124240_*; 256/512 rows from results/20261106_003235_*)
+
+| model | max len | MRR@10 | R@1 | R@5 | R@10 | embed docs | embed queries | single query (encode + search) |
+|---|---|---|---|---|---|---|---|---|
+| MiniLM | **128** | **0.5317** | 0.4276 | 0.6728 | 0.7452 | 25 s | 9 s | 3.9 ms (3.4 + 0.5) |
+| MiniLM | 256 | 0.5154 | 0.4107 | 0.6565 | 0.7335 | 40 s | 10 s | 5.3 ms |
+| MiniLM | 512 | 0.4935 | 0.3915 | 0.6306 | 0.7094 | 59 s | 10 s | 4.0 ms |
+| UniXcoder | **128** | **0.5265** | 0.4231 | 0.6654 | 0.7424 | 147 s | 34 s | 8.6 ms (7.7 + 0.9) |
+| UniXcoder | 256 | 0.5231 | 0.4188 | 0.6625 | 0.7392 | 261 s | 43 s | 10.7 ms |
+| UniXcoder | 512 | 0.5094 | 0.4065 | 0.6476 | 0.7258 | 358 s | 42 s | 10.3 ms |
+| BM25 (Phase 4 setting) | – | 0.4472 | 0.3471 | 0.5814 | 0.6556 | – | – | – |
+
+- At 128, 48% of the documents are truncated (MiniLM 9,524; UniXcoder 9,499) and 0.4% / 0.3% of the queries (88 / 53).
+- Paired comparisons (bootstrap 95% CI on ΔMRR@10; exact McNemar on R@10, b/c = discordant pairs):
+  - MiniLM 128 vs 256: +0.0163 [+0.0132, +0.0191]; b = 721, c = 490, p = 3.4e-11.
+  - UniXcoder 128 vs 256: +0.0033 [+0.0002, +0.0065]; b = 829, c = 765, p = 0.12 (R@10 not significant).
+  - UniXcoder 128 vs MiniLM 128: −0.0053 [−0.0111, +0.0006]; b = 1,972, c = 2,027, p = 0.39 (not significant).
+  - MiniLM 128 vs BM25: +0.0845 [+0.0776, +0.0905]; p = 3.1e-141.
+  - UniXcoder 128 vs BM25: +0.0793 [+0.0727, +0.0851]; p = 5.2e-134.
+
+**Decisions**
+- New dense settings for all later phases: MiniLM max length 128, UniXcoder max length 128 (supersedes 256 for both).
+- Decisions-log rule for the report: both dense models' training data includes CodeSearchNet (possible leakage), so (a) absolute dense scores may be inflated and (b) the small UniXcoder–MiniLM gap cannot be credited to code-specific training.
+
+**Problems / failed attempts**
+- None.
+
+**Deviations from the plan / open points**
+- With 128, the order of the two dense models is reversed: in the first Phase 5 run (256) UniXcoder was ahead (+0.0077, CI excluding 0); at 128 MiniLM is ahead by 0.0053, CI including 0. On valid, the two models are practically tied.
+- 128 is the lower edge of the tested grid (as b = 0.9 was for BM25). Shorter inputs (e.g. 64) were not tried. Open for the team.
+- For UniXcoder the 128-vs-256 gain is small and its CI lower bound is just above 0 (+0.0002).
+
+## 2026-11-06 — Phase 5 (follow-up 2): max length 128 accepted, configuration frozen
+
+**Author:** Yağmur Demirkaya
+
+**What was done**
+- Documentation only; no new runs. The Decisions log in CLAUDE.md got two entries: the max-length decision and the frozen configuration for the FINAL TEST RUN.
+
+**Decisions**
+- Max length 128 is accepted for both dense models, and 64 is not tested. Reasons:
+  - (a) MiniLM's model card says it was fine-tuned with a 128-token limit, so 128 matches its training.
+  - (b) UniXcoder's gain from 256 to 128 is marginal (+0.0033 MRR@10, CI [+0.0002, +0.0065]), so it has plateaued.
+  - (c) Unlike b (bounded at 1.0), length has no natural lower bound. Extending the grid again and again on valid risks overfitting to valid.
+- The report must call MiniLM and UniXcoder tied on valid: at 128, ΔMRR@10 = −0.0053 [−0.0111, +0.0006] and the R@10 McNemar p = 0.39. Their order also differed at 256.
+- Frozen configuration for the FINAL TEST RUN (Phase 6 runs exactly these):
+  1. BM25 baseline: tokenization (a), robertson IDF, k1 = 1.2, b = 0.75.
+  2. BM25 best: tokenization (c), robertson IDF, k1 = 1.5, b = 1.0.
+  3. MiniLM: all-MiniLM-L6-v2 @ `1110a243`, max length 128.
+  4. UniXcoder: unixcoder-base @ `558aa506`, max length 128, encoder-only mode, mean pooling.
+
+**Problems / failed attempts**
+- None.
+
+**Deviations from the plan / open points**
+- None. The length grid was closed by a team decision before any test-split run.
