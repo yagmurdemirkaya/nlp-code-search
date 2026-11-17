@@ -415,3 +415,47 @@ Queries: only 10 (MiniLM) / 7 (UniXcoder) exceed 256 tokens, none exceeds 512.
 
 **Deviations from the plan / open points**
 - None. The length grid was closed by a team decision before any test-split run.
+
+## 2026-11-17 — Phase 6: FINAL TEST RUN, pool-size experiment, statistics, figures
+
+**Author:** Toprak Tahir Omaç
+
+**Setup on a second machine (before any test-split run)**
+- Machine: Windows 11, Intel i7-13650HX, 16 GB RAM, CPU only (`pick_device()` uses MPS or CPU; CUDA is not used by the project code). Python 3.11.9 (python.org installer via winget), fresh `.venv`, `pip install -r requirements-lock.txt -r requirements-dev.txt` (torch 2.15.0+cpu).
+- `src.download_data` and `src.prepare_data` reproduced the data exactly: raw parquet SHA-256 as pinned; processed `valid.parquet` d6e13bcd…, `test.parquet` 56ed21f4…, `test_pools.json` 0616d517… are byte-identical to the Phase 3 files (results/20261117_150242_prepare_data.json vs results/20261105_235821_prepare_data.json); sizes valid 19,791, test 19,647.
+- The regenerated docs/data_prep.md and docs/leakage_check.md differed only in the order of equal-valued rows in one table and in the results file name; they were restored to the committed version.
+- Model weights downloaded at the pinned revisions; pytest 249 passed (incl. the two weight-dependent tests that reproduce the UniXcoder model card similarities), ruff clean.
+- Cross-machine check on VALID (frozen configurations, no results files written): BM25 a 0.2585 and BM25 c 0.4472 MRR@10 with identical per-query ranks (19,791/19,791); MiniLM-128 0.5317 (19,783/19,791 identical ranks), UniXcoder-128 0.5265 (19,775/19,791). The few rank differences come from floating-point differences between Apple MPS and x86 CPU; all metrics agree to 4 decimals.
+
+**What was done**
+- New module `src/final_experiments.py` (not in the original layout; the Phase 6 runner). It runs exactly the four methods of the "Frozen configuration for the FINAL TEST RUN" block, refuses the test split without `--final-test-run`, and has `--quick` (valid 1k pool, outputs in the gitignored `results/quick/`) and `--redraw <summary>` (figures only, from the run's CSVs; no evaluation).
+- Pools 1k ⊂ 5k ⊂ full (19,647). BM25 is indexed on the pool's documents only (IDF and average document length from the pool). Dense documents and queries are embedded once for the full pool (cached in data/embeddings/) and sliced for 5k/1k.
+- `src/run_all.py` implemented: full reproduction (data → Phase 4 BM25 + b-extension → Phase 5 dense + 128 extension → Phase 6) and `--quick` (ensures data/models, then the Phase 6 pipeline on valid 1k; ~20 s with cached embeddings, ~2.5 min without, on this CPU).
+- Tests: `tests/test_final_experiments.py` (frozen configuration and pinned revisions match the Decisions log, pool positions, bucket rule, table formatting, mode checks, run_all step discovery, figure redraw from CSVs). pytest 261 passed, ruff clean.
+- FINAL TEST RUN executed once: results/20261117_160327_final_test_* (12 run JSONs with per-query ranks, summary JSON, table/comparison/bucket/truncation/per-query CSVs, 4 figures at 300 dpi) plus results/final_table.csv and results/final_table.md.
+
+**Results (test, full pool, n = 19,647; MRR@10 / R@1 / R@10)**
+- BM25 (a, textbook): 0.2462 / 0.1853 / 0.3836
+- BM25 (c, k1 1.5, b 1.0): 0.4404 / 0.3420 / 0.6468
+- MiniLM (len 128): 0.5277 / 0.4247 / 0.7415
+- UniXcoder (len 128): 0.5339 / 0.4308 / 0.7500
+- Paired (A − B, bootstrap 95% CI on ΔMRR@10, exact McNemar on R@10): MiniLM − BM25c +0.0873 [+0.0812, +0.0934], p ≈ 2e-154; UniXcoder − BM25c +0.0936 [+0.0875, +0.0999], p ≈ 4e-184; UniXcoder − MiniLM +0.0063 [+0.0004, +0.0123], p = 0.0092.
+- Pool size: every method drops monotonically 1k → 5k → full (e.g. MiniLM 0.799 → 0.671 → 0.528; BM25c 0.706 → 0.580 → 0.440). The ranking of methods is the same in every pool.
+- Valid vs test (full pool MRR@10): BM25a 0.2585 / 0.2462, BM25c 0.4472 / 0.4404, MiniLM 0.5317 / 0.5277, UniXcoder 0.5265 / 0.5339. Same order of magnitude; no sign of a broken run.
+- Buckets (quartiles of the test pool): longer queries help every method (MiniLM 0.49 → 0.54, UniXcoder 0.46 → 0.59 from the shortest to the longest quartile). For code length, UniXcoder is best on short functions (2–6 lines: 0.63 vs MiniLM 0.54) and worst of the dense models on long ones (20+ lines: 0.41 vs 0.49).
+- Truncation at 128 tokens (about half of the documents for both tokenizers: MiniLM 49.0%, UniXcoder 48.5%): UniXcoder R@10 0.815 untruncated vs 0.682 truncated; MiniLM 0.754 vs 0.729; BM25c (control, never truncated) 0.638 vs 0.656 on the same split. So the drop on long functions is specific to UniXcoder and not just "long functions are harder".
+- Timing on this CPU: embedding MiniLM 170 s (code) + 43 s (queries); UniXcoder 1,128 s + 184 s; BM25 index ≈ 1 s, evaluation of all 19,647 queries 2.5–4 s.
+
+**Decisions**
+- Comparison orientation A − B as in Phases 4–5 (dense − BM25, UniXcoder − MiniLM).
+- Bucket rule (descriptive, fixed in code before the test run): 4 quantile buckets of the evaluated pool, integer edges, duplicate edges merged; query length = whitespace words, code length = non-empty lines of the docstring-stripped code. Truncation = document token length including special tokens > 128.
+- `results/final_table.{csv,md}` are written once and never overwritten; a later reproduction only writes timestamped copies.
+
+**Problems / failed attempts**
+- First figure versions had legends overlapping bars and two overlapping end labels in the pool-size plot. Fixed by a shared legend below the plot and nudged end labels; the four test figures were redrawn from the run's CSVs with `--redraw` (no second evaluation of the test split).
+- A shell helper accidentally called the Windows Store `python` stub and hung; it was stopped before changing anything.
+
+**Deviations from the plan / open points**
+- On valid the two dense models were tied (MiniLM ahead by 0.0053, CI including 0). On test UniXcoder is ahead by 0.0063 with a CI just excluding 0 (p = 0.0092 on R@10). The difference is small in absolute terms and its sign differed between valid runs at 256 and 128, so the report should describe the two dense models as close, with a small test-set edge for UniXcoder, and must not use this test result to change any choice. The "best dense model" for later phases stays MiniLM (team rule: highest valid MRR@10), see Decisions log.
+- The report must keep the leakage caveat: both dense models' training data includes CodeSearchNet.
+- The final run used CPU on Windows instead of MPS on the MacBook; this changes timings only (metrics agree on valid, see setup section).

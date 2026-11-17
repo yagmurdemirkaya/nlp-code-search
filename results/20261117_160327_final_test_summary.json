@@ -1,0 +1,305 @@
+{
+  "name": "final_test_summary",
+  "split": "test",
+  "pools": [
+    "1k",
+    "5k",
+    "full"
+  ],
+  "pool_sizes": {
+    "1k": 1000,
+    "5k": 5000,
+    "full": 19647
+  },
+  "data": {
+    "file": "data/processed/test.parquet",
+    "sha256": "56ed21f4f757bae13a5104bab7afb5d2de4bf9d16bae7ad930eeabbeaea1af6d"
+  },
+  "frozen_configuration": {
+    "bm25_a": {
+      "method": "bm25",
+      "tokenizer": "a",
+      "idf_variant": "robertson",
+      "k1": 1.2,
+      "b": 0.75,
+      "label": "BM25 (a, k1=1.2, b=0.75)"
+    },
+    "bm25_c": {
+      "method": "bm25",
+      "tokenizer": "c",
+      "idf_variant": "robertson",
+      "k1": 1.5,
+      "b": 1.0,
+      "label": "BM25 (c, k1=1.5, b=1.0)"
+    },
+    "minilm": {
+      "method": "dense",
+      "model_key": "minilm",
+      "max_len": 128,
+      "label": "MiniLM (len 128)"
+    },
+    "unixcoder": {
+      "method": "dense",
+      "model_key": "unixcoder",
+      "max_len": 128,
+      "label": "UniXcoder (len 128)"
+    }
+  },
+  "models": {
+    "minilm": {
+      "repo_id": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+    },
+    "unixcoder": {
+      "repo_id": "microsoft/unixcoder-base",
+      "revision": "558aa506226b13a7e83f66cb38c53e61b9603eac"
+    }
+  },
+  "comparison_orientation": "A - B (dense - BM25, UniXcoder - MiniLM)",
+  "table": [
+    {
+      "method": "bm25_a",
+      "label": "BM25 (a, k1=1.2, b=0.75)",
+      "pool": "1k",
+      "n_queries": 1000,
+      "MRR@10": 0.43267222222222224,
+      "Recall@1": 0.361,
+      "Recall@5": 0.527,
+      "Recall@10": 0.588,
+      "file": "20261117_160327_final_test_1k_bm25_a.json"
+    },
+    {
+      "method": "bm25_c",
+      "label": "BM25 (c, k1=1.5, b=1.0)",
+      "pool": "1k",
+      "n_queries": 1000,
+      "MRR@10": 0.7054757936507937,
+      "Recall@1": 0.632,
+      "Recall@5": 0.803,
+      "Recall@10": 0.854,
+      "file": "20261117_160327_final_test_1k_bm25_c.json"
+    },
+    {
+      "method": "minilm",
+      "label": "MiniLM (len 128)",
+      "pool": "1k",
+      "n_queries": 1000,
+      "MRR@10": 0.799301984126984,
+      "Recall@1": 0.73,
+      "Recall@5": 0.891,
+      "Recall@10": 0.93,
+      "file": "20261117_160327_final_test_1k_minilm.json"
+    },
+    {
+      "method": "unixcoder",
+      "label": "UniXcoder (len 128)",
+      "pool": "1k",
+      "n_queries": 1000,
+      "MRR@10": 0.8062551587301587,
+      "Recall@1": 0.737,
+      "Recall@5": 0.894,
+      "Recall@10": 0.927,
+      "file": "20261117_160327_final_test_1k_unixcoder.json"
+    },
+    {
+      "method": "bm25_a",
+      "label": "BM25 (a, k1=1.2, b=0.75)",
+      "pool": "5k",
+      "n_queries": 5000,
+      "MRR@10": 0.33674992063492065,
+      "Recall@1": 0.2694,
+      "Recall@5": 0.4252,
+      "Recall@10": 0.4812,
+      "file": "20261117_160327_final_test_5k_bm25_a.json"
+    },
+    {
+      "method": "bm25_c",
+      "label": "BM25 (c, k1=1.5, b=1.0)",
+      "pool": "5k",
+      "n_queries": 5000,
+      "MRR@10": 0.5803896825396825,
+      "Recall@1": 0.4918,
+      "Recall@5": 0.696,
+      "Recall@10": 0.7554,
+      "file": "20261117_160327_final_test_5k_bm25_c.json"
+    },
+    {
+      "method": "minilm",
+      "label": "MiniLM (len 128)",
+      "pool": "5k",
+      "n_queries": 5000,
+      "MRR@10": 0.670698253968254,
+      "Recall@1": 0.5804,
+      "Recall@5": 0.7902,
+      "Recall@10": 0.8454,
+      "file": "20261117_160327_final_test_5k_minilm.json"
+    },
+    {
+      "method": "unixcoder",
+      "label": "UniXcoder (len 128)",
+      "pool": "5k",
+      "n_queries": 5000,
+      "MRR@10": 0.6769030952380952,
+      "Recall@1": 0.5852,
+      "Recall@5": 0.8,
+      "Recall@10": 0.8526,
+      "file": "20261117_160327_final_test_5k_unixcoder.json"
+    },
+    {
+      "method": "bm25_a",
+      "label": "BM25 (a, k1=1.2, b=0.75)",
+      "pool": "full",
+      "n_queries": 19647,
+      "MRR@10": 0.24615283160480897,
+      "Recall@1": 0.18527001577849037,
+      "Recall@5": 0.3288033796508373,
+      "Recall@10": 0.38362090904463786,
+      "file": "20261117_160327_final_test_full_bm25_a.json"
+    },
+    {
+      "method": "bm25_c",
+      "label": "BM25 (c, k1=1.5, b=1.0)",
+      "pool": "full",
+      "n_queries": 19647,
+      "MRR@10": 0.44038582569656015,
+      "Recall@1": 0.34203695220644376,
+      "Recall@5": 0.5732681834376749,
+      "Recall@10": 0.6467654094772739,
+      "file": "20261117_160327_final_test_full_bm25_c.json"
+    },
+    {
+      "method": "minilm",
+      "label": "MiniLM (len 128)",
+      "pool": "full",
+      "n_queries": 19647,
+      "MRR@10": 0.5276555005368564,
+      "Recall@1": 0.424695882323001,
+      "Recall@5": 0.6652924110551229,
+      "Recall@10": 0.7415381483178093,
+      "file": "20261117_160327_final_test_full_minilm.json"
+    },
+    {
+      "method": "unixcoder",
+      "label": "UniXcoder (len 128)",
+      "pool": "full",
+      "n_queries": 19647,
+      "MRR@10": 0.5339366606315759,
+      "Recall@1": 0.43075278668499006,
+      "Recall@5": 0.6716038071970275,
+      "Recall@10": 0.7500381737669873,
+      "file": "20261117_160327_final_test_full_unixcoder.json"
+    }
+  ],
+  "comparisons": [
+    {
+      "a": "minilm",
+      "b": "bm25_c",
+      "pool": "full",
+      "dMRR@10 (A-B)": 0.0872696748402963,
+      "ci_low": 0.08115771643314017,
+      "ci_high": 0.0933878617317883,
+      "mcnemar_b (A hit, B miss)": 3461,
+      "mcnemar_c (A miss, B hit)": 1599,
+      "mcnemar_p": 2.045011245568908e-154,
+      "detail": {
+        "a": "minilm",
+        "b": "bm25_c",
+        "mrr10_diff_bootstrap": {
+          "observed_diff": 0.0872696748402963,
+          "ci_low": 0.08115771643314017,
+          "ci_high": 0.0933878617317883,
+          "n_queries": 19647,
+          "n_resamples": 1000,
+          "seed": 42,
+          "confidence": 0.95
+        },
+        "recall10_mcnemar": {
+          "b": 3461,
+          "c": 1599,
+          "p_value": 2.045011245568908e-154
+        }
+      }
+    },
+    {
+      "a": "unixcoder",
+      "b": "bm25_c",
+      "pool": "full",
+      "dMRR@10 (A-B)": 0.09355083493501573,
+      "ci_low": 0.0874825415609314,
+      "ci_high": 0.09990952716235203,
+      "mcnemar_b (A hit, B miss)": 3541,
+      "mcnemar_c (A miss, B hit)": 1512,
+      "mcnemar_p": 4.204320307766143e-184,
+      "detail": {
+        "a": "unixcoder",
+        "b": "bm25_c",
+        "mrr10_diff_bootstrap": {
+          "observed_diff": 0.09355083493501573,
+          "ci_low": 0.0874825415609314,
+          "ci_high": 0.09990952716235203,
+          "n_queries": 19647,
+          "n_resamples": 1000,
+          "seed": 42,
+          "confidence": 0.95
+        },
+        "recall10_mcnemar": {
+          "b": 3541,
+          "c": 1512,
+          "p_value": 4.204320307766143e-184
+        }
+      }
+    },
+    {
+      "a": "unixcoder",
+      "b": "minilm",
+      "pool": "full",
+      "dMRR@10 (A-B)": 0.006281160094719417,
+      "ci_low": 0.00043923059459782636,
+      "ci_high": 0.012255659109472669,
+      "mcnemar_b (A hit, B miss)": 2117,
+      "mcnemar_c (A miss, B hit)": 1950,
+      "mcnemar_p": 0.009233401961317757,
+      "detail": {
+        "a": "unixcoder",
+        "b": "minilm",
+        "mrr10_diff_bootstrap": {
+          "observed_diff": 0.006281160094719417,
+          "ci_low": 0.00043923059459782636,
+          "ci_high": 0.012255659109472669,
+          "n_queries": 19647,
+          "n_resamples": 1000,
+          "seed": 42,
+          "confidence": 0.95
+        },
+        "recall10_mcnemar": {
+          "b": 2117,
+          "c": 1950,
+          "p_value": 0.009233401961317757
+        }
+      }
+    }
+  ],
+  "bucket_rule": "4 quantile buckets of the full pool (integer edges, duplicates merged); query length = whitespace words, code length = non-empty lines of the docstring-stripped code",
+  "truncation_rule": "document token length incl. special tokens > max_len (128)",
+  "files": {
+    "table": "20261117_160327_final_test_table.csv",
+    "comparisons": "20261117_160327_final_test_comparisons.csv",
+    "buckets": "20261117_160327_final_test_buckets.csv",
+    "truncation": "20261117_160327_final_test_truncation.csv",
+    "per_query": "20261117_160327_final_test_per_query.csv",
+    "figures": [
+      "20261117_160327_final_test_fig_metrics_by_method.png",
+      "20261117_160327_final_test_fig_mrr_vs_pool_size.png",
+      "20261117_160327_final_test_fig_mrr_by_length_bucket.png",
+      "20261117_160327_final_test_fig_truncation_vs_success.png"
+    ]
+  },
+  "environment": {
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.22.1",
+    "sentence_transformers": "6.2.0",
+    "numpy": "2.4.6"
+  }
+}

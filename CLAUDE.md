@@ -74,6 +74,7 @@ src/
   hybrid.py           # reciprocal rank fusion
   evaluate.py         # MRR@k, Recall@k, nDCG@k, bootstrap, McNemar
   error_analysis.py
+  final_experiments.py  # Phase 6 FINAL TEST RUN (pools, statistics, figures)
   run_all.py          # reproduce all experiments with one command
 tests/                # __init__.py (empty), test_*.py
 notebooks/            # exploration only; outputs cleared before commit
@@ -139,6 +140,12 @@ app/                  # Streamlit demo
   2. BM25 best: tokenization (c), robertson IDF, k1 = 1.5, b = 1.0 (valid: results/20261106_001725_bm25_valid_full_grid_tok-c_robertson_k1-1.5_b-1.0.json).
   3. MiniLM: sentence-transformers/all-MiniLM-L6-v2 @ `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`, max length 128 (documents and queries), mean pooling + L2 (valid: results/20261106_124240_dense_valid_full_minilm_len-128.json).
   4. UniXcoder: microsoft/unixcoder-base @ `558aa506226b13a7e83f66cb38c53e61b9603eac`, max length 128 (documents and queries), encoder-only mode, mean pooling + L2 (valid: results/20261106_124240_dense_valid_full_unixcoder_len-128.json).
+- 2026-11-17: "Best dense model" in later phases (7 hybrid, 9a error analysis, 10 demo) = **MiniLM (len 128)**, by the pre-fixed rule "highest valid MRR@10" (0.5317 vs UniXcoder 0.5265), although the two are statistically tied on valid (team decision by Yağmur, sent before the test run). The Phase 6 test result (UniXcoder +0.0063 MRR@10) does not change this: test results are never used for selection.
+- 2026-11-17: Phase 6 runner src/final_experiments.py (not in the original layout); refuses the test split without `--final-test-run`; `--quick` = valid 1k smoke test into gitignored results/quick/; `--redraw <summary>` redraws figures from a run's CSVs without re-evaluating. src/run_all.py runs Phases 2–6 in order, or `--quick`.
+- 2026-11-17: Pool-size experiment: BM25 is indexed on the pool's documents only (IDF, avgdl from the pool); dense embeddings computed once for the full pool and sliced. Paired comparisons A − B: MiniLM − BM25c, UniXcoder − BM25c, UniXcoder − MiniLM (full pool).
+- 2026-11-17: Descriptive breakdowns (fixed before the test run): 4 quantile buckets of the evaluated pool (integer edges, duplicates merged); query length = whitespace words; code length = non-empty lines of docstring-stripped code; truncated = document tokens incl. special tokens > 128.
+- 2026-11-17: **FINAL TEST RUN done** (results/20261117_160327_final_test_*, results/final_table.{csv,md}; Windows CPU, second machine). Test full pool MRR@10: BM25a 0.2462, BM25c 0.4404, MiniLM 0.5277, UniXcoder 0.5339. From now on no setting may be changed on the basis of test results.
+- 2026-11-17: Cross-machine reproducibility: processed data byte-identical on Windows (SHA-256 match); valid metrics of the frozen configurations identical to 4 decimals (BM25 per-query ranks identical; dense ranks differ for ≤ 16 of 19,791 queries due to MPS vs CPU floating point).
 
 ## 11. Phase status
 - [x] 0 Setup, security baseline, GitHub
@@ -147,7 +154,7 @@ app/                  # Streamlit demo
 - [x] 3 Data preparation & leakage checks
 - [x] 4 BM25 + tokenization ablation (valid)
 - [x] 5 Dense retrieval (valid)
-- [ ] 6 FINAL TEST RUN, pool-size experiment, statistics, figures
+- [x] 6 FINAL TEST RUN, pool-size experiment, statistics, figures
 - [ ] 7 Hybrid RRF + 99 real queries
 - [ ] 8 Optional: Turkish queries (8a export, 8b run)
 - [ ] 9 Error analysis (9a export, 9b analysis)

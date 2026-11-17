@@ -1,6 +1,9 @@
 # Data, processed files and embeddings (never committed; see CLAUDE.md §2)
 data/
 
+# Smoke-test outputs of `python -m src.run_all --quick` (valid 1k pool)
+results/quick/
+
 # Python
 .venv/
 __pycache__/
