@@ -46,21 +46,28 @@ def test_identifier_reasons_keeps_plain_text(query: str) -> None:
     assert tq.identifier_reasons(query) == []
 
 
-def test_eligibility_flags_pii_and_identifiers() -> None:
+def test_eligibility_flags_pii_identifiers_and_length() -> None:
     df = pd.DataFrame(
         {
-            "id": ["t-1", "t-2", "t-3"],
+            "id": ["t-1", "t-2", "t-3", "t-4", "t-5"],
             "query": [
                 "Send a mail to someone@example.com about it",
                 "Return the max_value of the list",
                 "Sort the list of users by name",
+                " ".join(["word"] * 30),
+                " ".join(["word"] * 31),
             ],
         }
     )
     flags = tq.eligibility(df)
-    assert flags["pii"].tolist() == [True, False, False]
-    assert flags["identifier"].tolist()[1:] == [True, False]
-    assert flags["eligible"].tolist() == [False, False, True]
+    assert flags["pii"].tolist() == [True, False, False, False, False]
+    assert flags["identifier"].tolist()[1:] == [True, False, False, False]
+    assert flags["too_long"].tolist() == [False, False, False, False, True]
+    assert flags["eligible"].tolist() == [False, False, True, True, False]
+
+
+def test_n_words_counts_whitespace_words() -> None:
+    assert tq.n_words("  Read a\tJSON file\n into dict ") == 6
 
 
 def test_sample_ids_is_deterministic_and_order_independent() -> None:
@@ -77,21 +84,54 @@ def test_sample_ids_too_few() -> None:
         tq.sample_ids(["a", "b"], 3)
 
 
-def test_build_and_write_todo(tmp_path: Path) -> None:
-    df = pd.DataFrame(
-        {"id": [f"test-{i:06d}" for i in range(100)], "query": [f'q, "{i}"' for i in range(100)]}
+def _toy_df() -> pd.DataFrame:
+    ids = [f"test-{i:06d}" for i in range(100)]
+    return pd.DataFrame(
+        {
+            "id": ids,
+            "query": [f'q, "{i}"' for i in range(100)],
+            "url": [f"https://github.com/owner/repo/blob/abc/f.py#L{i}" for i in range(100)],
+        }
     )
+
+
+def _read(path: Path) -> list[dict[str, str]]:
+    with path.open(encoding="utf-8", newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def test_build_and_write_todo(tmp_path: Path) -> None:
+    df = _toy_df()
     ids = list(reversed(df["id"].tolist()))
     todo = tq.build_todo(df, ids)
     path = tmp_path / "todo.csv"
     tq.write_todo(todo, path)
-    with path.open(encoding="utf-8", newline="") as fh:
-        rows = list(csv.DictReader(fh))
+    rows = _read(path)
     assert list(rows[0]) == tq.CSV_COLUMNS
     assert [r["id"] for r in rows] == ids
     assert rows[0]["query_en"] == 'q, "99"'
+    assert rows[0]["source"] == "https://github.com/owner/repo/blob/abc/f.py#L99"
     assert all(r["query_tr"] == "" and r["notes"] == "" for r in rows)
     assert {r["translator"] for r in rows[:50]} == {"Yağmur"}
     assert {r["translator"] for r in rows[50:]} == {"Toprak"}
     with pytest.raises(FileExistsError):
         tq.write_todo(todo, path)
+
+
+def test_overwrite_unfilled_only_when_empty(tmp_path: Path) -> None:
+    df = _toy_df()
+    path = tmp_path / "todo.csv"
+    tq.write_todo(tq.build_todo(df, df["id"].tolist()), path)
+    reordered = tq.build_todo(df, list(reversed(df["id"].tolist())))
+    assert tq.is_unfilled(path)
+    tq.write_todo(reordered, path, overwrite_unfilled=True)
+    assert _read(path)[0]["id"] == "test-000099"
+
+    filled = reordered.copy()
+    filled.loc[3, "notes"] = "typo in English"
+    path.unlink()
+    tq.write_todo(filled, path)
+    assert not tq.is_unfilled(path)
+    with pytest.raises(FileExistsError):
+        tq.write_todo(reordered, path, overwrite_unfilled=True)
+    assert _read(path)[3]["notes"] == "typo in English"

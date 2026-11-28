@@ -2,7 +2,7 @@
 
 No metric is computed here; the test split is only read to sample queries.
 
-Sampling (fixed before export):
+Sampling (team decisions, fixed before export):
 1. Start from the full final test pool (data/processed/test_pools.json, pool ``full``).
 2. Drop queries whose meaning depends on code identifiers (:func:`identifier_reasons`), i.e.
    that contain a code-shaped token: backticks or a reST role, snake_case / dunder names,
@@ -10,13 +10,18 @@ Sampling (fixed before export):
    (``foo(``) or code symbols (``= [ ] { } ->``). Plain words such as library names (``numpy``,
    ``json``) or ``True``/``None`` are not code-shaped and stay; translators keep them as-is.
 3. Drop queries that :func:`src.privacy.mask_pii` would change (nothing masked gets translated).
-4. Sort the eligible ids, permute them with ``numpy.random.default_rng(42)`` and take the first
+4. Drop queries longer than :data:`MAX_QUERY_WORDS` whitespace-separated words.
+5. Sort the eligible ids, permute them with ``numpy.random.default_rng(42)`` and take the first
    100, in permutation order. Rows 1-50 go to translator "Yağmur", rows 51-100 to "Toprak".
 
-The CSV is filled in by hand by the team, so the script never overwrites it.
+The resulting sample is biased toward plain-language queries; this is acceptable because Phase 8b
+compares the same queries in English and Turkish.
+
+The CSV is filled in by hand by the team, so the script never overwrites it, except with
+``--overwrite-unfilled``, which replaces it only while every ``query_tr`` and ``notes`` is empty.
 
 Usage:
-    .venv/bin/python -m src.turkish_queries
+    .venv/bin/python -m src.turkish_queries [--overwrite-unfilled]
 """
 
 from __future__ import annotations
@@ -35,11 +40,13 @@ from src.privacy import mask_pii
 
 SEED = 42
 N_SAMPLE = 100
+MAX_QUERY_WORDS = 30
 SPLIT = "test"
 POOL = "full"
 TRANSLATORS = (("Yağmur", 50), ("Toprak", 50))
 TODO_PATH = RESULTS_DIR / "turkish_queries_todo.csv"
-CSV_COLUMNS = ["id", "query_en", "query_tr", "translator", "notes"]
+CSV_COLUMNS = ["id", "query_en", "query_tr", "translator", "notes", "source"]
+HAND_FILLED_COLUMNS = ("query_tr", "notes")
 
 IDENTIFIER_PATTERNS: dict[str, re.Pattern[str]] = {
     "backtick_or_role": re.compile(r"`|:[a-z]+:`"),
@@ -56,12 +63,19 @@ def identifier_reasons(query: str) -> list[str]:
     return [name for name, pat in IDENTIFIER_PATTERNS.items() if pat.search(query)]
 
 
-def eligibility(df: pd.DataFrame) -> pd.DataFrame:
-    """Per-row flags: ``identifier`` (code-shaped token), ``pii`` (mask_pii changes the query)."""
+def n_words(query: str) -> int:
+    """Number of whitespace-separated words."""
+    return len(query.split())
+
+
+def eligibility(df: pd.DataFrame, max_words: int = MAX_QUERY_WORDS) -> pd.DataFrame:
+    """Per-row flags: ``identifier`` (code-shaped token), ``pii`` (mask_pii changes the query),
+    ``too_long`` (more than ``max_words`` words) and ``eligible`` (none of them)."""
     out = pd.DataFrame({"id": df["id"].to_numpy()})
     out["identifier"] = [bool(identifier_reasons(q)) for q in df["query"]]
     out["pii"] = [mask_pii(q) != q for q in df["query"]]
-    out["eligible"] = ~(out["identifier"] | out["pii"])
+    out["too_long"] = [n_words(q) > max_words for q in df["query"]]
+    out["eligible"] = ~(out["identifier"] | out["pii"] | out["too_long"])
     return out
 
 
@@ -83,31 +97,55 @@ def assign_translators(n: int) -> list[str]:
 
 
 def build_todo(df: pd.DataFrame, ids: list[str]) -> pd.DataFrame:
-    """The to-do table: one row per sampled id, ``query_tr`` and ``notes`` left empty."""
-    by_id = df.set_index("id")["query"]
+    """The to-do table: one row per sampled id, ``query_tr`` and ``notes`` left empty,
+    ``source`` = the function's GitHub URL (repository attribution)."""
+    by_id = df.set_index("id")
     return pd.DataFrame(
         {
             "id": ids,
-            "query_en": [by_id[i] for i in ids],
+            "query_en": [by_id.at[i, "query"] for i in ids],
             "query_tr": "",
             "translator": assign_translators(len(ids)),
             "notes": "",
+            "source": [by_id.at[i, "url"] for i in ids],
         },
         columns=CSV_COLUMNS,
     )
 
 
-def write_todo(todo: pd.DataFrame, path: Path = TODO_PATH) -> None:
-    """Write the CSV (UTF-8, all fields quoted); refuse to overwrite a (possibly filled) file."""
-    with path.open("x", encoding="utf-8", newline="") as fh:
+def is_unfilled(path: Path) -> bool:
+    """True if every hand-filled cell (``query_tr``, ``notes``) of the CSV at ``path`` is empty."""
+    with path.open(encoding="utf-8", newline="") as fh:
+        return all(
+            not (row.get(col) or "").strip()
+            for row in csv.DictReader(fh)
+            for col in HAND_FILLED_COLUMNS
+        )
+
+
+def write_todo(
+    todo: pd.DataFrame, path: Path = TODO_PATH, overwrite_unfilled: bool = False
+) -> None:
+    """Write the CSV (UTF-8, all fields quoted). An existing file is never overwritten, unless
+    ``overwrite_unfilled`` is set and the file holds no hand-filled content yet."""
+    mode = "x"
+    if overwrite_unfilled and path.exists():
+        if not is_unfilled(path):
+            raise FileExistsError(f"{path} already holds translations or notes; not overwriting")
+        mode = "w"
+    with path.open(mode, encoding="utf-8", newline="") as fh:
         todo.to_csv(fh, index=False, quoting=csv.QUOTE_ALL)
 
 
 def main(argv: list[str] | None = None) -> None:
-    argparse.ArgumentParser(description="Export test queries for Turkish translation.").parse_args(
-        argv
+    parser = argparse.ArgumentParser(description="Export test queries for Turkish translation.")
+    parser.add_argument(
+        "--overwrite-unfilled",
+        action="store_true",
+        help="replace an existing CSV only if all query_tr and notes cells are empty",
     )
-    if TODO_PATH.exists():
+    args = parser.parse_args(argv)
+    if TODO_PATH.exists() and not args.overwrite_unfilled:
         raise SystemExit(f"{TODO_PATH} exists (it may hold translations); not overwriting")
     df = load_processed(SPLIT)
     pool_ids = set(load_pools(SPLIT)[POOL])
@@ -120,7 +158,8 @@ def main(argv: list[str] | None = None) -> None:
     ids = sample_ids(flags.loc[flags["eligible"], "id"].tolist(), N_SAMPLE)
     todo = build_todo(df, ids)
     ts = timestamp()
-    write_todo(todo)
+    write_todo(todo, overwrite_unfilled=args.overwrite_unfilled)
+    ident, pii, long_ = flags["identifier"], flags["pii"], flags["too_long"]
     path = write_result(
         "turkish_queries_sample",
         {
@@ -129,13 +168,16 @@ def main(argv: list[str] | None = None) -> None:
             "pool_size": len(df),
             "seed": SEED,
             "n_sample": N_SAMPLE,
-            "excluded_identifier": int(flags["identifier"].sum()),
-            "excluded_pii": int((flags["pii"] & ~flags["identifier"]).sum()),
+            "max_query_words": MAX_QUERY_WORDS,
+            "excluded_identifier": int(ident.sum()),
+            "excluded_pii": int((pii & ~ident).sum()),
+            "excluded_too_long": int((long_ & ~ident & ~pii).sum()),
             "n_eligible": int(flags["eligible"].sum()),
             "identifier_pattern_counts": reason_counts,
             "identifier_patterns": {k: p.pattern for k, p in IDENTIFIER_PATTERNS.items()},
             "translators": dict(TRANSLATORS),
             "todo_csv": TODO_PATH.name,
+            "csv_columns": CSV_COLUMNS,
             "ids": ids,
             "metrics": None,
         },

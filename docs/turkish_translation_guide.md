@@ -1,8 +1,8 @@
 # Turkish query translation guide (Phase 8)
 
-File: `results/turkish_queries_todo.csv` (UTF-8; columns `id, query_en, query_tr, translator, notes`).
+File: `results/turkish_queries_todo.csv` (UTF-8; columns `id, query_en, query_tr, translator, notes, source`).
 Rows 1–50: Yağmur, rows 51–100: Toprak. Fill in only `query_tr` and, if needed, `notes`. Do not
-change `id`, `query_en`, `translator` or the row order. The export script never overwrites this
+change `id`, `query_en`, `translator`, `source` or the row order. The export script never overwrites this
 file, so keep a backup while you work.
 
 ## Rules
@@ -22,9 +22,10 @@ file, so keep a backup while you work.
 5. **No machine translation.** Do not use Google Translate, DeepL, ChatGPT/Claude or any other
    MT or LLM tool, not even as a first draft or to check a translation. The experiment measures
    how models handle human-written Turkish queries.
-6. **Long or multi-sentence queries:** translate the whole text as given (it is the query the
-   models will see), keeping it as natural as possible. Do not shorten it to the first sentence.
-7. **Typos and broken English** in `query_en` (e.g. "frequncy", "singe"): translate the
+6. **Multi-sentence queries** (all queries are at most 30 words): translate the whole text as
+   given (it is the query the models will see), keeping it as natural as possible. Do not shorten
+   it to the first sentence.
+7. **Typos and broken English** in `query_en` (misspelled or missing words): translate the
    intended meaning, and mention it in `notes`.
 8. **Use `notes`** for anything a reader of the results should know: unclear meaning, a
    query that is really non-English or code-like, a term you kept in English on purpose, or a
@@ -39,12 +40,16 @@ file, so keep a backup while you work.
 
 `src/turkish_queries.py`: the full test pool (19,647 queries), minus queries containing a
 code-shaped token (backticks or a reST role, snake_case or dunder names, camelCase/PascalCase
-humps, dotted names, call syntax `f(`, or `= [ ] { } ->`), minus queries that `mask_pii()` would
-change; then the first 100 of a seed-42 permutation of the sorted eligible ids. 5,066 queries were
-excluded by the identifier rule and 0 by the privacy rule, leaving 14,581 eligible. Counts and the
-sampled ids: `results/20261128_230058_turkish_queries_sample.json`. The rule is a heuristic, so
-some identifier-like tokens remain (rule 3 covers them).
+humps, dotted names, call syntax `f(`, or `= [ ] { } ->`; 5,066), minus queries that `mask_pii()`
+would change (0), minus queries longer than 30 whitespace words (350 more); then the first 100 of
+a seed-42 permutation of the sorted eligible ids (14,231). Counts and the sampled ids:
+`results/20261128_230506_turkish_queries_sample.json`. The rule is a heuristic, so some
+identifier-like tokens remain (rule 3 covers them).
+
+The sample is therefore biased toward short, plain-language queries. This is acceptable because
+Phase 8b compares the same queries in English and Turkish; it is not a sample of all test queries.
 
 The English queries are docstring text from public GitHub repositories (CodeSearchNet; each
-repository keeps its own license). They are shared only to make the Turkish experiment
-reproducible.
+repository keeps its own license). They are committed only to make the Turkish experiment
+reproducible (a logged exception to CLAUDE.md §2); the `source` column gives each query's
+function URL, which names its repository, as attribution.

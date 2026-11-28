@@ -519,3 +519,19 @@ Queries: only 10 (MiniLM) / 7 (UniXcoder) exceed 256 tokens, none exceeds 512.
 - The sample keeps the natural length distribution: median 8 words, but some queries are long (max 121 words, several multi-sentence). These are translated in full (guide rule 6) so that 8b compares the same queries in both languages.
 - The CSV contains 100 short docstring excerpts from public repositories (each under its own license); committed only so that the Turkish experiment is reproducible. The team should confirm this is acceptable.
 - Phase 8b (running the models on the Turkish queries) needs its evaluation rules fixed by the team before any metric is computed.
+
+## 2026-11-28 — Phase 8a revision: team decisions, re-sample, Phase 8b pre-registration
+
+**Author:** Yağmur Demirkaya (code written with Claude Code assistance; decisions by the team)
+
+**Decisions (team, before anyone translated)**
+1. The code-shaped-query exclusion rule is accepted. The sample is biased toward plain-language queries; this is acceptable because the experiment compares the same queries in English and Turkish.
+2. Extra rule: query length ≤ 30 whitespace words. Re-sampled with seed 42 and the 50/50 split; the CSV was overwritten this one time.
+3. Committing the 100 docstring excerpts is accepted as a logged exception for reproducibility; a `source` column (function GitHub URL, naming the repository) was added for attribution.
+4. Phase 8b evaluation rules pre-registered in the Decisions log (no metrics computed).
+
+**What was done**
+- `src/turkish_queries.py`: `MAX_QUERY_WORDS = 30` (`too_long` flag), `source` column, `--overwrite-unfilled` (replaces the CSV only while every `query_tr` and `notes` cell is empty; otherwise refuses). Tests: 23 in tests/test_turkish_queries.py, including the overwrite guard.
+- Re-sample: 5,066 excluded by the identifier rule, 0 by privacy, 350 more by length → 14,231 eligible. New sample: results/20261128_230506_turkish_queries_sample.json; queries now 3–29 words (median 8). The earlier file results/20261128_230058_turkish_queries_sample.json is kept as a record and is superseded. The two samples have 0 ids in common: the seed is the same, but the permutation runs over a different eligible list.
+- docs/turkish_translation_guide.md updated (columns, rules, counts, bias note, attribution).
+- No metric was computed on any split.
