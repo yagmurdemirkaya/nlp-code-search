@@ -21,7 +21,8 @@ Every dataset, pretrained model, code source and paper used in this project is l
 | Resource | Source | Revision / commit | License | Notes |
 |----------|--------|-------------------|---------|-------|
 | CodeSearchNet (Python, valid + test) | Hugging Face Hub `code-search-net/code_search_net`, files `python/validation-00000-of-00001.parquet`, `python/test-00000-of-00001.parquet` (+ `README.md` card) | `bd0cf261e357a3eb5c8fba490d23ec1a1cd59555` (main, 2026-02-23) | `other` — see terms below | Train split not used or downloaded; data not redistributed; SHA-256 in data/MANIFEST.json |
-| CodeSearchNet 99 queries + annotations | github/CodeSearchNet (archived) | TBD | TBD — check repo LICENSE | Optional |
+| CodeSearchNet (Python, train — lookup only) | Hugging Face Hub `code-search-net/code_search_net`, `python/train-00000-of-00001.parquet` (SHA-256 `ad9e3a4a…b9fed`) | `bd0cf261e357a3eb5c8fba490d23ec1a1cd59555` | `other` — same terms as above | Phase 7 only, deliberate logged exception to CLAUDE.md §2: downloaded to a temporary directory and deleted; only the 461 rows whose URL is annotated in the 99 real queries are kept (data/interim/train_annotated.parquet). Nothing is trained or tuned on it |
+| CodeSearchNet 99 queries + relevance annotations | github/CodeSearchNet (archived), `resources/queries.csv`, `resources/annotationStore.csv` | `106e827405c968597da938f6b373d30183918869` (master HEAD, 2022-01-31) | MIT (repository LICENSE) | Phase 7; git blob ids checked, SHA-256 in data/MANIFEST.json; CSVs parsed as plain text only; not redistributed. Grade aggregation (mean) follows `src/relevanceeval.py` of the same commit (read, not executed or copied) |
 
 ### CodeSearchNet license and terms
 
@@ -33,8 +34,9 @@ Every dataset, pretrained model, code source and paper used in this project is l
   `mask_pii`-filtered excerpts are quoted in docs and the report, always with repository and path.
 - Citation: Husain et al. (2019), reference 1 above. Original data: https://github.com/github/CodeSearchNet
   (archived) and https://doi.org/10.5281/zenodo.7908468 (links from the card; not downloaded).
-- The license of the github/CodeSearchNet repository itself (code + 99 queries) is checked when it
-  is downloaded (Phase 7).
+- The github/CodeSearchNet repository (code + 99 queries + annotations) is MIT-licensed (checked
+  at commit `106e8274`, Phase 7). The annotated functions themselves keep their source repositories'
+  licenses.
 
 ## Pretrained models
 
