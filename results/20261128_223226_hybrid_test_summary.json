@@ -1,0 +1,74 @@
+{
+  "name": "hybrid_test_summary",
+  "split": "test",
+  "pool_size": "full",
+  "n_queries": 19647,
+  "note": "FINAL TEST RUN (Phase 7): c = 2 was chosen on VALID only; this is the single test evaluation of the hybrid.",
+  "chosen_c": 2,
+  "depth": 100,
+  "hybrid_file": "20261128_223226_hybrid_test_full_rrf_c-2.json",
+  "metrics": {
+    "hybrid": {
+      "MRR@10": 0.5461922778306959,
+      "Recall@1": 0.4226090497276938,
+      "Recall@5": 0.7080470300809284,
+      "Recall@10": 0.7828676133760879
+    },
+    "bm25_c": {
+      "MRR@10": 0.44038582569656015,
+      "Recall@1": 0.34203695220644376,
+      "Recall@5": 0.5732681834376749,
+      "Recall@10": 0.6467654094772739
+    },
+    "minilm": {
+      "MRR@10": 0.5276555005368564,
+      "Recall@1": 0.424695882323001,
+      "Recall@5": 0.6652924110551229,
+      "Recall@10": 0.7415381483178093
+    }
+  },
+  "comparison_orientation": "A - B with A = hybrid",
+  "comparisons": [
+    {
+      "a": "rrf_c-2",
+      "b": "bm25_c",
+      "mrr10_diff_bootstrap": {
+        "observed_diff": 0.10580645213413573,
+        "ci_low": 0.10181731115700043,
+        "ci_high": 0.1095921062305243,
+        "n_queries": 19647,
+        "n_resamples": 1000,
+        "seed": 42,
+        "confidence": 0.95
+      },
+      "recall10_mcnemar": {
+        "b": 2908,
+        "c": 234,
+        "p_value": 0.0
+      }
+    },
+    {
+      "a": "rrf_c-2",
+      "b": "minilm",
+      "mrr10_diff_bootstrap": {
+        "observed_diff": 0.018536777293839443,
+        "ci_low": 0.014806246924890992,
+        "ci_high": 0.022495716559982094,
+        "n_queries": 19647,
+        "n_resamples": 1000,
+        "seed": 42,
+        "confidence": 0.95
+      },
+      "recall10_mcnemar": {
+        "b": 1377,
+        "c": 565,
+        "p_value": 6.158528717966881e-78
+      }
+    }
+  ],
+  "timing": {
+    "bm25_s": 2.7748611249990063,
+    "embed_s": 34.4481324999997,
+    "dense_lists_s": 2.6040227499997854
+  }
+}

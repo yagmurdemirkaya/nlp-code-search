@@ -1,0 +1,78 @@
+{
+  "name": "hybrid_valid_summary",
+  "split": "valid",
+  "pool_size": "full",
+  "n_queries": 19791,
+  "selection_rule": "highest valid MRR@10 over c in {2, 10, 60} (ties: earlier grid value)",
+  "grid": [
+    {
+      "c": 2,
+      "MRR@10": 0.5521439719673765,
+      "Recall@1": 0.4281744227173968,
+      "Recall@5": 0.7148198676165934,
+      "Recall@10": 0.788338133495023,
+      "file": "20261128_223152_hybrid_valid_full_rrf_c-2.json"
+    },
+    {
+      "c": 10,
+      "MRR@10": 0.5519969394457798,
+      "Recall@1": 0.42756808650396644,
+      "Recall@5": 0.7173462685058866,
+      "Recall@10": 0.7932393512202516,
+      "file": "20261128_223152_hybrid_valid_full_rrf_c-10.json"
+    },
+    {
+      "c": 60,
+      "MRR@10": 0.5397800868279874,
+      "Recall@1": 0.42418270931231367,
+      "Recall@5": 0.690414835026022,
+      "Recall@10": 0.7664595017937447,
+      "file": "20261128_223152_hybrid_valid_full_rrf_c-60.json"
+    }
+  ],
+  "chosen_c": 2,
+  "depth": 100,
+  "comparisons_vs_inputs (valid, for information)": [
+    {
+      "a": "rrf_c-2",
+      "b": "bm25_c",
+      "mrr10_diff_bootstrap": {
+        "observed_diff": 0.10494160003785592,
+        "ci_low": 0.10080369073083564,
+        "ci_high": 0.10877375318105952,
+        "n_queries": 19791,
+        "n_resamples": 1000,
+        "seed": 42,
+        "confidence": 0.95
+      },
+      "recall10_mcnemar": {
+        "b": 2875,
+        "c": 247,
+        "p_value": 0.0
+      }
+    },
+    {
+      "a": "rrf_c-2",
+      "b": "minilm",
+      "mrr10_diff_bootstrap": {
+        "observed_diff": 0.02041650726280103,
+        "ci_low": 0.016709596934793996,
+        "ci_high": 0.024360399006923942,
+        "n_queries": 19791,
+        "n_resamples": 1000,
+        "seed": 42,
+        "confidence": 0.95
+      },
+      "recall10_mcnemar": {
+        "b": 1392,
+        "c": 538,
+        "p_value": 7.079679030851711e-87
+      }
+    }
+  ],
+  "timing": {
+    "bm25_s": 2.94307654199838,
+    "embed_s": 2.885762292000436,
+    "dense_lists_s": 2.9910212909999245
+  }
+}

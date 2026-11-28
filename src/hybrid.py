@@ -23,6 +23,8 @@ from __future__ import annotations
 
 from collections.abc import Hashable, Sequence
 
+import numpy as np
+
 
 def rrf_scores(rankings: Sequence[Sequence[Hashable]], c: float = 60.0) -> dict[Hashable, float]:
     """Return the RRF score of every document that appears in at least one ranking.
@@ -62,3 +64,74 @@ def rrf_fuse(
     scores = rrf_scores(rankings, c=c)
     fused = sorted(scores.items(), key=lambda item: (-item[1], item[0]))
     return fused if top_k is None else fused[:top_k]
+
+
+# --------------------------------------------------------------------------------------------
+# Vectorized RRF for experiments (Phase 7): depth-cut input lists, pessimistic ties
+# --------------------------------------------------------------------------------------------
+#
+# Experiment rule (fixed before running, CLAUDE.md Decisions log 2026-11-28):
+#   * each input list holds the documents whose pessimistic rank in that system is <= depth
+#     (rank = 1 + #other candidates with score >= the document's score), and each listed
+#     document contributes 1 / (c + that rank); tied documents therefore share the worst rank
+#     of their tie group, and a tie group straddling the cut is left out entirely;
+#   * a document missing from a list contributes 0 from that list;
+#   * the fused rank of the correct document is pessimistic as well: 1 + #other documents with
+#     fused score >= its fused score (documents in no list have fused score 0).
+
+
+def depth_lists(scores: np.ndarray, depth: int) -> tuple[np.ndarray, np.ndarray]:
+    """Per row of ``scores`` (n_queries, n_docs): candidate columns and pessimistic ranks.
+
+    Returns ``(cand, rank)`` of shape (n_queries, min(depth + 1, n_docs)). Entries with
+    ``rank > depth`` are not part of the list (callers mask them). Correctness: every document
+    outside the ``depth + 1`` best has a score <= the smallest kept score, so the counts are
+    exact for every candidate whose rank is <= depth.
+    """
+    scores = np.asarray(scores)
+    if scores.ndim != 2:
+        raise ValueError("scores must be 2-D")
+    if depth < 1:
+        raise ValueError("depth must be >= 1")
+    if np.isnan(scores).any():
+        raise ValueError("scores contain NaN")
+    n_docs = scores.shape[1]
+    k = min(depth + 1, n_docs)
+    if k == n_docs:
+        cand = np.broadcast_to(np.arange(n_docs), scores.shape).copy()
+    else:
+        cand = np.argpartition(-scores, k - 1, axis=1)[:, :k]
+    vals = np.take_along_axis(scores, cand, axis=1)
+    rank = (vals[:, None, :] >= vals[:, :, None]).sum(axis=2)
+    return cand, rank
+
+
+def fuse_query(
+    lists: Sequence[tuple[np.ndarray, np.ndarray]], c: float, depth: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """RRF of one query's input lists ``[(cand, rank), ...]`` (rows of :func:`depth_lists`).
+
+    Returns ``(docs, fused)``: the distinct listed documents (ascending) and their fused
+    scores. Unlisted documents have fused score 0.
+    """
+    if c < 0:
+        raise ValueError("c must be >= 0")
+    docs_parts, contrib_parts = [], []
+    for cand, rank in lists:
+        keep = rank <= depth
+        docs_parts.append(np.asarray(cand)[keep])
+        contrib_parts.append(1.0 / (c + np.asarray(rank, dtype=np.float64)[keep]))
+    docs_all = np.concatenate(docs_parts)
+    contrib = np.concatenate(contrib_parts)
+    docs, inverse = np.unique(docs_all, return_inverse=True)
+    fused = np.zeros(docs.shape[0], dtype=np.float64)
+    np.add.at(fused, inverse, contrib)
+    return docs, fused
+
+
+def fused_rank_of(docs: np.ndarray, fused: np.ndarray, target: int, n_docs: int) -> int:
+    """Pessimistic 1-based fused rank of ``target`` among ``n_docs`` documents."""
+    hit = np.flatnonzero(docs == target)
+    if hit.size == 0:  # fused score 0: ties with every other unlisted document
+        return int(n_docs)
+    return int(np.count_nonzero(fused >= fused[hit[0]]))

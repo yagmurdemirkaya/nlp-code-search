@@ -75,6 +75,8 @@ src/
   evaluate.py         # MRR@k, Recall@k, nDCG@k, bootstrap, McNemar
   error_analysis.py
   final_experiments.py  # Phase 6 FINAL TEST RUN (pools, statistics, figures)
+  hybrid_experiments.py # Phase 7 RRF: c selection on valid, one test run
+  real_queries.py       # Phase 7 99 real queries: pinned download, train lookup, nDCG@10
   run_all.py          # reproduce all experiments with one command
 tests/                # __init__.py (empty), test_*.py
 notebooks/            # exploration only; outputs cleared before commit
@@ -146,6 +148,13 @@ app/                  # Streamlit demo
 - 2026-11-17: Descriptive breakdowns (fixed before the test run): 4 quantile buckets of the evaluated pool (integer edges, duplicates merged); query length = whitespace words; code length = non-empty lines of docstring-stripped code; truncated = document tokens incl. special tokens > 128.
 - 2026-11-17: **FINAL TEST RUN done** (results/20261117_160327_final_test_*, results/final_table.{csv,md}; Windows CPU, second machine). Test full pool MRR@10: BM25a 0.2462, BM25c 0.4404, MiniLM 0.5277, UniXcoder 0.5339. From now on no setting may be changed on the basis of test results.
 - 2026-11-17: Cross-machine reproducibility: processed data byte-identical on Windows (SHA-256 match); valid metrics of the frozen configurations identical to 4 decimals (BM25 per-query ranks identical; dense ranks differ for ≤ 16 of 19,791 queries due to MPS vs CPU floating point).
+- 2026-11-28: Phase 7 hybrid rules (fixed before running): RRF of BM25 c (robertson, k1 1.5, b 1.0) and MiniLM (len 128), each input list cut at depth 100 by pessimistic rank (tied documents share the worst rank of their tie group; a tie group straddling the cut is left out), a document missing from a list contributes 0 from it, fused ties pessimistic (unlisted documents have fused score 0). Runner src/hybrid_experiments.py (not in the original layout), test refused without `--final-test-run` and while `CHOSEN_C` is unset.
+- 2026-11-28: **Hybrid RRF constant c = 2**, chosen on VALID only (full pool, rule "highest MRR@10" over c ∈ {2, 10, 60}): MRR@10 0.5521 (c 2) / 0.5520 (c 10) / 0.5398 (c 60); results/20261128_223152_hybrid_valid_summary.json. c = 2 and c = 10 are practically tied (c 10 has higher R@10, 0.7932 vs 0.7883). Recomputed inputs reproduce the Phase 4/5 per-query ranks exactly (19,791/19,791 each).
+- 2026-11-28: The user's Phase 7 prompt authorizes a FINAL TEST RUN for Phase 7 only: one test evaluation of the hybrid (c = 2 from valid) and the real-query evaluation on the test pool. The test run uses a c chosen on valid only.
+- 2026-11-28: Train split used ONLY to look up the functions annotated in the 99 real queries (deliberate, logged exception to §2; nothing is trained or tuned on it): python/train-00000-of-00001.parquet at the pinned revision (SHA-256 ad9e3a4a…b9fed, recorded in MANIFEST.json), downloaded to a temporary directory and deleted; only the 461 url-matched rows are kept in data/interim/train_annotated.parquet. Real-query files: github/CodeSearchNet @ `106e827405c968597da938f6b373d30183918869` (MIT), resources/queries.csv and resources/annotationStore.csv (git blob ids checked, SHA-256 in MANIFEST.json). Python annotation match rate by exact URL: 5.7% (119/2,079) in valid+test only, 53.3% (1,109/2,079) with the train lookup.
+- 2026-11-28: Real-query evaluation rules (team decisions, fixed before computing any metric): pool = full test pool + matched annotated functions not already in it (docstrings stripped with the same `strip_docstring`); grade of a (query, function) pair = **mean** of its annotators' grades (as in the official CodeSearchNet `relevanceeval.py`, `pivot_table(aggfunc=np.mean)`); nDCG@10 with gain 2^g − 1 over the matched judged functions (IDCG from them; unannotated pool functions count as 0, i.e. "unjudged" is treated as irrelevant though not proven so, §16.9.1); Recall@10 relevant = g ≥ 2; queries with no matched g ≥ 1 are excluded and counted; queries with g ≥ 1 but no g ≥ 2 are excluded from Recall@10 only and counted; ties in the top-10 list are pessimistic (among equal scores, lower grade first); methods BM25 c, MiniLM, UniXcoder, hybrid (RRF c = 2, depth 100).
+- 2026-11-28: **Phase 7 FINAL TEST RUN done.** Hybrid (test, full pool, c = 2 from valid): MRR@10 0.5462, R@1 0.4226, R@10 0.7829; − BM25c +0.1058 [+0.1018, +0.1096] (McNemar p ≈ 0), − MiniLM +0.0185 [+0.0148, +0.0225] (p = 6e-78); results/20261128_223226_hybrid_test_*. Real queries (95 evaluated, 88 for Recall@10, pool 20,133): nDCG@10 BM25c 0.558, MiniLM 0.680, UniXcoder 0.558, hybrid 0.704; results/20261128_223614_real_queries_test.json, docs/real_queries.md. Neither result changes any setting.
+- 2026-11-28: Phase 7 modules src/hybrid_experiments.py and src/real_queries.py (not in the original layout); both refuse the test split without `--final-test-run`. Vectorized RRF helpers (`depth_lists`, `fuse_query`, `fused_rank_of`) added to src/hybrid.py; the original `rrf_scores`/`rrf_fuse` (ascending-id ties) stay for the textbook example.
 
 ## 11. Phase status
 - [x] 0 Setup, security baseline, GitHub
@@ -155,7 +164,7 @@ app/                  # Streamlit demo
 - [x] 4 BM25 + tokenization ablation (valid)
 - [x] 5 Dense retrieval (valid)
 - [x] 6 FINAL TEST RUN, pool-size experiment, statistics, figures
-- [ ] 7 Hybrid RRF + 99 real queries
+- [x] 7 Hybrid RRF + 99 real queries
 - [ ] 8 Optional: Turkish queries (8a export, 8b run)
 - [ ] 9 Error analysis (9a export, 9b analysis)
 - [ ] 10 README, demo, security & reproducibility audit

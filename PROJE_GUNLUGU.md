@@ -459,3 +459,41 @@ Queries: only 10 (MiniLM) / 7 (UniXcoder) exceed 256 tokens, none exceeds 512.
 - On valid the two dense models were tied (MiniLM ahead by 0.0053, CI including 0). On test UniXcoder is ahead by 0.0063 with a CI just excluding 0 (p = 0.0092 on R@10). The difference is small in absolute terms and its sign differed between valid runs at 256 and 128, so the report should describe the two dense models as close, with a small test-set edge for UniXcoder, and must not use this test result to change any choice. The "best dense model" for later phases stays MiniLM (team rule: highest valid MRR@10), see Decisions log.
 - The report must keep the leakage caveat: both dense models' training data includes CodeSearchNet.
 - The final run used CPU on Windows instead of MPS on the MacBook; this changes timings only (metrics agree on valid, see setup section).
+
+## 2026-11-28 — Phase 7: hybrid RRF + 99 real queries (FINAL TEST RUN for Phase 7)
+
+**Author:** Yağmur Demirkaya (code written with Claude Code assistance; decisions by the team)
+
+**Authorization.** The Phase 7 prompt explicitly authorized a FINAL TEST RUN for Phase 7 only: one test evaluation of the hybrid (c chosen on valid first and logged) and the real-query evaluation on the test pool. Both runners refuse the test split without `--final-test-run`.
+
+**What was done**
+- `src/hybrid.py`: vectorized RRF for experiments (`depth_lists`, `fuse_query`, `fused_rank_of`). Rules fixed before running: input lists cut at depth 100 by pessimistic rank (ties share the worst rank of their group; a tie group straddling the cut is left out), a document missing from a list contributes 0, fused ties pessimistic. Checked against a brute-force reference on random tie-heavy inputs (tests/test_hybrid_experiments.py).
+- `src/hybrid_experiments.py` (new runner): the inputs BM25 c (robertson, k1 1.5, b 1.0) and MiniLM (len 128) are recomputed with the frozen configurations (cached embeddings), because earlier result files store only the correct item's rank. The recomputed ranks reproduce the earlier files: valid 19,791/19,791 identical for both inputs; test BM25c 19,647/19,647 and MiniLM 19,643/19,647 identical (MiniLM test embeddings were recomputed on MPS here, the Phase 6 run used Windows CPU; MRR@10 identical to 4 decimals).
+- `src/real_queries.py` (new): pinned download of `resources/queries.csv` and `resources/annotationStore.csv` from github/CodeSearchNet @ `106e8274…` (MIT; git blob ids checked; SHA-256 in MANIFEST.json; parsed as plain text with `csv`), URL matching, train lookup, evaluation.
+- docs/real_queries.md (new), docs/sources.md updated (real-query files, MIT license, train lookup).
+- Tests: tests/test_hybrid_experiments.py, tests/test_real_queries.py. pytest 316 passed, ruff clean.
+
+**Results — hybrid**
+- Valid (full pool, n = 19,791), selection rule "highest MRR@10": c 2 → 0.5521, c 10 → 0.5520, c 60 → 0.5398. **c = 2 chosen** and logged in the Decisions log before the test run (results/20261128_223152_hybrid_valid_*). c 2 and c 10 are practically tied (c 10 has the higher R@10, 0.7932 vs 0.7883).
+- Test (full pool, n = 19,647; c = 2 chosen on valid only): hybrid MRR@10 0.5462, R@1 0.4226, R@5 0.7080, R@10 0.7829 (BM25c 0.4404 / 0.3420 / 0.5733 / 0.6468; MiniLM 0.5277 / 0.4247 / 0.6653 / 0.7415). Hybrid − BM25c +0.1058 [+0.1018, +0.1096], McNemar b 2,908 / c 234, p ≈ 0; hybrid − MiniLM +0.0185 [+0.0148, +0.0225], b 1,377 / c 565, p = 6e-78 (results/20261128_223226_hybrid_test_*). The gain is in R@5/R@10; R@1 is not higher than MiniLM's (0.4226 vs 0.4247).
+
+**Results — real queries** (results/20261128_223614_real_queries_test.json; details in docs/real_queries.md)
+- Match by exact URL: valid + test only 119/2,079 Python annotation rows (5.7%) → stopped and reported as instructed. Team decision: use the train split for lookup only. With it: 1,109/2,079 (53.3%), 515/974 URLs.
+- 95 queries evaluated (4 without any matched g ≥ 1), 88 for Recall@10 (7 without g ≥ 2); pool 20,133 = test 19,647 + 486 annotated functions.
+- nDCG@10 / Recall@10: BM25c 0.558 / 0.670, MiniLM 0.680 / 0.838, UniXcoder 0.558 / 0.701, hybrid 0.704 / 0.890. UniXcoder − MiniLM −0.122 nDCG@10 [−0.175, −0.072]; hybrid − MiniLM +0.024 [−0.005, +0.059].
+- Real queries are much shorter than docstring queries (median 4 vs 9 words). Only 3–4.3 of each top 10 are judged.
+
+**Decisions** (all in the Decisions log)
+- Hybrid rules, c = 2 from valid; Phase 7 FINAL TEST RUN authorization.
+- Train split used only to look up annotated functions (deliberate exception to §2): downloaded to a temporary directory, verified against the pinned SHA-256, deleted; only the 461 matched rows kept in data/interim/train_annotated.parquet.
+- Real-query rules (team): mean grade per pair (as the official `relevanceeval.py`), gain 2^g − 1, Recall relevant = g ≥ 2, unannotated = 0, exclusion rules above, pessimistic ties (lower grade first among equal scores).
+
+**Problems / failed attempts**
+- First match attempt gave 5.7%, below the 30% threshold set in the prompt; the phase was stopped and the numbers reported before anything else. A loose check (same commit + file ignoring line range: 80/974 URLs; same repository: 95/974) showed the low rate was real, not a URL-format bug.
+- 878 of 989 Python query–function pairs have several judgments and 573 disagree; the prompt did not fix an aggregation rule, so the team was asked (answer: mean). The undefined Recall@10 for queries without any g ≥ 2 was also decided by the team (exclude and count).
+- While writing the runner, `CHOSEN_C` was briefly typed as 60 as a placeholder; it was reset to `None` before anything ran and set to 2 only after the valid selection.
+
+**Deviations from the plan / open points**
+- Train split downloaded (lookup only), see above.
+- On real queries UniXcoder falls far behind MiniLM, unlike on docstring queries; this is a hypothesis for Phase 9 (short, task-style queries), not a tested explanation. The leakage caveat stays: 222 of 240 relevant judged functions come from train, which both dense models may have seen.
+- The real-query numbers are lower bounds of a sort (unjudged = 0) and biased towards systems similar to the original CodeSearchNet baselines; they are reported as a supplementary check, not as the main result.
