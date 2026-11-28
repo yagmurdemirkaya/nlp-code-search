@@ -497,3 +497,25 @@ Queries: only 10 (MiniLM) / 7 (UniXcoder) exceed 256 tokens, none exceeds 512.
 - Train split downloaded (lookup only), see above.
 - On real queries UniXcoder falls far behind MiniLM, unlike on docstring queries; this is a hypothesis for Phase 9 (short, task-style queries), not a tested explanation. The leakage caveat stays: 222 of 240 relevant judged functions come from train, which both dense models may have seen.
 - The real-query numbers are lower bounds of a sort (unjudged = 0) and biased towards systems similar to the original CodeSearchNet baselines; they are reported as a supplementary check, not as the main result.
+
+## 2026-11-28 — Phase 8a (optional): Turkish queries, export only
+
+**Author:** Yağmur Demirkaya (code written with Claude Code assistance; decisions by the team)
+
+**Scope.** Export only. The test split was read only to sample queries; no metric of any kind was computed on test (or valid) in this phase. Nothing was translated by Claude Code; translations are done by hand by the team.
+
+**What was done**
+- `src/turkish_queries.py` (new; not in the original layout): samples 100 queries from the full final test pool (19,647) and writes `results/turkish_queries_todo.csv` (columns id, query_en, query_tr (empty), translator, notes (empty); UTF-8, all fields quoted). Rows 1–50 translator "Yağmur", rows 51–100 "Toprak". The script refuses to overwrite an existing CSV (it will hold the hand translations).
+- Sampling rule: drop queries containing a code-shaped token (backticks / reST role, snake_case or dunder, camelCase/PascalCase hump `[a-z][A-Z]`, dotted name, call syntax `\w(`, code symbols `= [ ] { } ->`), drop queries changed by `mask_pii()`, sort the eligible ids, `default_rng(42)` permutation, first 100 in permutation order.
+- Counts: 5,066 excluded by the identifier rule (pattern counts: snake 1,938, backtick/role 1,617, camel 1,562, dotted 1,066, call 544, code symbol 499; a query can match several), 0 by the privacy rule, 14,581 eligible. results/20261128_230058_turkish_queries_sample.json (counts, patterns, sampled ids; `metrics: null`).
+- docs/turkish_translation_guide.md (new): natural search-box Turkish, keep identifiers and library names, no dictionary-literal translation, no MT/LLM tools, translate long queries in full, typos → notes, do not look at the code.
+- tests/test_turkish_queries.py (21 tests). pytest 337 passed, ruff clean.
+
+**Decisions**
+- The identifier-exclusion rule above is a heuristic chosen in this phase (the prompt did not define "meaning depends on code identifiers"). It is deliberately broad (26% of the pool excluded) and still lets a few code-like tokens through (e.g. `*parent*`, `'n'`, `MIMEText`, `X-Object-Meta-xxx`); the guide says to keep such tokens as-is.
+- Sample drawn from the full test pool (the "final test pool"), not the 1k/5k pools.
+
+**Problems / open points**
+- The sample keeps the natural length distribution: median 8 words, but some queries are long (max 121 words, several multi-sentence). These are translated in full (guide rule 6) so that 8b compares the same queries in both languages.
+- The CSV contains 100 short docstring excerpts from public repositories (each under its own license); committed only so that the Turkish experiment is reproducible. The team should confirm this is acceptable.
+- Phase 8b (running the models on the Turkish queries) needs its evaluation rules fixed by the team before any metric is computed.

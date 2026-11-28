@@ -1,0 +1,50 @@
+# Turkish query translation guide (Phase 8)
+
+File: `results/turkish_queries_todo.csv` (UTF-8; columns `id, query_en, query_tr, translator, notes`).
+Rows 1–50: Yağmur, rows 51–100: Toprak. Fill in only `query_tr` and, if needed, `notes`. Do not
+change `id`, `query_en`, `translator` or the row order. The export script never overwrites this
+file, so keep a backup while you work.
+
+## Rules
+
+1. **Write what a Turkish developer would actually type into a code-search box.** Short, natural
+   Turkish, not a formal sentence. Dropping articles, "this function…" phrasing or filler words
+   from the English is fine. Adding words that are not in the English is not.
+2. **Keep the meaning, not the word order.** Do not translate word for word as a dictionary would.
+   If the natural Turkish phrasing changes the structure, use it.
+3. **Keep code identifiers, library, product and format names as they are**: e.g. `numpy`,
+   `HDF5`, `S3`, `Flask-Security`, `MIMEText`, `True`, `None`, quoted names like `'n'`, protocol
+   or header names. Do not add Turkish suffixes in a way that changes the identifier itself; if a
+   suffix is needed, use the apostrophe (as in normal Turkish writing for foreign names).
+4. **Common technical loanwords:** use the form Turkish developers really use, which is often the
+   English word (e.g. "callback", "thread", "socket", "commit"). Do not invent a pure-Turkish
+   term that nobody would search for. When both are common, pick one and stay consistent.
+5. **No machine translation.** Do not use Google Translate, DeepL, ChatGPT/Claude or any other
+   MT or LLM tool, not even as a first draft or to check a translation. The experiment measures
+   how models handle human-written Turkish queries.
+6. **Long or multi-sentence queries:** translate the whole text as given (it is the query the
+   models will see), keeping it as natural as possible. Do not shorten it to the first sentence.
+7. **Typos and broken English** in `query_en` (e.g. "frequncy", "singe"): translate the
+   intended meaning, and mention it in `notes`.
+8. **Use `notes`** for anything a reader of the results should know: unclear meaning, a
+   query that is really non-English or code-like, a term you kept in English on purpose, or a
+   query you think cannot be translated sensibly. Never leave `query_tr` empty without a note
+   explaining why.
+9. **Do not look at the code** of the function or its search results while translating; work
+   from `query_en` only, as a user would.
+10. Each translator does their own rows independently. Discuss general conventions (rule 4) with
+    each other, not individual translations.
+
+## How the 100 queries were chosen
+
+`src/turkish_queries.py`: the full test pool (19,647 queries), minus queries containing a
+code-shaped token (backticks or a reST role, snake_case or dunder names, camelCase/PascalCase
+humps, dotted names, call syntax `f(`, or `= [ ] { } ->`), minus queries that `mask_pii()` would
+change; then the first 100 of a seed-42 permutation of the sorted eligible ids. 5,066 queries were
+excluded by the identifier rule and 0 by the privacy rule, leaving 14,581 eligible. Counts and the
+sampled ids: `results/20261128_230058_turkish_queries_sample.json`. The rule is a heuristic, so
+some identifier-like tokens remain (rule 3 covers them).
+
+The English queries are docstring text from public GitHub repositories (CodeSearchNet; each
+repository keeps its own license). They are shared only to make the Turkish experiment
+reproducible.

@@ -155,6 +155,7 @@ app/                  # Streamlit demo
 - 2026-11-28: Real-query evaluation rules (team decisions, fixed before computing any metric): pool = full test pool + matched annotated functions not already in it (docstrings stripped with the same `strip_docstring`); grade of a (query, function) pair = **mean** of its annotators' grades (as in the official CodeSearchNet `relevanceeval.py`, `pivot_table(aggfunc=np.mean)`); nDCG@10 with gain 2^g − 1 over the matched judged functions (IDCG from them; unannotated pool functions count as 0, i.e. "unjudged" is treated as irrelevant though not proven so, §16.9.1); Recall@10 relevant = g ≥ 2; queries with no matched g ≥ 1 are excluded and counted; queries with g ≥ 1 but no g ≥ 2 are excluded from Recall@10 only and counted; ties in the top-10 list are pessimistic (among equal scores, lower grade first); methods BM25 c, MiniLM, UniXcoder, hybrid (RRF c = 2, depth 100).
 - 2026-11-28: **Phase 7 FINAL TEST RUN done.** Hybrid (test, full pool, c = 2 from valid): MRR@10 0.5462, R@1 0.4226, R@10 0.7829; − BM25c +0.1058 [+0.1018, +0.1096] (McNemar p ≈ 0), − MiniLM +0.0185 [+0.0148, +0.0225] (p = 6e-78); results/20261128_223226_hybrid_test_*. Real queries (95 evaluated, 88 for Recall@10, pool 20,133): nDCG@10 BM25c 0.558, MiniLM 0.680, UniXcoder 0.558, hybrid 0.704; results/20261128_223614_real_queries_test.json, docs/real_queries.md. Neither result changes any setting.
 - 2026-11-28: Phase 7 modules src/hybrid_experiments.py and src/real_queries.py (not in the original layout); both refuse the test split without `--final-test-run`. Vectorized RRF helpers (`depth_lists`, `fuse_query`, `fused_rank_of`) added to src/hybrid.py; the original `rrf_scores`/`rrf_fuse` (ascending-id ties) stay for the textbook example.
+- 2026-11-28: Phase 8a Turkish export (src/turkish_queries.py, not in the original layout): 100 queries from the full test pool, no metric computed. Excluded: queries with a code-shaped token (backticks/reST role, snake_case/dunder, camelCase hump, dotted name, call syntax, `= [ ] { } ->`; 5,066) and queries changed by `mask_pii` (0); 14,581 eligible; sorted ids, `default_rng(42)` permutation, first 100. results/turkish_queries_todo.csv (rows 1–50 Yağmur, 51–100 Toprak; never overwritten by the script), results/20261128_230058_turkish_queries_sample.json, docs/turkish_translation_guide.md. Translations by hand only, no MT/LLM tools.
 
 ## 11. Phase status
 - [x] 0 Setup, security baseline, GitHub
@@ -165,7 +166,7 @@ app/                  # Streamlit demo
 - [x] 5 Dense retrieval (valid)
 - [x] 6 FINAL TEST RUN, pool-size experiment, statistics, figures
 - [x] 7 Hybrid RRF + 99 real queries
-- [ ] 8 Optional: Turkish queries (8a export, 8b run)
+- [ ] 8 Optional: Turkish queries (8a export done 2026-11-28; 8b run pending)
 - [ ] 9 Error analysis (9a export, 9b analysis)
 - [ ] 10 README, demo, security & reproducibility audit
 - [ ] 11 Report pack
