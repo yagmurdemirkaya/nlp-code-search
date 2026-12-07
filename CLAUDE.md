@@ -77,6 +77,8 @@ src/
   final_experiments.py  # Phase 6 FINAL TEST RUN (pools, statistics, figures)
   hybrid_experiments.py # Phase 7 RRF: c selection on valid, one test run
   real_queries.py       # Phase 7 99 real queries: pinned download, train lookup, nDCG@10
+  turkish_queries.py    # Phase 8a sample/export of 100 test queries
+  check_translations.py # Phase 8 post-editing check (empty / unedited query_tr)
   run_all.py          # reproduce all experiments with one command
 tests/                # __init__.py (empty), test_*.py
 notebooks/            # exploration only; outputs cleared before commit
@@ -160,6 +162,7 @@ app/                  # Streamlit demo
 - 2026-11-28: Phase 8a re-sampled with an extra rule, query length <= 30 whitespace words (team decision; 350 more excluded, 14,231 eligible; seed 42 and the 50/50 translator split kept). The CSV was overwritten this one time, before any translation (`--overwrite-unfilled`, which refuses if any `query_tr`/`notes` cell is filled). New sample: results/20261128_230506_turkish_queries_sample.json; it supersedes results/20261128_230058_turkish_queries_sample.json (0 ids in common, since the eligible list changed).
 - 2026-11-28: The 100 docstring excerpts in results/turkish_queries_todo.csv are committed as a logged exception to §2 (reproducibility of Phase 8); a `source` column (function GitHub URL, naming the repository) gives attribution.
 - 2026-11-28: **Phase 8b evaluation rules, pre-registered before any metric** (team): pool = full test pool (19,647 documents); queries = the same 100 sampled ids, each run once with `query_en` and once with `query_tr`; the correct answer is the query's own function (§3 rules 4–5, pessimistic ties). Methods: BM25 c (robertson, k1 1.5, b 1.0), MiniLM len 128, UniXcoder len 128 (frozen configurations), and sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 @ `e8f8c211226b894fcb81acc59f3b34ba3efd5f42`, max length 128 for documents and queries, no tuning, pool embedded with it too. Metrics: MRR@10, Recall@1, Recall@10. Statistics: paired bootstrap 95% CI (§3 rule 6: 1,000 resamples over queries, seed 42) of TR − EN per method, plus multilingual-TR − MiniLM-EN. With n = 100, results are reported as tendencies only.
+- 2026-12-07: **Phase 8 translation method changed to AI-drafted + human post-edited** (team decision, made before any Phase 8 metric exists; supersedes the "translations by hand only, no MT/LLM tools" rule of Phase 8a and the 50/50 translator split). Claude drafted all 100 Turkish queries into a new column `query_tr_draft` of results/turkish_queries_todo.csv; single post-editor Yağmur (translator = "Yağmur" for all 100 rows; Toprak does not translate) rewrites each draft into `query_tr` (guide rule 5: read `query_en` and the draft, rewrite until it is how she would naturally search, never copy a draft unread, do not look at the code). `python -m src.check_translations` lists empty `query_tr` rows and rows identical to the draft (listed, not an error). The report must describe the Turkish queries as **"AI-drafted, human post-edited"**. Phase 8b rules otherwise unchanged (8b uses `query_tr`, never `query_tr_draft`).
 
 ## 11. Phase status
 - [x] 0 Setup, security baseline, GitHub
@@ -170,7 +173,7 @@ app/                  # Streamlit demo
 - [x] 5 Dense retrieval (valid)
 - [x] 6 FINAL TEST RUN, pool-size experiment, statistics, figures
 - [x] 7 Hybrid RRF + 99 real queries
-- [ ] 8 Optional: Turkish queries (8a export done 2026-11-28; 8b run pending)
+- [ ] 8 Optional: Turkish queries (8a export done 2026-11-28; AI drafts added 2026-12-07, human post-editing pending; 8b run pending)
 - [ ] 9 Error analysis (9a export, 9b analysis)
 - [ ] 10 README, demo, security & reproducibility audit
 - [ ] 11 Report pack

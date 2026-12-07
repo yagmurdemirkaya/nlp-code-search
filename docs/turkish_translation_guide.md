@@ -1,9 +1,14 @@
 # Turkish query translation guide (Phase 8)
 
-File: `results/turkish_queries_todo.csv` (UTF-8; columns `id, query_en, query_tr, translator, notes, source`).
-Rows 1–50: Yağmur, rows 51–100: Toprak. Fill in only `query_tr` and, if needed, `notes`. Do not
-change `id`, `query_en`, `translator`, `source` or the row order. The export script never overwrites this
-file, so keep a backup while you work.
+File: `results/turkish_queries_todo.csv` (UTF-8; columns `id, query_en, query_tr_draft, query_tr,
+translator, notes, source`).
+
+**Method: AI-drafted, human post-edited** (changed on 2026-12-07, before any Phase 8 metric; see
+the Decisions log in CLAUDE.md). `query_tr_draft` holds an AI draft (Claude) for every row.
+Yağmur post-edits all 100 rows; Toprak does not translate. Fill in only `query_tr` and, if needed,
+`notes`. Do not change `id`, `query_en`, `query_tr_draft`, `translator`, `source` or the row order.
+The export script never overwrites a file that holds drafts, translations or notes, so keep a
+backup while you work. The report must describe these queries as "AI-drafted, human post-edited".
 
 ## Rules
 
@@ -19,9 +24,13 @@ file, so keep a backup while you work.
 4. **Common technical loanwords:** use the form Turkish developers really use, which is often the
    English word (e.g. "callback", "thread", "socket", "commit"). Do not invent a pure-Turkish
    term that nobody would search for. When both are common, pick one and stay consistent.
-5. **No machine translation.** Do not use Google Translate, DeepL, ChatGPT/Claude or any other
-   MT or LLM tool, not even as a first draft or to check a translation. The experiment measures
-   how models handle human-written Turkish queries.
+5. **Post-edit every draft; never copy one unread.** For each row, read `query_en` and the draft
+   in `query_tr_draft`, then write into `query_tr` how you would naturally search for this in
+   Turkish, rewriting the draft as much as needed (rules 1–4 apply to the final text). Keep the
+   draft unchanged only if you have read it and it already is exactly how you would search. Do
+   not use any other MT or LLM tool to rewrite or check `query_tr`. After post-editing, run
+   `python -m src.check_translations`: it lists empty `query_tr` rows and rows identical to the
+   draft (listed for review, not errors).
 6. **Multi-sentence queries** (all queries are at most 30 words): translate the whole text as
    given (it is the query the models will see), keeping it as natural as possible. Do not shorten
    it to the first sentence.
@@ -31,10 +40,10 @@ file, so keep a backup while you work.
    query that is really non-English or code-like, a term you kept in English on purpose, or a
    query you think cannot be translated sensibly. Never leave `query_tr` empty without a note
    explaining why.
-9. **Do not look at the code** of the function or its search results while translating; work
-   from `query_en` only, as a user would.
-10. Each translator does their own rows independently. Discuss general conventions (rule 4) with
-    each other, not individual translations.
+9. **Do not look at the code** of the function (the `source` link) or its search results while
+   post-editing; work from `query_en` and the draft only, as a user would.
+10. One post-editor (Yağmur) for all 100 rows, so conventions (rule 4) are consistent by
+    construction. Record any convention chosen in `notes` the first time it is used.
 
 ## How the 100 queries were chosen
 

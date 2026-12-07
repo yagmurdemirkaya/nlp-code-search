@@ -46,7 +46,10 @@ POOL = "full"
 TRANSLATORS = (("Yağmur", 50), ("Toprak", 50))
 TODO_PATH = RESULTS_DIR / "turkish_queries_todo.csv"
 CSV_COLUMNS = ["id", "query_en", "query_tr", "translator", "notes", "source"]
-HAND_FILLED_COLUMNS = ("query_tr", "notes")
+# Cells that block --overwrite-unfilled when non-empty. ``query_tr_draft`` (AI drafts, added
+# after the export when the method changed to post-editing) is guarded too, so a re-export can
+# never wipe them.
+HAND_FILLED_COLUMNS = ("query_tr", "notes", "query_tr_draft")
 
 IDENTIFIER_PATTERNS: dict[str, re.Pattern[str]] = {
     "backtick_or_role": re.compile(r"`|:[a-z]+:`"),
@@ -114,7 +117,7 @@ def build_todo(df: pd.DataFrame, ids: list[str]) -> pd.DataFrame:
 
 
 def is_unfilled(path: Path) -> bool:
-    """True if every hand-filled cell (``query_tr``, ``notes``) of the CSV at ``path`` is empty."""
+    """True if every guarded cell (:data:`HAND_FILLED_COLUMNS`) of the CSV at ``path`` is empty."""
     with path.open(encoding="utf-8", newline="") as fh:
         return all(
             not (row.get(col) or "").strip()

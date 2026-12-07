@@ -535,3 +535,20 @@ Queries: only 10 (MiniLM) / 7 (UniXcoder) exceed 256 tokens, none exceeds 512.
 - Re-sample: 5,066 excluded by the identifier rule, 0 by privacy, 350 more by length → 14,231 eligible. New sample: results/20261128_230506_turkish_queries_sample.json; queries now 3–29 words (median 8). The earlier file results/20261128_230058_turkish_queries_sample.json is kept as a record and is superseded. The two samples have 0 ids in common: the seed is the same, but the permutation runs over a different eligible list.
 - docs/turkish_translation_guide.md updated (columns, rules, counts, bias note, attribution).
 - No metric was computed on any split.
+
+## 2026-12-07 — Phase 8: translation method change (AI drafts for post-editing)
+
+**Author:** Yağmur Demirkaya (code and drafts written with Claude Code assistance; decisions by the team)
+
+**Decision (team, before any Phase 8 metric exists).** The Turkish queries are now **AI-drafted, human post-edited**, replacing the Phase 8a rule "translations by hand only, no MT/LLM tools". Single post-editor: Yağmur, for all 100 rows; Toprak does not translate. The report must describe the Turkish queries as "AI-drafted, human post-edited".
+
+**What was done**
+- Branch `phase-8-translations`. results/turkish_queries_todo.csv: new column `query_tr_draft` (after `query_en`) filled with Claude's draft for all 100 rows (short search-box Turkish, identifiers and library names unchanged); `translator` set to "Yağmur" for all rows; `query_tr` and `notes` left empty (no cell was filled before, so nothing was overwritten).
+- docs/turkish_translation_guide.md: rule 5 is now the post-editing rule (read `query_en` and the draft, rewrite until it is how you would naturally search, never copy a draft unread, no other MT/LLM tool); rule 9 (do not look at the code) kept; rule 10 = single post-editor.
+- src/check_translations.py (new; not in the original layout): `python -m src.check_translations` lists rows with empty `query_tr` and rows whose `query_tr` equals the draft (whitespace-normalized); identical rows are listed, never an error. Tests in tests/test_check_translations.py.
+- src/turkish_queries.py: `query_tr_draft` added to the `--overwrite-unfilled` guard, so a re-export can never wipe the drafts.
+- No metric was computed on any split; Phase 8b not started.
+
+**Deviation from plan / caveats**
+- The Phase 8a guide forbade MT/LLM tools; this is a deliberate method change, logged here and in the Decisions log. Phase 8b now measures the models on AI-drafted, human post-edited Turkish, not on independently human-written Turkish; post-edited text can stay closer to the draft's wording than a fresh human translation would (post-editing bias). The check script's count of unedited rows should be reported.
+- The 50/50 translator split recorded in the Phase 8a sample JSON (results/20261128_230506_turkish_queries_sample.json, `translators`) no longer describes who translated; the CSV's `translator` column is authoritative.
