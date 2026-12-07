@@ -10,6 +10,13 @@ Yağmur post-edits all 100 rows; Toprak does not translate. Fill in only `query_
 The export script never overwrites a file that holds drafts, translations or notes, so keep a
 backup while you work. The report must describe these queries as "AI-drafted, human post-edited".
 
+**Recommended way to post-edit (since 2026-12-07): `results/turkish_postedit.md`**, not the CSV.
+It has one block per row (`### <row> (<id>)`, `EN:`, `TR:`); `TR:` starts as the AI draft (or
+the existing `query_tr`). Edit only the `TR:` lines, one line each, in a plain text editor, and
+save. Then run `python -m src.apply_postedit --check` (validates, writes nothing) and
+`python -m src.apply_postedit --apply` (writes the TR lines into `query_tr` only, then runs the
+check below). Notes still go into the CSV's `notes` column. The rules below apply unchanged.
+
 ## Rules
 
 1. **Write what a Turkish developer would actually type into a code-search box.** Short, natural

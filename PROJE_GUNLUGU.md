@@ -552,3 +552,25 @@ Queries: only 10 (MiniLM) / 7 (UniXcoder) exceed 256 tokens, none exceeds 512.
 **Deviation from plan / caveats**
 - The Phase 8a guide forbade MT/LLM tools; this is a deliberate method change, logged here and in the Decisions log. Phase 8b now measures the models on AI-drafted, human post-edited Turkish, not on independently human-written Turkish; post-edited text can stay closer to the draft's wording than a fresh human translation would (post-editing bias). The check script's count of unedited rows should be reported.
 - The 50/50 translator split recorded in the Phase 8a sample JSON (results/20261128_230506_turkish_queries_sample.json, `translators`) no longer describes who translated; the CSV's `translator` column is authoritative.
+
+## 2026-12-07 — Phase 8: diagnosis of commit ff423a4 and a markdown post-editing workflow
+
+**Author:** Yağmur Demirkaya (code written with Claude Code assistance; diagnosis checked and decisions by the team)
+
+**Diagnosis.** Commit ff423a4, "Phase 8: post-edited Turkish translations (100 rows)", did **not** contain any translations. Its message is inaccurate. `git diff 099530c ff423a4 -- results/turkish_queries_todo.csv` shows 3 changed lines and 3 changed cells, all in the right structure (101 lines incl. header, 7 quoted fields per row, CRLF line endings unchanged):
+- row 46 (test-002804), `notes`: "" → "İngilizcesi belirsiz"
+- row 97 (test-005314), `notes`: "" → "İngilizcesi belirsiz"
+- row 84 (test-007513), `query_en`: "\*\*Description\*\* Update the alert with the given id" → "Description Update the alert with the given id" (an edit to the source query, which must never change; most likely meant for the draft "\*\*Açıklama\*\* …" in the next column)
+
+`query_tr` was empty in all 100 rows and `query_tr_draft` was unchanged. The working tree was clean (no uncommitted changes), and no other copy of the CSV was in the repo. So the post-editing was either never saved to this file or done somewhere else (e.g. a spreadsheet app that never wrote back to the file). Nothing that git can see was lost. It was **not** a case of edits typed into `query_tr_draft`, and the CSV structure was not broken.
+
+**Fix.**
+- `query_en` of test-007513 restored to the 099530c text (one cell). Both `notes` kept (the post-editor's own notes, right column).
+- Validation against 099530c: 100 rows, 7 columns in the same order, `id`, `query_en`, `query_tr_draft`, `query_tr` (empty), `translator`, `source` identical; only `notes` differs, in rows 46 and 97.
+
+**New workflow (method unchanged: AI-drafted, human post-edited).**
+- results/turkish_postedit.md: one block per CSV row, in CSV order (`### <row> (<id>)`, `EN: <query_en>`, `TR: <query_tr if filled, else the AI draft>`). All 100 TR lines currently hold the draft because no `query_tr` was filled. The post-editor edits only the TR lines.
+- src/apply_postedit.py (new; not in the original layout): `--export` creates the .md and never overwrites it; `--check` validates only; `--apply` validates the file (exactly 100 blocks, row numbers, ids, order and EN text match the CSV, no empty TR, each TR on one line), writes the TR lines into `query_tr` only (same columns, all fields quoted, same line endings, atomic replace after a re-read check that every other cell is unchanged), then runs `src.check_translations` (rows identical to the draft are listed). 14 tests in tests/test_apply_postedit.py (pytest: 357 passed; ruff clean), on temporary files only. `--apply` was **not** run on the real files; `--export` and the read-only `--check` were.
+- docs/turkish_translation_guide.md: the .md workflow is now the recommended way to post-edit.
+
+**Problems / lessons.** Editing one column of a 7-column CSV is error-prone: one source cell was changed and no translation reached the file. Before committing translations, run `python -m src.check_translations` and read its "query_tr filled" count. No metric was computed; Phase 8b not started.
