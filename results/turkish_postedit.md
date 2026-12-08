@@ -339,7 +339,7 @@ TR: authorization yanıtını akıllıca işle
 
 ### 84 (test-007513)
 EN: **Description** Update the alert with the given id
-TR: **Açıklama** verilen id'li alert'i güncelle
+TR: Açıklama verilen id'li alert'i güncelle
 
 ### 85 (test-000730)
 EN: Respond to executor events.
