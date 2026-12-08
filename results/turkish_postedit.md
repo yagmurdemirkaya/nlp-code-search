@@ -211,7 +211,7 @@ TR: container group mesajlarını al
 
 ### 52 (test-015340)
 EN: Given an ordered dictionary of items and a key in that dict, return an ordered dict of items before, the keyed item, and an ordered dict of items after.
-TR: sıralı dictionary ve içindeki bir key verildiğinde, öncesindeki öğelerin sıralı dict'ini, key'in öğesini ve sonrasındaki öğelerin sıralı dict'ini döndür
+TR: sıralı dict ve bir key verildiğinde, key'den önceki öğeleri, key'in öğesini ve sonraki öğeleri ayrı ayrı döndür
 
 ### 53 (test-018512)
 EN: Attach a method to a class.
@@ -231,7 +231,7 @@ TR: elemanın adını ayarla. Node boşsa False döndürür.
 
 ### 57 (test-004102)
 EN: Gets the unique backends that are available.
-TR: kullanılabilir tekil backend'leri al
+TR: kullanılabilir benzersiz backend'leri al
 
 ### 58 (test-002568)
 EN: List subscription operations.
@@ -271,7 +271,7 @@ TR: mevcut subscription'ı al
 
 ### 67 (test-010172)
 EN: List local images in the database, optionally with a query.
-TR: veritabanındaki yerel image'ları listele, isteğe bağlı sorguyla
+TR: veritabanındaki yerel image'ları listele, isteğe bağlı olarak sorguyla filtrele
 
 ### 68 (test-001596)
 EN: Generate the slices for building an autoregressive mask.
@@ -287,7 +287,7 @@ TR: mixed sınıf için visit adını döndür. 'accept' çağrılınca visitor 
 
 ### 71 (test-006862)
 EN: Manage the case that we want to test only a given url.
-TR: sadece belirli bir url'i test etmek istediğimiz durumu yönet
+TR: sadece belirli bir URL'yi test etmek istediğimiz durumu yönet
 
 ### 72 (test-020698)
 EN: Check for presence of mutually exclusive keys in a dict.
@@ -339,7 +339,7 @@ TR: authorization yanıtını akıllıca işle
 
 ### 84 (test-007513)
 EN: **Description** Update the alert with the given id
-TR: Açıklama verilen id'li alert'i güncelle
+TR: verilen id'li alert'i güncelle
 
 ### 85 (test-000730)
 EN: Respond to executor events.
@@ -399,7 +399,7 @@ TR: name kısmı ast ağacı olan child state'i döndür
 
 ### 99 (test-009869)
 EN: Builds all indices, listed in model's Meta class.
-TR: model'in Meta sınıfında listelenen tüm index'leri oluştur
+TR: modelin Meta sınıfında listelenen tüm indeksleri oluştur
 
 ### 100 (test-000221)
 EN: Runs command and returns stdout
