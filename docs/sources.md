@@ -44,7 +44,7 @@ Every dataset, pretrained model, code source and paper used in this project is l
 |-------|----------|---------|-------|
 | sentence-transformers/all-MiniLM-L6-v2 | `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (main) | Apache-2.0 (card) | Training data includes CodeSearchNet (1,151,414 pairs per card; splits not stated, may have seen evaluation data); safetensors on main |
 | microsoft/unixcoder-base | `558aa506226b13a7e83f66cb38c53e61b9603eac` (`refs/pr/8`, SFconvertbot safetensors conversion of main `5604afdc`) | Apache-2.0 (card) | Pre-trained on C4 + CodeSearchNet (2.3M functions with comments, 4.1M unimodal code; Guo et al., 2022, Appendix B) — splits not stated, so it may have seen evaluation data; main has only pickle `.bin` |
-| sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 | `e8f8c211226b894fcb81acc59f3b34ba3efd5f42` (main) | Apache-2.0 (card) | Turkish queries (Phase 8, optional); weights not yet downloaded |
+| sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 | `e8f8c211226b894fcb81acc59f3b34ba3efd5f42` (main) | Apache-2.0 (card) | Turkish queries (Phase 8b); safetensors weights downloaded 2026-12-09, SHA-256 verified; training data not stated on the card |
 
 Details (architecture, max length, pooling, training data) are in `docs/model_notes.md`.
 

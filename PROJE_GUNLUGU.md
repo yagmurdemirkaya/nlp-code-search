@@ -574,3 +574,49 @@ Queries: only 10 (MiniLM) / 7 (UniXcoder) exceed 256 tokens, none exceeds 512.
 - docs/turkish_translation_guide.md: the .md workflow is now the recommended way to post-edit.
 
 **Problems / lessons.** Editing one column of a 7-column CSV is error-prone: one source cell was changed and no translation reached the file. Before committing translations, run `python -m src.check_translations` and read its "query_tr filled" count. No metric was computed; Phase 8b not started.
+
+## 2026-12-09 — Phase 8: post-editing record (before Phase 8b)
+
+**Author:** Yağmur Demirkaya (log written with Claude Code assistance; post-editing by the team)
+
+**What was done (recorded before any Phase 8b metric was computed)**
+- The 100 AI drafts were post-edited by **two people** in results/turkish_postedit.md and applied to `query_tr` with `src.apply_postedit --apply` (commit 7ecd201):
+  - rows 1–50: Yağmur Demirkaya. She read every row in full and changed none (50/50 identical to the draft).
+  - rows 51–100: Toprak Tahir Omaç. He changed 6 rows (commit c430001): 52 (shortened, "dictionary"/"dict" mix removed), 57 ("tekil" → "benzersiz"), 67 ("… isteğe bağlı olarak sorguyla filtrele"), 71 ("url'i" → "URL'yi"), 84 (leftover "Açıklama" from the `**Description**` markup removed), 99 ("model'in" → "modelin", "index'leri" → "indeksleri"). The other 44 rows are identical to the draft.
+- Method is unchanged: **AI-drafted, human post-edited**. This supersedes the 2026-12-07 note "single post-editor Yağmur; Toprak does not translate".
+- `python -m src.check_translations`: 100/100 `query_tr` filled, 0 empty, 94 identical to the draft (Yağmur 50, Toprak 44).
+
+**Decisions / notes for the report**
+- The Turkish queries are **code-mixed**: Turkish with English technical terms and identifiers kept (dict, key, backend, URL, alert, id, …), as Turkish developers write them. The report must say so, because these English terms let BM25 match even on Turkish queries.
+- The CSV's `translator` column still reads "Yağmur" for all 100 rows (written when there was one post-editor). It was not changed; the row ranges above are authoritative.
+- Post-editing bias: 94 of 100 rows are the unchanged AI draft, so Phase 8b mostly measures the models on AI-drafted Turkish that a native speaker found acceptable, not on independently written human queries.
+
+## 2026-12-09 — Phase 8b: Turkish queries, FINAL TEST RUN
+
+**Author:** Yağmur Demirkaya (code written with Claude Code assistance; rules, post-editing and decisions by the team)
+
+**What was done**
+- `python -m src.check_translations` (before running anything): 0 empty `query_tr`; 94 unedited rows (Yağmur 50/50, Toprak 44/50).
+- results/turkish_queries.csv = byte copy of the validated results/turkish_queries_todo.csv (todo file kept unchanged).
+- paraphrase-multilingual-MiniLM-L12-v2 safetensors weights downloaded at the pinned revision `e8f8c211`; SHA-256 matched the pin; `modules.json` = Transformer + Pooling only (allowlisted), and our encoder L2-normalizes.
+- src/turkish_experiments.py (new): it validates the query file (same ids and order as the Phase 8a sample, no empty `query_tr`, `query_en` equal to the processed query) and runs the 4 frozen methods on the full test pool (19,647 documents) with `query_en` and `query_tr`. It then writes 8 result JSONs, a summary, a table CSV and a per-query CSV, and runs the pre-registered bootstrap comparisons. 8 tests in tests/test_turkish_experiments.py (synthetic data). pytest: 365 passed; ruff clean.
+- docs/turkish_queries.md: method, code-mixed note, results, comparisons, limitations, 5 examples (fixed pattern rules, first row in CSV order; `mask_pii` applied, source repo linked). docs/model_notes.md, docs/sources.md: multilingual weights now downloaded.
+
+**Results (test, n = 100, tendencies only; results/20261209_214521_turkish_test_*)**
+
+| Method | MRR@10 EN | MRR@10 TR | Δ TR − EN [95% CI] |
+|---|---|---|---|
+| BM25 c | 0.341 | 0.166 | −0.175 [−0.246, −0.100] |
+| MiniLM | 0.535 | 0.153 | −0.383 [−0.472, −0.286] |
+| UniXcoder | 0.507 | 0.084 | −0.423 [−0.505, −0.346] |
+| Multilingual MiniLM | 0.248 | 0.175 | −0.073 [−0.124, −0.024] |
+
+Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is worse on Turkish. The English-trained dense models lose the most. The multilingual model is the most stable, but it is weak even on English. BM25 keeps some performance only through the English terms in the code-mixed queries: 26 of its 27 TR top-10 hits share a term with the EN query, and 14 TR queries have no in-vocabulary BM25 term at all.
+
+**Checks.** The EN ranks of BM25c, MiniLM and UniXcoder equal the Phase 6 per-query ranks for all 100 ids. On this sample BM25c EN is 0.341, against 0.440 on the whole test pool; this is expected because Phase 8a excluded code-shaped queries.
+
+**Deviations / notes**
+- McNemar was not run: the 8b pre-registration lists only the bootstrap. The bootstrap is reported for all three metrics.
+- Per-query BM25 term counts are an extra descriptive statistic, added to support the code-mixed note; they are not a pre-registered metric.
+- The CSV `translator` column ("Yağmur" for all rows) was not corrected; the post-editor by row range is recorded in docs/turkish_queries.md and the Decisions log.
+- No failed attempts. Nothing was tuned, and no setting changes because of these results.
