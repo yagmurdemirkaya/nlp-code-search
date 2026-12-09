@@ -644,3 +644,19 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 **Deviations from plan**
 - Extra columns beyond the request: function name, hybrid and BM25 a ranks, UniXcoder top-3, token counts, `minilm_visible_chars`. Extra files: the cases markdown and the label sheets.
 - Labels not filled (as instructed). Phase 9b not started.
+
+## 2026-12-09 — Phase 9a: labeling subset (120 → 60), before any labeling
+
+**Author:** Yağmur Demirkaya (code written with Claude Code assistance; decision by the team)
+
+**Decision.** To fit the time budget, the labeling sample was reduced from 120 to **60 cases (20 per group)** before anyone labeled. Phase 9b results will be reported as tendencies.
+
+**What was done**
+- Subset rule: the first 20 ids of each group in the **seeded draw order** (`default_rng(42)`), sorted by id. The draw was recomputed from the stored final ranks and reproduces the logged 120-id export sample exactly. We used the draw order rather than the export's id-sorted order because ids follow the raw file order, which is grouped by repository. The first 20 by id would cover only the lower part of the id range (up to test-012295); the draw-order subset is a uniform random subsample of each group.
+- results/error_analysis.csv and results/error_analysis_cases.md were not changed (still gitignored; `verify` OK, SHA-256 as in the export log).
+- The two label sheets were regenerated with only the 60 rows (`row, id, group`; export row numbers kept, so they match the case numbers in the cases file). They were still blank; `subset` refuses to rewrite a sheet that already holds a label or note. Recorded in results/20261209_222836_error_analysis_label_subset.json (ids, rows, draw positions, sheet SHA-256; supersedes the 120-row sheet checksums in the export log).
+- src/error_analysis.py: `draw_groups` (draw order; `sample_groups` = its sorted form, unchanged result), `label_subset`, `make_label_subset` (CLI `subset`), `latest_subset_ids`, `labeling_rows`. `check_sheet`/`merge_labels` take the subset ids: only those rows are labeled, and the other export rows keep empty labels. New 9b helpers: `labeled_rows` (rows with both labels in a merged export) and `label_pairs` (both sheets → one table, no export needed). `category_distribution`, `cohens_kappa` and `confusion_matrix` work unchanged on these 60-row tables.
+- docs/error_labeling_guide.md: a new section lists the 60 rows/ids per group, so labelers skip the other 60 cases in the cases file. No separate 60-case view was generated.
+- tests: 4 new tests (subset rule, check/merge/analysis on a subset, `make_label_subset` end to end and its refusal on a filled sheet). pytest: 396 passed; ruff clean.
+
+**Notes.** PR #10 had already been merged when this change was requested, so it goes in a follow-up PR from branch `phase-9a-label-subset`.

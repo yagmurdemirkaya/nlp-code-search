@@ -1,0 +1,22 @@
+{
+  "name": "error_analysis_label_subset",
+  "split": "test",
+  "pool_size": "full",
+  "n_queries": 60,
+  "n_per_group": 20,
+  "note": "Labeling subset, chosen before any labeling to fit the time budget; 9b results are tendencies. No metric computed. Export files unchanged.",
+  "rule": "first 20 ids of each group in the seeded draw order (default_rng(42), groups in order ['bm25_fail_minilm_ok', 'minilm_fail_bm25_ok', 'both_fail']), sorted by id; the export lists ids sorted, which would favour low ids (file order = repository order), so the draw order is used",
+  "export_log": "20261209_220622_error_analysis_export.json",
+  "sheets_sha256": {
+    "error_labels_yagmur.csv": "e6e4b205cb10310ea8908827ccd3df85cd3e0a2b72dda5a84b7e8c64a3401584",
+    "error_labels_toprak.csv": "e6e4b205cb10310ea8908827ccd3df85cd3e0a2b72dda5a84b7e8c64a3401584"
+  },
+  "supersedes": "the 120-row sheet checksums in the export log",
+  "timestamp": "20261209_222836",
+  "per_query": {
+    "ids": ["test-001371","test-001945","test-002012","test-002049","test-002932","test-004304","test-005084","test-010163","test-010686","test-010714","test-011783","test-012601","test-014187","test-014386","test-015627","test-018426","test-018718","test-019548","test-020482","test-021418","test-000838","test-003591","test-004200","test-005136","test-006133","test-006661","test-007052","test-008987","test-012751","test-013863","test-014244","test-014530","test-014925","test-016072","test-016483","test-016599","test-016835","test-017337","test-017466","test-020364","test-002569","test-003626","test-003936","test-003941","test-006978","test-007712","test-007837","test-009074","test-009119","test-010051","test-011292","test-011429","test-011483","test-014823","test-015429","test-015631","test-015659","test-016133","test-017218","test-021290"],
+    "groups": ["bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail"],
+    "rows": [1,3,4,5,6,8,9,13,16,17,18,21,23,24,26,33,35,38,39,40,42,44,46,47,49,50,52,55,61,64,65,66,67,68,69,71,73,76,77,80,84,86,88,89,91,93,94,97,98,100,102,104,105,108,109,110,111,112,114,119],
+    "draw_position": [5,12,8,2,16,4,17,15,13,9,19,11,18,14,10,1,20,3,6,7,15,9,18,8,17,5,20,14,2,4,19,16,1,11,7,12,10,3,13,6,8,19,12,11,16,14,1,10,2,17,4,9,6,15,20,5,18,3,13,7]
+  }
+}
