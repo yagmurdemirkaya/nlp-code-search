@@ -1,0 +1,254 @@
+{
+  "name": "turkish_test_summary",
+  "split": "test",
+  "pool_size": "full",
+  "n_candidates": 19647,
+  "n_queries": 100,
+  "note": "FINAL TEST RUN (Phase 8b): pre-registered rules (Decisions log 2026-11-28); n = 100, results are tendencies only.",
+  "queries": {
+    "file": "results/turkish_queries.csv",
+    "sha256": "bb982a4a81757caef7745384cd49402a39cdf52a4f612883ef689688f266a0dd",
+    "sample": "20261128_230506_turkish_queries_sample.json",
+    "column_en": "query_en",
+    "column_tr": "query_tr"
+  },
+  "methods": {
+    "bm25_c": {
+      "method": "bm25",
+      "tokenizer": "c",
+      "idf_variant": "robertson",
+      "k1": 1.5,
+      "b": 1.0,
+      "label": "BM25 (c, k1=1.5, b=1.0)"
+    },
+    "minilm": {
+      "method": "dense",
+      "model_key": "minilm",
+      "max_len": 128,
+      "label": "MiniLM (len 128)"
+    },
+    "unixcoder": {
+      "method": "dense",
+      "model_key": "unixcoder",
+      "max_len": 128,
+      "label": "UniXcoder (len 128)"
+    },
+    "multilingual_minilm": {
+      "method": "dense",
+      "model_key": "multilingual-minilm",
+      "max_len": 128,
+      "label": "Multilingual MiniLM (len 128)"
+    }
+  },
+  "metrics": {
+    "bm25_c_en": {
+      "MRR@10": 0.34076190476190477,
+      "Recall@1": 0.23,
+      "Recall@10": 0.57
+    },
+    "bm25_c_tr": {
+      "MRR@10": 0.1656746031746032,
+      "Recall@1": 0.13,
+      "Recall@10": 0.27
+    },
+    "minilm_en": {
+      "MRR@10": 0.5352896825396826,
+      "Recall@1": 0.45,
+      "Recall@10": 0.72
+    },
+    "minilm_tr": {
+      "MRR@10": 0.15251984126984128,
+      "Recall@1": 0.09,
+      "Recall@10": 0.32
+    },
+    "unixcoder_en": {
+      "MRR@10": 0.5070238095238095,
+      "Recall@1": 0.38,
+      "Recall@10": 0.75
+    },
+    "unixcoder_tr": {
+      "MRR@10": 0.08409523809523808,
+      "Recall@1": 0.06,
+      "Recall@10": 0.13
+    },
+    "multilingual_minilm_en": {
+      "MRR@10": 0.24770634920634918,
+      "Recall@1": 0.18,
+      "Recall@10": 0.41
+    },
+    "multilingual_minilm_tr": {
+      "MRR@10": 0.1745515873015873,
+      "Recall@1": 0.12,
+      "Recall@10": 0.3
+    }
+  },
+  "comparisons": {
+    "orientation": "A - B",
+    "statistic": "paired bootstrap percentile 95% CI of the mean per-query difference",
+    "n_resamples": 1000,
+    "seed": 42,
+    "results": [
+      {
+        "a": "bm25_c_tr",
+        "b": "bm25_c_en",
+        "MRR@10": {
+          "diff": -0.1750873015873016,
+          "ci_low": -0.24592658730158728,
+          "ci_high": -0.09975396825396823
+        },
+        "Recall@1": {
+          "diff": -0.1,
+          "ci_low": -0.18,
+          "ci_high": -0.02
+        },
+        "Recall@10": {
+          "diff": -0.3,
+          "ci_low": -0.39,
+          "ci_high": -0.2
+        }
+      },
+      {
+        "a": "minilm_tr",
+        "b": "minilm_en",
+        "MRR@10": {
+          "diff": -0.38276984126984126,
+          "ci_low": -0.47182807539682536,
+          "ci_high": -0.2863755952380952
+        },
+        "Recall@1": {
+          "diff": -0.36,
+          "ci_low": -0.46,
+          "ci_high": -0.26
+        },
+        "Recall@10": {
+          "diff": -0.4,
+          "ci_low": -0.51,
+          "ci_high": -0.29
+        }
+      },
+      {
+        "a": "unixcoder_tr",
+        "b": "unixcoder_en",
+        "MRR@10": {
+          "diff": -0.4229285714285714,
+          "ci_low": -0.504998511904762,
+          "ci_high": -0.3456208333333334
+        },
+        "Recall@1": {
+          "diff": -0.32,
+          "ci_low": -0.42,
+          "ci_high": -0.23
+        },
+        "Recall@10": {
+          "diff": -0.62,
+          "ci_low": -0.71,
+          "ci_high": -0.52
+        }
+      },
+      {
+        "a": "multilingual_minilm_tr",
+        "b": "multilingual_minilm_en",
+        "MRR@10": {
+          "diff": -0.0731547619047619,
+          "ci_low": -0.1244125,
+          "ci_high": -0.023899702380952396
+        },
+        "Recall@1": {
+          "diff": -0.06,
+          "ci_low": -0.12,
+          "ci_high": -0.01
+        },
+        "Recall@10": {
+          "diff": -0.11,
+          "ci_low": -0.19,
+          "ci_high": -0.03
+        }
+      },
+      {
+        "a": "multilingual_minilm_tr",
+        "b": "minilm_en",
+        "MRR@10": {
+          "diff": -0.3607380952380953,
+          "ci_low": -0.45741785714285715,
+          "ci_high": -0.2641349206349206
+        },
+        "Recall@1": {
+          "diff": -0.33,
+          "ci_low": -0.43,
+          "ci_high": -0.22
+        },
+        "Recall@10": {
+          "diff": -0.42,
+          "ci_low": -0.53,
+          "ci_high": -0.32
+        }
+      }
+    ]
+  },
+  "bm25_query_terms": {
+    "tr_queries_with_0_terms": 14,
+    "mean_terms_en": 5.52,
+    "mean_terms_tr": 2.09,
+    "mean_terms_tr_shared_with_en": 1.37,
+    "tr_queries_with_shared_term": 77
+  },
+  "phase6_agreement_en": {
+    "bm25_c": {
+      "file": "20261117_160327_final_test_full_bm25_c.json",
+      "n_identical_ranks": 100,
+      "n_queries": 100,
+      "max_abs_rank_diff": 0,
+      "MRR@10_now": 0.34076190476190477,
+      "MRR@10_phase6": 0.34076190476190477
+    },
+    "minilm": {
+      "file": "20261117_160327_final_test_full_minilm.json",
+      "n_identical_ranks": 100,
+      "n_queries": 100,
+      "max_abs_rank_diff": 0,
+      "MRR@10_now": 0.5352896825396826,
+      "MRR@10_phase6": 0.5352896825396826
+    },
+    "unixcoder": {
+      "file": "20261117_160327_final_test_full_unixcoder.json",
+      "n_identical_ranks": 100,
+      "n_queries": 100,
+      "max_abs_rank_diff": 0,
+      "MRR@10_now": 0.5070238095238095,
+      "MRR@10_phase6": 0.5070238095238095
+    }
+  },
+  "timing": {
+    "bm25_c": {
+      "seconds": 0.5746501249959692
+    },
+    "minilm": {
+      "device": "mps",
+      "docs_from_cache": true,
+      "seconds": 3.3026951249994454
+    },
+    "unixcoder": {
+      "device": "mps",
+      "docs_from_cache": true,
+      "seconds": 0.9159450000006473
+    },
+    "multilingual_minilm": {
+      "device": "mps",
+      "docs_from_cache": false,
+      "seconds": 46.968386374996044
+    }
+  },
+  "files": {
+    "bm25_c_en": "20261209_214521_turkish_test_bm25_c_en.json",
+    "bm25_c_tr": "20261209_214521_turkish_test_bm25_c_tr.json",
+    "minilm_en": "20261209_214521_turkish_test_minilm_en.json",
+    "minilm_tr": "20261209_214521_turkish_test_minilm_tr.json",
+    "unixcoder_en": "20261209_214521_turkish_test_unixcoder_en.json",
+    "unixcoder_tr": "20261209_214521_turkish_test_unixcoder_tr.json",
+    "multilingual_minilm_en": "20261209_214521_turkish_test_multilingual_minilm_en.json",
+    "multilingual_minilm_tr": "20261209_214521_turkish_test_multilingual_minilm_tr.json"
+  },
+  "per_query_csv": "20261209_214521_turkish_test_per_query.csv",
+  "table_csv": "20261209_214521_turkish_test_table.csv",
+  "timestamp": "20261209_214521"
+}

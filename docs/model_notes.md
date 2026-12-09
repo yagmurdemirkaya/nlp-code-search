@@ -86,7 +86,7 @@ and is verified before loading; the weights are also checked against the Hub's L
 
 - **Revision (commit):** `e8f8c211226b894fcb81acc59f3b34ba3efd5f42` (main, last modified 2026-01-28).
 - **Weights format:** `model.safetensors` on main (470,641,600 bytes, SHA-256
-  `eaa086f0…d955917b`). Not downloaded yet (Phase 8); config, tokenizer and card are.
+  `eaa086f0…d955917b`). Downloaded 2026-12-09 (Phase 8b) at the pinned revision; SHA-256 matched the pin and is recorded in data/MANIFEST.json.
 - **Architecture / embedding dim:** BertModel, 12 layers, hidden size 384, vocab 250,037
   (multilingual). Output dimension 384.
 - **Max input length (tokens):** `max_seq_length` 128 (`sentence_bert_config.json`); 512 position
@@ -101,3 +101,4 @@ and is verified before loading; the weights are also checked against the Hub's L
 - **License:** Apache-2.0 (card metadata).
 - **Leakage notes:** unknown from the card; check in Phase 8.
 - **Loading code / notes:** same `SentenceTransformerEncoder`; not evaluated in Phase 5.
+- **Phase 8b (2026-12-09):** used once on test at max length 128 (the card's `max_seq_length`), no tuning; the card cites only Sentence-BERT (Reimers & Gurevych, 2019), so its training data and any CodeSearchNet overlap remain unknown. If the report names the multilingual distillation method (Reimers & Gurevych, 2020, arXiv:2004.09813), check that citation against the sentence-transformers documentation first. Results: docs/turkish_queries.md.
