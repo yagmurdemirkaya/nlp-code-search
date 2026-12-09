@@ -1,0 +1,100 @@
+{
+  "name": "error_analysis_export",
+  "split": "test",
+  "pool_size": "full",
+  "n_candidates": 19647,
+  "n_queries": 120,
+  "note": "Phase 9a export: sampled from stored final test ranks; no metric computed.",
+  "methods_compared": {
+    "bm25": {
+      "method": "bm25",
+      "tokenizer": "c",
+      "idf_variant": "robertson",
+      "k1": 1.5,
+      "b": 1.0,
+      "label": "BM25 (c, k1=1.5, b=1.0)"
+    },
+    "dense": {
+      "method": "dense",
+      "model_key": "minilm",
+      "max_len": 128,
+      "label": "MiniLM (len 128)"
+    }
+  },
+  "fail_rule": "rank > 10 (stored pessimistic rank, full test pool)",
+  "sampling": {
+    "seed": 42,
+    "n_per_group": 40,
+    "group_order": [
+      "bm25_fail_minilm_ok",
+      "minilm_fail_bm25_ok",
+      "both_fail"
+    ],
+    "rule": "one default_rng(seed) for all groups in group order; eligible ids sorted; rng.choice without replacement; sampled ids sorted"
+  },
+  "eligible_per_group": {
+    "bm25_fail_minilm_ok": 3461,
+    "minilm_fail_bm25_ok": 1599,
+    "both_fail": 3479
+  },
+  "source_files": {
+    "bm25_a": "results/20261117_160327_final_test_full_bm25_a.json",
+    "bm25_c": "results/20261117_160327_final_test_full_bm25_c.json",
+    "minilm": "results/20261117_160327_final_test_full_minilm.json",
+    "unixcoder": "results/20261117_160327_final_test_full_unixcoder.json",
+    "hybrid": "results/20261128_223226_hybrid_test_full_rrf_c-2.json",
+    "features": "results/20261117_160327_final_test_per_query.csv"
+  },
+  "data": {
+    "file": "data/processed/test.parquet",
+    "sha256": "56ed21f4f757bae13a5104bab7afb5d2de4bf9d16bae7ad930eeabbeaea1af6d"
+  },
+  "top_n": 3,
+  "top_methods": [
+    "bm25_c",
+    "minilm",
+    "unixcoder"
+  ],
+  "top_tie_rule": "lower document index (display only)",
+  "rank_agreement_recomputed_vs_stored": {
+    "bm25_c": {
+      "n_queries": 120,
+      "n_identical_ranks": 120,
+      "differences": []
+    },
+    "minilm": {
+      "n_queries": 120,
+      "n_identical_ranks": 120,
+      "differences": [],
+      "docs_from_cache": true
+    },
+    "unixcoder": {
+      "n_queries": 120,
+      "n_identical_ranks": 120,
+      "differences": [],
+      "docs_from_cache": true
+    }
+  },
+  "devices": {
+    "minilm": "mps",
+    "unixcoder": "mps"
+  },
+  "mask_pii_cells_changed": 0,
+  "outputs_sha256": {
+    "error_analysis.csv": "140264c53806a210539eb0b608569037746a4cf110079bcdb0999d9e08e7bbaa",
+    "error_analysis_cases.md": "06099a020902c3d124c38f8fff9df9bf4d813489efc17826cc5dba93db617560",
+    "error_labels_yagmur.csv": "f5a3aa7176745b51cbc69465edc1121f6b40e494b820a4a44a20c6997a6aaf3d",
+    "error_labels_toprak.csv": "f5a3aa7176745b51cbc69465edc1121f6b40e494b820a4a44a20c6997a6aaf3d"
+  },
+  "distribution": "error_analysis.csv and error_analysis_cases.md hold third-party code: gitignored, generated once, shared outside the repo; verify copies with `python -m src.error_analysis verify`",
+  "timestamp": "20261209_220622",
+  "per_query": {
+    "ids": ["test-001371","test-001896","test-001945","test-002012","test-002049","test-002932","test-003884","test-004304","test-005084","test-006105","test-008531","test-009393","test-010163","test-010352","test-010546","test-010686","test-010714","test-011783","test-012022","test-012295","test-012601","test-012754","test-014187","test-014386","test-014534","test-015627","test-016016","test-016371","test-016996","test-017247","test-017467","test-017501","test-018426","test-018531","test-018718","test-018880","test-019013","test-019548","test-020482","test-021418","test-000196","test-000838","test-002270","test-003591","test-003643","test-004200","test-005136","test-006053","test-006133","test-006661","test-006841","test-007052","test-008356","test-008985","test-008987","test-009617","test-009795","test-010478","test-011498","test-011809","test-012751","test-013150","test-013701","test-013863","test-014244","test-014530","test-014925","test-016072","test-016483","test-016563","test-016599","test-016816","test-016835","test-016961","test-017240","test-017337","test-017466","test-017657","test-019407","test-020364","test-000635","test-002141","test-002154","test-002569","test-002905","test-003626","test-003762","test-003936","test-003941","test-005747","test-006978","test-007474","test-007712","test-007837","test-008273","test-008719","test-009074","test-009119","test-009311","test-010051","test-010455","test-011292","test-011335","test-011429","test-011483","test-013848","test-014285","test-014823","test-015429","test-015631","test-015659","test-016133","test-016277","test-017218","test-017363","test-018116","test-019915","test-020802","test-021290","test-021934"],
+    "groups": ["bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","bm25_fail_minilm_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","minilm_fail_bm25_ok","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail","both_fail"],
+    "rank_bm25_a": [3560,77,38,1171,793,1651,31,19647,19,7409,9,3312,5,15,244,19647,17694,13,10685,192,49,56,37,19647,19647,19647,4,17,11,2349,19647,69,1419,3,19647,226,94,17932,56,68,42,86,1,25,9,19647,38,219,21,203,48,16,19647,1,1,2903,1,12,3,1,2,1,200,19647,134,19647,43,2,4,19647,12,19647,1,33,21,2,19647,2,163,1,19647,157,19647,19647,484,14981,211,11,1106,7,19,5294,5694,2899,947,1585,388,19647,2756,73,1705,19647,41,42,44,2605,6073,493,2726,56,1069,19647,19647,600,238,1890,9446,4070,61,62],
+    "rank_bm25_c": [16,51,32,541,66,330,25,199,11,229,20,19647,20,12,92,534,27,125,380,17,204,82,63,19647,17,74,34,123,11,154,13,42,11,32,19647,375,12,18569,60,41,2,2,1,2,2,2,5,2,6,3,9,3,5,2,1,4,1,5,3,1,3,1,2,9,5,6,1,5,8,4,3,5,1,8,3,3,10,3,5,2,63,225,316,165,616,19647,220,11,243,16,26,797,19647,2598,2799,15,344,19647,1177,102,432,14,13,17,40,954,1082,384,56,24,139,19647,19647,714,351,489,59,840,178,68],
+    "rank_minilm": [1,1,2,2,3,5,2,7,5,8,2,3,1,1,1,1,3,1,1,1,2,8,2,2,4,4,1,1,3,3,2,1,1,2,2,1,1,3,1,2,312,16,32,16,21,13,262,59,17,34,59,477,41,64,25,21,962,166,20,27,12,328,164,50,31,15,723,38,26,40,12,16,13,1335,17,53,11,11,15,16,13,49,30,13,44,2252,107,459,281,170,11,602,11,835,30,10050,83,505,15,32,248,91,24,15,124,54,780,13,26,118,17,127,95,122,190,202,70,11,22,456],
+    "rank_unixcoder": [6,1,1,30,8,135,10,1,2,21,2,3,1,7,1,2,1,1,1,22,49,9,9,4,3,10,1,83,6,1273,2,1,1,4,9,26,1,185,3,9,3,1,3,9,2,12,1667,1,2,1,5,11,154,20,55,10,81,45,36,58,1,1,216,3,4,7,171,1,234,8,9,41,28,3,1,70,3,2,44,267,30,13,2151,8,498,249,48,71,114,17,40,54,26,478,50,567,6508,53,14,20,3,2,17,13,3,407,2,18,54,1,4,25,2,21,70,281,8,23,1,224],
+    "rank_hybrid": [3,2,3,4,7,11,3,18,6,15,5,8,2,1,3,2,4,2,2,3,4,13,4,3,7,7,1,2,3,6,4,1,1,4,4,2,2,7,2,4,3,3,1,3,2,3,11,5,7,6,16,7,11,3,1,6,2,10,6,1,5,2,4,13,6,8,3,7,12,8,4,7,2,15,4,6,13,2,5,3,21,94,53,28,88,19647,19647,20,19647,32,13,19647,20,19647,57,32,150,19647,28,58,19647,21,18,19,72,99,19647,26,27,59,33,19647,182,19647,19647,19647,53,25,43,132]
+  }
+}

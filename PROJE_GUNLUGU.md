@@ -620,3 +620,27 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 - Per-query BM25 term counts are an extra descriptive statistic, added to support the code-mixed note; they are not a pre-registered metric.
 - The CSV `translator` column ("Yağmur" for all rows) was not corrected; the post-editor by row range is recorded in docs/turkish_queries.md and the Decisions log.
 - No failed attempts. Nothing was tuned, and no setting changes because of these results.
+
+## 2026-12-09 — Phase 9a: error analysis export
+
+**Author:** Yağmur Demirkaya (code written with Claude Code assistance; sampling rules, category scheme review and labeling by the team)
+
+**What was done**
+- src/error_analysis.py (was an empty stub): Phase 9a export plus the Phase 9b helpers.
+  - Export (`python -m src.error_analysis export`): reads the stored per-query ranks of the Phase 6 FINAL TEST RUN (full pool) and the Phase 7 hybrid run. **No metric was computed on test.** Groups compare BM25 c (k1 1.5, b 1.0) with MiniLM len 128 (the "best dense model", Decisions log 2026-11-17); fail = rank > 10. Eligible queries: BM25 fails / MiniLM succeeds 3,461; MiniLM fails / BM25 succeeds 1,599; both fail 3,479. The first two equal Phase 6's McNemar discordant counts b and c. 40 per group were sampled with one `default_rng(42)` in fixed group order (eligible ids sorted; sampled ids sorted).
+  - The result files hold ranks only, so the top-3 returned functions of BM25 c, MiniLM and UniXcoder were recomputed with the frozen configurations for the 120 sampled queries only (document embeddings from the checksummed cache). Recomputed rank of the correct function = stored rank for 120/120 queries per method. Displayed top-3 ties: lower document index; rank columns are the stored pessimistic ranks.
+  - Outputs: results/error_analysis.csv (120 rows: id, group, query, function name, docstring-stripped code, ranks of BM25 a/c, MiniLM, UniXcoder, hybrid, top-3 per method (id, source URL, score, code), query words, code lines, token counts, truncation flags for MiniLM/UniXcoder at 128, characters inside MiniLM's window, source URL, empty `label_yagmur`, `label_toprak`, `notes`); results/error_analysis_cases.md (read-only view, MiniLM's 128-token cut marked); blank label sheets results/error_labels_{yagmur,toprak}.csv (`row, id, group, label, notes`); results/20261209_220622_error_analysis_export.json (sampling rule, eligible counts, ids, groups, stored ranks, rank agreement, SHA-256 of every output). All text cells passed through `mask_pii` (0 cells changed in this sample).
+  - 9b helpers: `category_distribution` (count and share per group + all), `cohens_kappa` (textbook §3.9; NaN when p_e = 1), `confusion_matrix` (all 7 categories), `check_sheet`, `merge_labels` / `write_merged` (only label/notes cells may change; re-read check), `verify_export_files`. CLI: `check --labeler <name>`, `verify`, `merge`.
+- docs/error_labeling_guide.md: 7 categories with definitions, "not this category if" rules, one illustrative example each (constructed, **not** taken from the sample, so the guide pre-labels no case), a fixed decision order (4 → 3 → 1 → 5 → 6 → 2 → 7; first "yes" wins), blind-labeling rules and the file workflow.
+- tests/test_error_analysis.py: 27 tests on synthetic data (groups, sampling, rank loading, export frame and masking, markdown fences and cut marker, label parsing, sheet checks, merge, verify, distribution, confusion matrix, kappa incl. a hand-computed and a classic 2-category example). pytest: 392 passed; ruff clean.
+
+**Decisions**
+- error_analysis.csv and error_analysis_cases.md contain ~1,200 full third-party functions, so they are **gitignored** (team decision; the repo becomes public at submission). They were generated once on Yağmur's MacBook and are sent to Toprak outside the repo; `python -m src.error_analysis verify` checks the copies against the SHA-256 in the export log. Committed: code, guide, export log JSON (ids, groups, ranks; no third-party text) and the two blank label sheets.
+- Labels go into a separate small sheet per labeler, not into the 58-column CSV, because editing one column of a large CSV went wrong in Phase 8 (commit ff423a4). `merge` writes both into the CSV only after both sheets are complete.
+
+**Problems / failed attempts**
+- The first export run (20261209_220259) wrote no checksums or ranks into its log. Before anything was shared or committed, its five untracked outputs were deleted and the export was rerun with the updated code (20261209_220622). The CSV, the cases file and the sheets were byte-identical to the first run (SHA-256 compared).
+
+**Deviations from plan**
+- Extra columns beyond the request: function name, hybrid and BM25 a ranks, UniXcoder top-3, token counts, `minilm_visible_chars`. Extra files: the cases markdown and the label sheets.
+- Labels not filled (as instructed). Phase 9b not started.
