@@ -32,6 +32,9 @@ Every dataset, pretrained model, code source and paper used in this project is l
 - Consequences for this project: the data is used for non-commercial academic research only, is not
   committed or redistributed (scripts download it from the pinned revision), and only short,
   `mask_pii`-filtered excerpts are quoted in docs and the report, always with repository and path.
+  The Phase 9a error-analysis cases (results/error_analysis.csv, results/error_analysis_cases.md:
+  full functions) are gitignored and shared only between the two team members (Decisions log
+  2026-12-09).
 - Citation: Husain et al. (2019), reference 1 above. Original data: https://github.com/github/CodeSearchNet
   (archived) and https://doi.org/10.5281/zenodo.7908468 (links from the card; not downloaded).
 - The github/CodeSearchNet repository (code + 99 queries + annotations) is MIT-licensed (checked

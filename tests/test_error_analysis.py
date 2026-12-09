@@ -1,0 +1,310 @@
+"""Tests for src/error_analysis.py on synthetic data (no test-split data is read)."""
+
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from src import error_analysis as ea
+
+# --------------------------------------------------------------------------------------------
+# Groups and sampling
+# --------------------------------------------------------------------------------------------
+
+
+def test_assign_groups_uses_rank_above_k_as_failure() -> None:
+    bm25 = np.array([1, 11, 10, 50, 3])
+    dense = np.array([2, 4, 11, 12, 10])
+    assert ea.assign_groups(bm25, dense, k=10).tolist() == [
+        "", "bm25_fail_minilm_ok", "minilm_fail_bm25_ok", "both_fail", ""
+    ]  # fmt: skip
+
+
+def _ids_groups(n: int = 30) -> tuple[list[str], list[str]]:
+    ids = [f"t-{i:03d}" for i in range(n)]
+    groups = [ea.GROUPS[i % 3] for i in range(n)]
+    return ids, groups
+
+
+def test_sample_groups_is_deterministic_sorted_and_order_independent() -> None:
+    ids, groups = _ids_groups()
+    a = ea.sample_groups(ids, groups, n_per_group=4, seed=42)
+    b = ea.sample_groups(ids[::-1], groups[::-1], n_per_group=4, seed=42)
+    assert a == b
+    for g, picked in a.items():
+        assert picked == sorted(picked) and len(set(picked)) == 4
+        assert all(groups[ids.index(i)] == g for i in picked)
+    assert a != ea.sample_groups(ids, groups, n_per_group=4, seed=7)
+
+
+def test_sample_groups_refuses_small_group() -> None:
+    ids, groups = _ids_groups(9)
+    with pytest.raises(ValueError, match="only 3"):
+        ea.sample_groups(ids, groups, n_per_group=4)
+
+
+def test_top_n_breaks_ties_by_lower_index() -> None:
+    assert ea.top_n(np.array([0.5, 0.9, 0.9, 0.1, 0.9]), 3).tolist() == [1, 2, 4]
+
+
+# --------------------------------------------------------------------------------------------
+# Stored ranks
+# --------------------------------------------------------------------------------------------
+
+
+def _write_final_files(d: Path, ids: list[str], ranks: dict[str, list[int]]) -> None:
+    feats = pd.DataFrame({"id": ids, "query_words": 5, "code_lines": 4,
+                          "minilm_code_tokens": [100, 200], "unixcoder_code_tokens": [90, 300],
+                          "rank_bm25_c": ranks["bm25_c"]})  # fmt: skip
+    feats.to_csv(d / ea.FEATURES_CSV, index=False)
+    for m in ea.RANK_METHODS:
+        payload = {"split": "test", "pool_size": "full",
+                   "per_query": {"ids": ids[::-1], "ranks": ranks[m][::-1]}}  # fmt: skip
+        (d / ea.RANK_FILES[m]).write_text(json.dumps(payload), encoding="utf-8")
+
+
+def test_load_final_ranks_aligns_ids(tmp_path: Path) -> None:
+    ids = ["t-1", "t-2"]
+    ranks = {m: [k + 1, 20 + k] for k, m in enumerate(ea.RANK_METHODS)}
+    _write_final_files(tmp_path, ids, ranks)
+    out = ea.load_final_ranks(tmp_path)
+    assert out["id"].tolist() == ids
+    for m in ea.RANK_METHODS:
+        assert out[f"rank_{m}"].tolist() == ranks[m]
+
+
+def test_load_final_ranks_detects_disagreeing_csv(tmp_path: Path) -> None:
+    ranks = {m: [1, 2] for m in ea.RANK_METHODS}
+    _write_final_files(tmp_path, ["t-1", "t-2"], ranks)
+    feats = pd.read_csv(tmp_path / ea.FEATURES_CSV)
+    feats["rank_bm25_c"] = [1, 3]
+    feats.to_csv(tmp_path / ea.FEATURES_CSV, index=False)
+    with pytest.raises(ValueError, match="ranks differ"):
+        ea.load_final_ranks(tmp_path)
+
+
+# --------------------------------------------------------------------------------------------
+# Export frame and markdown view
+# --------------------------------------------------------------------------------------------
+
+
+def _synthetic_export() -> tuple[pd.DataFrame, pd.DataFrame]:
+    n = 6
+    ids = [f"t-{i}" for i in range(n)]
+    pool = pd.DataFrame({
+        "id": ids,
+        "query": [f"do thing {i}" for i in range(n - 1)] + ["mail bob@example.com the report"],
+        "func_name": [f"f{i}" for i in range(n)],
+        "code": [f"def f{i}():\n    return {i}\n" for i in range(n - 1)]
+                + ['def f5():\n    api_key = "abcd1234efgh"\n    return "``` x"\n'],
+        "url": [f"https://github.com/o/r/blob/abc/m.py#L{i}" for i in range(n)],
+    })  # fmt: skip
+    final = pd.DataFrame({"id": ids, "query_words": 3, "code_lines": 2,
+                          "minilm_code_tokens": [10, 200, 10, 10, 10, 129],
+                          "unixcoder_code_tokens": [10, 10, 10, 10, 10, 128],
+                          **{f"rank_{m}": 1 for m in ea.RANK_METHODS}})  # fmt: skip
+    sample = {"bm25_fail_minilm_ok": ["t-5", "t-1"], "minilm_fail_bm25_ok": ["t-2"],
+              "both_fail": ["t-3"]}  # fmt: skip
+    tops = {m: {i: [(5, 0.9), (0, 0.5), (1, 0.25)] for i in ids} for m in ea.TOP_METHODS}
+    visible = dict.fromkeys(ids, 12)
+    return ea.build_export_frame(sample, pool, final, tops, visible), pool
+
+
+def test_build_export_frame_columns_order_flags_and_masking() -> None:
+    df, _ = _synthetic_export()
+    assert list(df.columns) == ea.export_columns()
+    assert df["row"].tolist() == [1, 2, 3, 4]
+    assert df["id"].tolist() == ["t-5", "t-1", "t-2", "t-3"]
+    assert df["group"].tolist()[:2] == ["bm25_fail_minilm_ok"] * 2
+    assert df["truncated_minilm"].tolist() == [True, True, False, False]
+    assert df["truncated_unixcoder"].tolist() == [False] * 4  # 128 is not > 128
+    row = df.iloc[0]
+    assert "bob@example.com" not in row["query"] and "[EMAIL]" in row["query"]
+    assert "abcd1234efgh" not in row["code"] and "abcd1234efgh" not in row["bm25_c_top1_code"]
+    assert row["minilm_top2_id"] == "t-0" and row["minilm_top1_score"] == "0.9000"
+    assert row["source"] == "https://github.com/o/r/blob/abc/m.py#L5"
+    for col in (*ea.LABEL_COLUMNS, ea.NOTES_COLUMN):
+        assert set(df[col]) == {""}
+
+
+def test_csv_round_trip_and_no_overwrite(tmp_path: Path) -> None:
+    df, _ = _synthetic_export()
+    path = tmp_path / "e.csv"
+    ea.write_csv_new(df, path)
+    back = ea.read_csv_text(path)
+    assert back["code"].tolist() == df["code"].tolist()
+    assert back["label_yagmur"].tolist() == [""] * 4
+    with pytest.raises(FileExistsError):
+        ea.write_csv_new(df, path)
+
+
+def test_fence_is_longer_than_backticks_inside() -> None:
+    out = ea.fence("x = '``` y'\nz = '````'")
+    assert out.startswith("`````python\n") and out.endswith("\n`````")
+
+
+def test_with_cut_marker_inserts_marker_and_masks() -> None:
+    code = "def f():\n    a = 1\n    b = 'x@example.com'\n"
+    out = ea.with_cut_marker(code, len("def f():\n    a = 1\n"))
+    assert ea.CUT_MARKER in out and "x@example.com" not in out
+    assert out.index(ea.CUT_MARKER) < out.index("b = ")
+    assert ea.CUT_MARKER not in ea.with_cut_marker(code, len(code))
+    # A cut inside an email: no marker, but still masked (never a partial unmasked email).
+    cut = code.index("@") + 3
+    out2 = ea.with_cut_marker(code, cut)
+    assert "x@example.com" not in out2 and "example.com" not in out2
+
+
+def test_cases_markdown_marks_correct_and_masks() -> None:
+    df, pool = _synthetic_export()
+    raw = dict(zip(pool["id"], pool["code"], strict=True))
+    md = ea.cases_markdown(df.astype(str), raw)
+    assert md.count("\n## ") == 4
+    assert "`t-5` score 0.9000 **(correct)**" in md
+    assert "abcd1234efgh" not in md and "bob@example.com" not in md
+
+
+# --------------------------------------------------------------------------------------------
+# Label sheets
+# --------------------------------------------------------------------------------------------
+
+
+def _export_and_sheets() -> tuple[pd.DataFrame, dict[str, pd.DataFrame]]:
+    df, _ = _synthetic_export()
+    base = df.astype(str)
+    sheets = {w: ea.blank_sheet(base).astype(str) for w in ea.LABELERS}
+    sheets["yagmur"]["label"] = ["1", "2", "3", "7"]
+    sheets["toprak"]["label"] = ["1", " 3 ", "3", "4"]
+    sheets["toprak"].loc[1, "notes"] = "synonym"
+    return base, sheets
+
+
+@pytest.mark.parametrize("bad", ["0", "8", "1.0", "a", "1,2"])
+def test_parse_label_rejects_invalid(bad: str) -> None:
+    with pytest.raises(ValueError):
+        ea.parse_label(bad)
+
+
+def test_parse_label_accepts_codes_and_empty() -> None:
+    assert [ea.parse_label(x) for x in ["", " ", "1", " 7 "]] == [None, None, 1, 7]
+
+
+def test_check_sheet_partial_and_complete() -> None:
+    base, sheets = _export_and_sheets()
+    s = sheets["yagmur"].copy()
+    s.loc[2, "label"] = ""
+    assert ea.check_sheet(s, base, complete=False) == [1, 2, None, 7]
+    with pytest.raises(ValueError, match="empty label in rows \\[3\\]"):
+        ea.check_sheet(s, base, complete=True)
+    s2 = sheets["yagmur"].iloc[::-1].reset_index(drop=True)
+    with pytest.raises(ValueError, match="differs from the export"):
+        ea.check_sheet(s2, base, complete=False)
+
+
+def test_merge_labels_fills_columns_and_combines_notes(tmp_path: Path) -> None:
+    base, sheets = _export_and_sheets()
+    merged = ea.merge_labels(base, sheets)
+    assert merged["label_yagmur"].tolist() == ["1", "2", "3", "7"]
+    assert merged["label_toprak"].tolist() == ["1", "3", "3", "4"]
+    assert merged["notes"].tolist() == ["", "toprak: synonym", "", ""]
+    with pytest.raises(ValueError, match="already filled"):
+        ea.merge_labels(merged, sheets)
+
+    path = tmp_path / "e.csv"
+    ea.write_csv_new(base, path)
+    original = ea.read_csv_text(path)
+    ea.write_merged(ea.merge_labels(original, sheets), original, path)
+    assert ea.read_csv_text(path)["label_toprak"].tolist() == ["1", "3", "3", "4"]
+
+    tampered = ea.merge_labels(original, sheets)
+    tampered.loc[0, "query"] = "changed"
+    with pytest.raises(ValueError, match="other than the label"):
+        ea.write_merged(tampered, original, path)
+
+
+# --------------------------------------------------------------------------------------------
+# Analysis: distribution, confusion matrix, Cohen's kappa
+# --------------------------------------------------------------------------------------------
+
+
+def test_category_distribution_per_group_and_all() -> None:
+    df = pd.DataFrame({"group": ["bm25_fail_minilm_ok"] * 3 + ["both_fail"] * 2,
+                       "label_yagmur": ["2", "2", "1", "3", "2"]})  # fmt: skip
+    dist = ea.category_distribution(df, "label_yagmur").set_index(["group", "category"])
+    assert len(dist) == 4 * 7  # 3 groups + all, every category listed
+    assert dist.loc[("bm25_fail_minilm_ok", 2), "count"] == 2
+    assert dist.loc[("bm25_fail_minilm_ok", 2), "share"] == pytest.approx(2 / 3)
+    assert dist.loc[("minilm_fail_bm25_ok", 1), "count"] == 0
+    assert dist.loc[("minilm_fail_bm25_ok", 1), "share"] == 0.0
+    assert dist.loc[("all", 2), "count"] == 3 and dist.loc[("all", 2), "share"] == 0.6
+    assert dist.loc[("all", 3), "name"] == "equivalent_function_returned"
+    for g in [*ea.GROUPS, "all"]:
+        sub = dist.loc[g]
+        assert sub["count"].sum() == 0 or sub["share"].sum() == pytest.approx(1.0)
+
+
+def test_category_distribution_rejects_empty_labels() -> None:
+    df = pd.DataFrame({"group": ["both_fail"], "label_yagmur": [""]})
+    with pytest.raises(ValueError, match="empty"):
+        ea.category_distribution(df, "label_yagmur")
+
+
+def test_confusion_matrix_counts_pairs() -> None:
+    cm = ea.confusion_matrix(["1", "1", "2", "2", "3"], [1, 2, 2, 2, 3])
+    assert cm.shape == (7, 7)
+    assert cm.index.name == "label_yagmur" and cm.columns.name == "label_toprak"
+    assert cm.loc[1, 1] == 1 and cm.loc[1, 2] == 1 and cm.loc[2, 2] == 2 and cm.loc[3, 3] == 1
+    assert cm.to_numpy().sum() == 5
+
+
+def test_cohens_kappa_hand_computed() -> None:
+    # p_o = 4/5; p_e = .4*.2 + .4*.6 + .2*.2 = .36; kappa = .44/.64
+    assert ea.cohens_kappa([1, 1, 2, 2, 3], [1, 2, 2, 2, 3]) == pytest.approx(0.6875)
+
+
+def test_cohens_kappa_classic_two_category_example() -> None:
+    # 50 items: (1,1) 20, (1,2) 5, (2,1) 10, (2,2) 15 -> p_o .7, p_e .5, kappa .4
+    a = [1] * 20 + [1] * 5 + [2] * 10 + [2] * 15
+    b = [1] * 20 + [2] * 5 + [1] * 10 + [2] * 15
+    assert ea.cohens_kappa(a, b) == pytest.approx(0.4)
+
+
+def test_cohens_kappa_edges() -> None:
+    assert ea.cohens_kappa([1, 2, 3, 4], [1, 2, 3, 4]) == pytest.approx(1.0)
+    assert ea.cohens_kappa([1, 2], [2, 1]) == pytest.approx(-1.0)
+    assert math.isnan(ea.cohens_kappa([5, 5, 5], [5, 5, 5]))
+    with pytest.raises(ValueError):
+        ea.cohens_kappa([1, 2], [1])
+    with pytest.raises(ValueError, match="outside"):
+        ea.cohens_kappa([3], [1], categories=(1, 2))
+
+
+def test_cohens_kappa_symmetric() -> None:
+    rng = np.random.default_rng(42)
+    a, b = rng.integers(1, 8, 60).tolist(), rng.integers(1, 8, 60).tolist()
+    assert ea.cohens_kappa(a, b) == pytest.approx(ea.cohens_kappa(b, a))
+
+
+def test_verify_export_files_uses_newest_log(tmp_path: Path) -> None:
+    from src.download_data import sha256_file
+
+    for name, text in ((ea.EXPORT_CSV_NAME, "a,b\n"), (ea.CASES_MD_NAME, "# x\n")):
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    sha = {n: sha256_file(tmp_path / n) for n in (ea.EXPORT_CSV_NAME, ea.CASES_MD_NAME)}
+    old = {"outputs_sha256": dict.fromkeys(sha, "0" * 64)}
+    (tmp_path / "20260101_000000_error_analysis_export.json").write_text(json.dumps(old))
+    (tmp_path / "20261231_000000_error_analysis_export.json").write_text(
+        json.dumps({"outputs_sha256": sha})
+    )
+    assert ea.verify_export_files(tmp_path) == sha
+    (tmp_path / ea.CASES_MD_NAME).write_text("# edited\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="differs"):
+        ea.verify_export_files(tmp_path)
+    (tmp_path / ea.EXPORT_CSV_NAME).unlink()
+    with pytest.raises(FileNotFoundError):
+        ea.verify_export_files(tmp_path, names=(ea.EXPORT_CSV_NAME,))

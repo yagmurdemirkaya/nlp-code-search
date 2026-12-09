@@ -27,3 +27,8 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# Phase 9a error-analysis cases: full third-party code, never committed (Decisions log
+# 2026-12-09). Shared outside the repo; verify with `python -m src.error_analysis verify`.
+results/error_analysis.csv
+results/error_analysis_cases.md
