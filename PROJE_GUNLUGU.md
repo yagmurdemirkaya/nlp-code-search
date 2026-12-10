@@ -660,3 +660,10 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 - tests: 4 new tests (subset rule, check/merge/analysis on a subset, `make_label_subset` end to end and its refusal on a filled sheet). pytest: 396 passed; ruff clean.
 
 **Notes.** PR #10 had already been merged when this change was requested, so it goes in a follow-up PR from branch `phase-9a-label-subset`.
+
+## 2026-12-10 — Phase 9a: labeling-subset rule confirmed
+
+**Author:** Yağmur Demirkaya
+
+- The team (Yağmur) confirmed the **draw-order** rule for the 60-case labeling subset: the first 20 ids per group in the seeded `default_rng(42)` draw order, i.e. a random subset of each group. The alternative, the first 20 rows of the id-sorted export, was rejected because it covers only the lower id range.
+- Nothing was regenerated: results/20261209_222836_error_analysis_label_subset.json and the two 60-row sheets stay as they are. The export files are unchanged. Confirmed before any labeling.
