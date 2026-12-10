@@ -59,41 +59,41 @@ Status change against the first rule (v1: all letters, URLs included, threshold 
 | valid | 21,868 | 58 | 83 | 25 | 0 |
 | test | 21,365 | 33 | 37 | 4 | 0 |
 
-Examples are masked with `mask_pii`; shares are shown under both rules.
+Examples are masked with `mask_pii`; shares are shown under both rules; `source` is the function's GitHub URL (repository attribution).
 
 ### Newly removed (both splits, all, lowest current share first)
 
-| id | share (current) | share (v1) | query |
-|---|---|---|---|
-| valid-019899 | 0.16 | 0.16 | decorator option은 kwargs만 허용 |
-| test-013200 | 0.17 | 0.17 | App Factory 工具 |
-| valid-019816 | 0.18 | 0.18 | 패키지 혹은 채널 로거 logging.getLogger(package_name) or logg.getLogger() |
-| valid-019796 | 0.18 | 0.18 | 프로그래스 bar for i in progress(10): print i |
-| valid-018022 | 0.19 | 0.19 | app_name APP名 view_filename views 所在的文件 urlpatterns url中已经存在的urlpatterns |
-| valid-018001 | 0.19 | 0.19 | 通过menu_id，获取对应的URL eg. /easyui/MenuListView/ |
-| test-013192 | 0.20 | 0.20 | 等价于 django makemigrations 操作 |
-| valid-019898 | 0.21 | 0.21 | optional argument 를 포함하는 decorator를 만드는 decorator |
-| valid-006655 | 0.26 | 0.26 | 设置当前 App ID 及 App Secret |
-| test-016552 | 0.27 | 0.27 | 从传入的 ''imported'' 中获取所有 ''click.core.Command'' |
-| valid-018002 | 0.28 | 0.28 | Handles POST requests only argument: row_index HTML中第几行的标记，原值返回 app_label model_name pk app_label + model_name + pk 可以获取一个object method object + method 得到要调用的方法 |
-| test-013193 | 0.28 | 0.28 | 等价于 django migrate 操作 |
-| valid-019817 | 0.28 | 0.16 | logging의 로그를 한번 호출하면 basicConfig가 안먹으므로. 기존 핸들러 삭제후 재설정. http://stackoverflow.com/questions/1943747/python-logging-before-you-run-logging-basicconfig ex) basicC |
-| valid-018003 | 0.30 | 0.30 | 获取用户或者用户组checked的菜单列表 usermenu_form.html 中定义 usermenu 这两个model的定义类似，比如menus_checked和menus_show groupmenu |
-| valid-018015 | 0.30 | 0.30 | 这个函数跟 self.method有关 self.method 暂时没用, querydict都是POST的 |
-| valid-006685 | 0.82 | 0.18 | 获得模板ID 详情请参考 http://mp.weixin.qq.com/wiki/17/304c1885ea66dbedf7dc170d84999a9d.html |
-| valid-006682 | 1.00 | 0.22 | 发送图文消息 详情请参考 http://mp.weixin.qq.com/wiki/7/12a5a320ae96fecdf0e15cb06123de9f.html |
-| valid-006673 | 1.00 | 0.26 | 上传多媒体文件 详情请参考 http://mp.weixin.qq.com/wiki/10/78b15308b053286e2a66b33f0f0f5fb6.html |
-| valid-006674 | 1.00 | 0.26 | 下载多媒体文件 详情请参考 http://mp.weixin.qq.com/wiki/10/78b15308b053286e2a66b33f0f0f5fb6.html |
-| valid-006675 | 1.00 | 0.23 | 移动用户分组 详情请参考 http://mp.weixin.qq.com/wiki/13/be5272dc4930300ba561d927aead2569.html |
-| valid-006676 | 1.00 | 0.27 | 获取用户基本信息 详情请参考 http://mp.weixin.qq.com/wiki/14/bb5031008f1494a59c6f71fa0f319c66.html |
-| valid-006678 | 1.00 | 0.22 | 发送文本消息 详情请参考 http://mp.weixin.qq.com/wiki/7/12a5a320ae96fecdf0e15cb06123de9f.html |
-| valid-006681 | 1.00 | 0.22 | 发送视频消息 详情请参考 http://mp.weixin.qq.com/wiki/7/12a5a320ae96fecdf0e15cb06123de9f.html |
-| valid-006679 | 1.00 | 0.22 | 发送图片消息 详情请参考 http://mp.weixin.qq.com/wiki/7/12a5a320ae96fecdf0e15cb06123de9f.html |
-| valid-006680 | 1.00 | 0.22 | 发送语音消息 详情请参考 http://mp.weixin.qq.com/wiki/7/12a5a320ae96fecdf0e15cb06123de9f.html |
-| valid-006684 | 1.00 | 0.22 | 设置所属行业 详情请参考 http://mp.weixin.qq.com/wiki/17/304c1885ea66dbedf7dc170d84999a9d.html |
-| valid-006683 | 1.00 | 0.20 | 创建二维码 详情请参考 http://mp.weixin.qq.com/wiki/18/28fc21e7ed87bec960651f0ce873ef8a.html |
-| valid-006677 | 1.00 | 0.27 | 获取关注者列表 详情请参考 http://mp.weixin.qq.com/wiki/3/17e6919a39c1c53555185907acf70093.html |
-| valid-006686 | 1.00 | 0.22 | 发送模版消息 详情请参考 http://mp.weixin.qq.com/wiki/17/304c1885ea66dbedf7dc170d84999a9d.html |
+| id | share (current) | share (v1) | query | source |
+|---|---|---|---|---|
+| valid-019899 | 0.16 | 0.16 | decorator option은 kwargs만 허용 | https://github.com/dade-ai/snipy/blob/408520867179f99b3158b57520e2619f3fecd69b/snipy/decotool.py#L23-L37 |
+| test-013200 | 0.17 | 0.17 | App Factory 工具 | https://github.com/wangwenpei/fantasy/blob/0fe92059bd868f14da84235beb05b217b1d46e4a/fantasy/__init__.py#L183-L362 |
+| valid-019816 | 0.18 | 0.18 | 패키지 혹은 채널 로거 logging.getLogger(package_name) or logg.getLogger() | https://github.com/dade-ai/snipy/blob/408520867179f99b3158b57520e2619f3fecd69b/snipy/ilogging.py#L90-L111 |
+| valid-019796 | 0.18 | 0.18 | 프로그래스 bar for i in progress(10): print i | https://github.com/dade-ai/snipy/blob/408520867179f99b3158b57520e2619f3fecd69b/snipy/progress.py#L180-L196 |
+| valid-018022 | 0.19 | 0.19 | app_name APP名 view_filename views 所在的文件 urlpatterns url中已经存在的urlpatterns | https://github.com/xu2243051/easyui-menu/blob/4da0b50cf2d3ddb0f1ec7a4da65fd3c4339f8dfb/easyui/utils.py#L21-L48 |
+| valid-018001 | 0.19 | 0.19 | 通过menu_id，获取对应的URL eg. /easyui/MenuListView/ | https://github.com/xu2243051/easyui-menu/blob/4da0b50cf2d3ddb0f1ec7a4da65fd3c4339f8dfb/easyui/views.py#L27-L40 |
+| test-013192 | 0.20 | 0.20 | 等价于 django makemigrations 操作 | https://github.com/wangwenpei/fantasy/blob/0fe92059bd868f14da84235beb05b217b1d46e4a/fantasy/cli.py#L29-L77 |
+| valid-019898 | 0.21 | 0.21 | optional argument 를 포함하는 decorator를 만드는 decorator | https://github.com/dade-ai/snipy/blob/408520867179f99b3158b57520e2619f3fecd69b/snipy/decotool.py#L6-L20 |
+| valid-006655 | 0.26 | 0.26 | 设置当前 App ID 及 App Secret | https://github.com/doraemonext/wechat-python-sdk/blob/bf6f6f3d4a5440feb73a51937059d7feddc335a0/wechat_sdk/core/conf.py#L111-L115 |
+| test-016552 | 0.27 | 0.27 | 从传入的 ''imported'' 中获取所有 ''click.core.Command'' | https://github.com/littlemo/mohand/blob/9bd4591e457d594f2ce3a0c089ef28d3b4e027e8/source/mohand/load_file.py#L67-L85 |
+| valid-018002 | 0.28 | 0.28 | Handles POST requests only argument: row_index HTML中第几行的标记，原值返回 app_label model_name pk app_label + model_name + pk 可以获取一个object method object + method 得到要调用的方法 | https://github.com/xu2243051/easyui-menu/blob/4da0b50cf2d3ddb0f1ec7a4da65fd3c4339f8dfb/easyui/views.py#L53-L93 |
+| test-013193 | 0.28 | 0.28 | 等价于 django migrate 操作 | https://github.com/wangwenpei/fantasy/blob/0fe92059bd868f14da84235beb05b217b1d46e4a/fantasy/cli.py#L83-L110 |
+| valid-019817 | 0.28 | 0.16 | logging의 로그를 한번 호출하면 basicConfig가 안먹으므로. 기존 핸들러 삭제후 재설정. http://stackoverflow.com/questions/1943747/python-logging-before-you-run-logging-basicconfig ex) basicC | https://github.com/dade-ai/snipy/blob/408520867179f99b3158b57520e2619f3fecd69b/snipy/ilogging.py#L176-L192 |
+| valid-018003 | 0.30 | 0.30 | 获取用户或者用户组checked的菜单列表 usermenu_form.html 中定义 usermenu 这两个model的定义类似，比如menus_checked和menus_show groupmenu | https://github.com/xu2243051/easyui-menu/blob/4da0b50cf2d3ddb0f1ec7a4da65fd3c4339f8dfb/easyui/views.py#L156-L177 |
+| valid-018015 | 0.30 | 0.30 | 这个函数跟 self.method有关 self.method 暂时没用, querydict都是POST的 | https://github.com/xu2243051/easyui-menu/blob/4da0b50cf2d3ddb0f1ec7a4da65fd3c4339f8dfb/easyui/mixins/easyui_mixins.py#L85-L97 |
+| valid-006685 | 0.82 | 0.18 | 获得模板ID 详情请参考 http://mp.weixin.qq.com/wiki/17/304c1885ea66dbedf7dc170d84999a9d.html | https://github.com/doraemonext/wechat-python-sdk/blob/bf6f6f3d4a5440feb73a51937059d7feddc335a0/wechat_sdk/basic.py#L782-L794 |
+| valid-006682 | 1.00 | 0.22 | 发送图文消息 详情请参考 http://mp.weixin.qq.com/wiki/7/12a5a320ae96fecdf0e15cb06123de9f.html | https://github.com/doraemonext/wechat-python-sdk/blob/bf6f6f3d4a5440feb73a51937059d7feddc335a0/wechat_sdk/basic.py#L692-L737 |
+| valid-006673 | 1.00 | 0.26 | 上传多媒体文件 详情请参考 http://mp.weixin.qq.com/wiki/10/78b15308b053286e2a66b33f0f0f5fb6.html | https://github.com/doraemonext/wechat-python-sdk/blob/bf6f6f3d4a5440feb73a51937059d7feddc335a0/wechat_sdk/basic.py#L398-L410 |
+| valid-006674 | 1.00 | 0.26 | 下载多媒体文件 详情请参考 http://mp.weixin.qq.com/wiki/10/78b15308b053286e2a66b33f0f0f5fb6.html | https://github.com/doraemonext/wechat-python-sdk/blob/bf6f6f3d4a5440feb73a51937059d7feddc335a0/wechat_sdk/basic.py#L461-L474 |
+| valid-006675 | 1.00 | 0.23 | 移动用户分组 详情请参考 http://mp.weixin.qq.com/wiki/13/be5272dc4930300ba561d927aead2569.html | https://github.com/doraemonext/wechat-python-sdk/blob/bf6f6f3d4a5440feb73a51937059d7feddc335a0/wechat_sdk/basic.py#L533-L547 |
+| valid-006676 | 1.00 | 0.27 | 获取用户基本信息 详情请参考 http://mp.weixin.qq.com/wiki/14/bb5031008f1494a59c6f71fa0f319c66.html | https://github.com/doraemonext/wechat-python-sdk/blob/bf6f6f3d4a5440feb73a51937059d7feddc335a0/wechat_sdk/basic.py#L549-L563 |
+| valid-006678 | 1.00 | 0.22 | 发送文本消息 详情请参考 http://mp.weixin.qq.com/wiki/7/12a5a320ae96fecdf0e15cb06123de9f.html | https://github.com/doraemonext/wechat-python-sdk/blob/bf6f6f3d4a5440feb73a51937059d7feddc335a0/wechat_sdk/basic.py#L577-L594 |
+| valid-006681 | 1.00 | 0.22 | 发送视频消息 详情请参考 http://mp.weixin.qq.com/wiki/7/12a5a320ae96fecdf0e15cb06123de9f.html | https://github.com/doraemonext/wechat-python-sdk/blob/bf6f6f3d4a5440feb73a51937059d7feddc335a0/wechat_sdk/basic.py#L634-L659 |
+| valid-006679 | 1.00 | 0.22 | 发送图片消息 详情请参考 http://mp.weixin.qq.com/wiki/7/12a5a320ae96fecdf0e15cb06123de9f.html | https://github.com/doraemonext/wechat-python-sdk/blob/bf6f6f3d4a5440feb73a51937059d7feddc335a0/wechat_sdk/basic.py#L596-L613 |
+| valid-006680 | 1.00 | 0.22 | 发送语音消息 详情请参考 http://mp.weixin.qq.com/wiki/7/12a5a320ae96fecdf0e15cb06123de9f.html | https://github.com/doraemonext/wechat-python-sdk/blob/bf6f6f3d4a5440feb73a51937059d7feddc335a0/wechat_sdk/basic.py#L615-L632 |
+| valid-006684 | 1.00 | 0.22 | 设置所属行业 详情请参考 http://mp.weixin.qq.com/wiki/17/304c1885ea66dbedf7dc170d84999a9d.html | https://github.com/doraemonext/wechat-python-sdk/blob/bf6f6f3d4a5440feb73a51937059d7feddc335a0/wechat_sdk/basic.py#L766-L780 |
+| valid-006683 | 1.00 | 0.20 | 创建二维码 详情请参考 http://mp.weixin.qq.com/wiki/18/28fc21e7ed87bec960651f0ce873ef8a.html | https://github.com/doraemonext/wechat-python-sdk/blob/bf6f6f3d4a5440feb73a51937059d7feddc335a0/wechat_sdk/basic.py#L739-L750 |
+| valid-006677 | 1.00 | 0.27 | 获取关注者列表 详情请参考 http://mp.weixin.qq.com/wiki/3/17e6919a39c1c53555185907acf70093.html | https://github.com/doraemonext/wechat-python-sdk/blob/bf6f6f3d4a5440feb73a51937059d7feddc335a0/wechat_sdk/basic.py#L565-L575 |
+| valid-006686 | 1.00 | 0.22 | 发送模版消息 详情请参考 http://mp.weixin.qq.com/wiki/17/304c1885ea66dbedf7dc170d84999a9d.html | https://github.com/doraemonext/wechat-python-sdk/blob/bf6f6f3d4a5440feb73a51937059d7feddc335a0/wechat_sdk/basic.py#L796-L842 |
 
 ### Newly kept (both splits, all)
 
@@ -101,30 +101,30 @@ Examples are masked with `mask_pii`; shares are shown under both rules.
 
 ### Near the threshold — 10 removed with the lowest share (valid)
 
-| id | share (current) | share (v1) | query |
-|---|---|---|---|
-| valid-019899 | 0.16 | 0.16 | decorator option은 kwargs만 허용 |
-| valid-019816 | 0.18 | 0.18 | 패키지 혹은 채널 로거 logging.getLogger(package_name) or logg.getLogger() |
-| valid-019796 | 0.18 | 0.18 | 프로그래스 bar for i in progress(10): print i |
-| valid-018022 | 0.19 | 0.19 | app_name APP名 view_filename views 所在的文件 urlpatterns url中已经存在的urlpatterns |
-| valid-018001 | 0.19 | 0.19 | 通过menu_id，获取对应的URL eg. /easyui/MenuListView/ |
-| valid-019898 | 0.21 | 0.21 | optional argument 를 포함하는 decorator를 만드는 decorator |
-| valid-006655 | 0.26 | 0.26 | 设置当前 App ID 及 App Secret |
-| valid-018002 | 0.28 | 0.28 | Handles POST requests only argument: row_index HTML中第几行的标记，原值返回 app_label model_name pk app_label + model_name + pk 可以获取一个object method object + method 得到要调用的方法 |
-| valid-019817 | 0.28 | 0.16 | logging의 로그를 한번 호출하면 basicConfig가 안먹으므로. 기존 핸들러 삭제후 재설정. http://stackoverflow.com/questions/1943747/python-logging-before-you-run-logging-basicconfig ex) basicC |
-| valid-018003 | 0.30 | 0.30 | 获取用户或者用户组checked的菜单列表 usermenu_form.html 中定义 usermenu 这两个model的定义类似，比如menus_checked和menus_show groupmenu |
+| id | share (current) | share (v1) | query | source |
+|---|---|---|---|---|
+| valid-019899 | 0.16 | 0.16 | decorator option은 kwargs만 허용 | https://github.com/dade-ai/snipy/blob/408520867179f99b3158b57520e2619f3fecd69b/snipy/decotool.py#L23-L37 |
+| valid-019816 | 0.18 | 0.18 | 패키지 혹은 채널 로거 logging.getLogger(package_name) or logg.getLogger() | https://github.com/dade-ai/snipy/blob/408520867179f99b3158b57520e2619f3fecd69b/snipy/ilogging.py#L90-L111 |
+| valid-019796 | 0.18 | 0.18 | 프로그래스 bar for i in progress(10): print i | https://github.com/dade-ai/snipy/blob/408520867179f99b3158b57520e2619f3fecd69b/snipy/progress.py#L180-L196 |
+| valid-018022 | 0.19 | 0.19 | app_name APP名 view_filename views 所在的文件 urlpatterns url中已经存在的urlpatterns | https://github.com/xu2243051/easyui-menu/blob/4da0b50cf2d3ddb0f1ec7a4da65fd3c4339f8dfb/easyui/utils.py#L21-L48 |
+| valid-018001 | 0.19 | 0.19 | 通过menu_id，获取对应的URL eg. /easyui/MenuListView/ | https://github.com/xu2243051/easyui-menu/blob/4da0b50cf2d3ddb0f1ec7a4da65fd3c4339f8dfb/easyui/views.py#L27-L40 |
+| valid-019898 | 0.21 | 0.21 | optional argument 를 포함하는 decorator를 만드는 decorator | https://github.com/dade-ai/snipy/blob/408520867179f99b3158b57520e2619f3fecd69b/snipy/decotool.py#L6-L20 |
+| valid-006655 | 0.26 | 0.26 | 设置当前 App ID 及 App Secret | https://github.com/doraemonext/wechat-python-sdk/blob/bf6f6f3d4a5440feb73a51937059d7feddc335a0/wechat_sdk/core/conf.py#L111-L115 |
+| valid-018002 | 0.28 | 0.28 | Handles POST requests only argument: row_index HTML中第几行的标记，原值返回 app_label model_name pk app_label + model_name + pk 可以获取一个object method object + method 得到要调用的方法 | https://github.com/xu2243051/easyui-menu/blob/4da0b50cf2d3ddb0f1ec7a4da65fd3c4339f8dfb/easyui/views.py#L53-L93 |
+| valid-019817 | 0.28 | 0.16 | logging의 로그를 한번 호출하면 basicConfig가 안먹으므로. 기존 핸들러 삭제후 재설정. http://stackoverflow.com/questions/1943747/python-logging-before-you-run-logging-basicconfig ex) basicC | https://github.com/dade-ai/snipy/blob/408520867179f99b3158b57520e2619f3fecd69b/snipy/ilogging.py#L176-L192 |
+| valid-018003 | 0.30 | 0.30 | 获取用户或者用户组checked的菜单列表 usermenu_form.html 中定义 usermenu 这两个model的定义类似，比如menus_checked和menus_show groupmenu | https://github.com/xu2243051/easyui-menu/blob/4da0b50cf2d3ddb0f1ec7a4da65fd3c4339f8dfb/easyui/views.py#L156-L177 |
 
 ### Near the threshold — 10 kept with the highest share (valid)
 
-| id | share (current) | share (v1) | query |
-|---|---|---|---|
-| valid-019901 | 0.14 | 0.14 | kwarg 바인딩된 함수 return. ex) def fun(opt1, opt2): print opt1, opt2 |
-| valid-019853 | 0.13 | 0.13 | args 파싱 유틸 function fun(p1, p2, ...pn, **kwargs) or fun([p1, p2, ..], **kwargs) ex) 샘플:: |
-| valid-021924 | 0.12 | 0.12 | #mapi v不作为map_func参数,共享相同的f,共享相同的o # NOT take value as a param for map_func # share common other_args # share common map_func # common_func(index,*common_args) |
-| valid-021925 | 0.12 | 0.12 | #mapv i不作为map_func参数,共享相同的f,共享相同的o # NOT take index as a param for map_func # share common other_args # share common map_func # common_func(value,*common_args) |
-| valid-021930 | 0.12 | 0.12 | #mapv i不作为map_func参数,共享相同的f,共享相同的o # NOT take index as a param for map_func # share common other_args # share common cond_func # common_func(value,*common_args) |
-| valid-019800 | 0.12 | 0.12 | recursive dict to dictobj 컨버트 |
-| valid-019885 | 0.12 | 0.12 | recursive dict to dictobj 컨버트 |
-| valid-019835 | 0.12 | 0.12 | db에 레코드 집어넣기 ex) cursor.insert(table, v1, v2,...) ex) cursor.insert(table, id=v1, word=v2, commit=True) |
-| valid-021927 | 0.11 | 0.11 | #mapo i不作为map_func参数,v不作为map_func参数,共享相同的f # NOT take index as a param for map_func # NOT take value as a param for map_func # share common map_func # common_fu |
-| valid-019852 | 0.11 | 0.11 | fun(1,2) -> fun((1,), (2,))로 f(1,2,3) => f((1,), (2,), (3,)) |
+| id | share (current) | share (v1) | query | source |
+|---|---|---|---|---|
+| valid-019901 | 0.14 | 0.14 | kwarg 바인딩된 함수 return. ex) def fun(opt1, opt2): print opt1, opt2 | https://github.com/dade-ai/snipy/blob/408520867179f99b3158b57520e2619f3fecd69b/snipy/decotool.py#L117-L137 |
+| valid-019853 | 0.13 | 0.13 | args 파싱 유틸 function fun(p1, p2, ...pn, **kwargs) or fun([p1, p2, ..], **kwargs) ex) 샘플:: | https://github.com/dade-ai/snipy/blob/408520867179f99b3158b57520e2619f3fecd69b/snipy/basic.py#L81-L106 |
+| valid-021924 | 0.12 | 0.12 | #mapi v不作为map_func参数,共享相同的f,共享相同的o # NOT take value as a param for map_func # share common other_args # share common map_func # common_func(index,*common_args) | https://github.com/ihgazni2/elist/blob/8c07b5029bda34ead60ce10335ceb145f209263c/elist/elist.py#L476-L493 |
+| valid-021925 | 0.12 | 0.12 | #mapv i不作为map_func参数,共享相同的f,共享相同的o # NOT take index as a param for map_func # share common other_args # share common map_func # common_func(value,*common_args) | https://github.com/ihgazni2/elist/blob/8c07b5029bda34ead60ce10335ceb145f209263c/elist/elist.py#L503-L513 |
+| valid-021930 | 0.12 | 0.12 | #mapv i不作为map_func参数,共享相同的f,共享相同的o # NOT take index as a param for map_func # share common other_args # share common cond_func # common_func(value,*common_args) | https://github.com/ihgazni2/elist/blob/8c07b5029bda34ead60ce10335ceb145f209263c/elist/elist.py#L635-L651 |
+| valid-019800 | 0.12 | 0.12 | recursive dict to dictobj 컨버트 | https://github.com/dade-ai/snipy/blob/408520867179f99b3158b57520e2619f3fecd69b/snipy/odict.py#L89-L95 |
+| valid-019885 | 0.12 | 0.12 | recursive dict to dictobj 컨버트 | https://github.com/dade-ai/snipy/blob/408520867179f99b3158b57520e2619f3fecd69b/snipy/dictobj.py#L67-L73 |
+| valid-019835 | 0.12 | 0.12 | db에 레코드 집어넣기 ex) cursor.insert(table, v1, v2,...) ex) cursor.insert(table, id=v1, word=v2, commit=True) | https://github.com/dade-ai/snipy/blob/408520867179f99b3158b57520e2619f3fecd69b/snipy/database.py#L167-L195 |
+| valid-021927 | 0.11 | 0.11 | #mapo i不作为map_func参数,v不作为map_func参数,共享相同的f # NOT take index as a param for map_func # NOT take value as a param for map_func # share common map_func # common_fu | https://github.com/ihgazni2/elist/blob/8c07b5029bda34ead60ce10335ceb145f209263c/elist/elist.py#L540-L564 |
+| valid-019852 | 0.11 | 0.11 | fun(1,2) -> fun((1,), (2,))로 f(1,2,3) => f((1,), (2,), (3,)) | https://github.com/dade-ai/snipy/blob/408520867179f99b3158b57520e2619f3fecd69b/snipy/basic.py#L66-L78 |

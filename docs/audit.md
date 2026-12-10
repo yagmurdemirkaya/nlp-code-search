@@ -23,10 +23,17 @@ and async-lock classes. Our code never imports filelock. huggingface_hub and tor
 `FileLock`, in directories owned by the single user (`data/models/…/.cache`,
 `~/.cache/huggingface`). The risk in this project's setting is therefore low.
 
-**Status: open, needs a team decision.** The fix is to pin `filelock==4.3.0` in
-`requirements-lock.txt`. That is a dependency change, so under CLAUDE.md §5 rule 9 the team must
-approve it first. If approved: upgrade it in `.venv`, regenerate the lock file, re-run pytest and
-pip-audit, and record the result here.
+**Status: fixed (team approval, 2026-12-10).** filelock was upgraded to 4.3.0 in `.venv`, and
+`requirements-lock.txt` was regenerated (header kept, `pip freeze` below it). The lock file
+changes only in the line `filelock==4.2.9` → `filelock==4.3.0`, and `pip check` reports no broken
+requirements. After the upgrade:
+
+- pip-audit on `.venv` and on `requirements-lock.txt`: **no known vulnerabilities**.
+- pytest: 418 passed.
+- `run_all --quick` (`results/quick/20261210_211710_quick_valid_*`, gitignored) vs the run before
+  the upgrade (`20261210_204621`): identical metrics and identical per-query ranks for all four
+  methods (0/1,000 differ). In this run the dense embeddings were read from the checksum-verified
+  cache. filelock is used only for download locking, so it cannot affect embeddings or scores.
 
 ## 2. Secret and personal-data scan of the tracked tree
 
@@ -64,15 +71,18 @@ lists variable names only; a reviewer should confirm that by opening it.
 | docs/data_stats.md | 1 | 6 | Five short masked example records with repository and path (Phase 2) |
 | docs/error_analysis.md, results/20261210_141203_error_analysis_9b.json | 5 | 0 | Illustrative-case queries (one sentence each) with id, function name and repository |
 | docs/turkish_queries.md | 4 | 0 | Example queries with source URLs |
-| docs/data_prep.md | 7 | 0 | One-line queries in the language-filter tables, identified by row id only (no repository column) |
+| docs/data_prep.md | 7 | 0 | One-line queries in the language-filter tables; a `source` column (function GitHub URL) was added after the audit (see below) |
 | tests/test_data_stats.py | 1 | 0 | One docstring sentence as a language-detection fixture |
 
   No full third-party function is tracked. The full error-analysis cases
-  (results/error_analysis.csv, results/error_analysis_cases.md) stay gitignored. For the team:
-  docs/data_prep.md quotes short queries by id but without the repository name. These are
-  one-line docstring fragments, not code examples (§5 rule 11 requires attribution for code
-  examples). They can be traced through the pinned dataset, but a repository column could be
-  added if the team wants explicit attribution there too.
+  (results/error_analysis.csv, results/error_analysis_cases.md) stay gitignored.
+- **Fixed after the audit (team decision):** docs/data_prep.md quoted its language-filter example
+  queries by id only. `_lang_rows` in src/prepare_data.py now adds a `source` column (the
+  function's GitHub URL), for attribution consistent with the other docs. The doc was re-rendered
+  from the committed summary (results/20261105_235821_prepare_data.json) with the same
+  `process_split` computation. Only the 49 example rows (+ the source column), the three table
+  headers and the note line changed; no number changed. Test:
+  `test_language_tables_show_source_url`.
 - **Notebooks:** `notebooks/` holds only `.gitkeep`; no `.ipynb` file is tracked, so there are no
   outputs to clear.
 
@@ -140,4 +150,6 @@ CPU) is in PROJE_GUNLUGU.md.
 clone. They differ from the committed versions only in their header line, which names a new
 timestamped results file. Nothing else changed.
 
-The temporary clone (with its venv, data and models) is kept until the team approves deleting it.
+The team approved deleting the temporary clone (with its venv, data and models). Claude did not
+delete it, because `rm -rf` is blocked by the project's permission rules. It is deleted by hand
+(see the Phase 10 follow-up entry in PROJE_GUNLUGU.md).

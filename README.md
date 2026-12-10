@@ -83,8 +83,12 @@ Model weights are downloaded the same way, safetensors only, at pinned revisions
 ```
 
 The demo has one query box (at most 200 characters) and three result columns: the top 10 from
-BM25 (tokenization c), MiniLM, and their hybrid (RRF, c = 2). It searches the **valid** pool
-(19,791 functions), because the test split is reserved for FINAL TEST RUNs. Code is shown as
+BM25 (tokenization c), MiniLM, and their hybrid (RRF, c = 2).
+
+**The demo searches the valid pool (19,791 functions), so the test split stays untouched.** The
+test split is used only in FINAL TEST RUNs, and the demo never loads it.
+
+Code is shown as
 plain text (`st.code`) after `mask_pii`, and each result names its source repository, path and
 URL. HTML is never rendered. The server binds to localhost only (`.streamlit/config.toml`, and
 the app refuses any other address), and usage statistics are off. It needs the data and the

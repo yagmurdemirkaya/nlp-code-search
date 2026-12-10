@@ -757,3 +757,16 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 - `.env.example` was not opened during the audit, because the project's permission rules block reading `.env*` files. A reviewer should confirm that it lists names only.
 - docs/data_prep.md quotes one-line queries by id without a repository column (noted in docs/audit.md for the team).
 - The temporary clone (outside the project) is kept until the team approves deleting it.
+
+## 2026-12-10 — Phase 10 follow-up: filelock 4.3.0, data_prep attribution, README demo note
+
+**Author:** Yağmur Demirkaya (approvals and decisions; changes, checks and log entry by Claude Code)
+
+**What was done (team approval of the Phase 10 open points)**
+- filelock 4.2.9 → 4.3.0 in `.venv` (`pip check`: no broken requirements); requirements-lock.txt regenerated, and only the filelock line changed. pip-audit on `.venv` and on the lock file: no known vulnerabilities. pytest 418 → 419 passed (one new test, see below); ruff clean. `run_all --quick` (results/quick/20261210_211710_*) vs the run before the upgrade (20261210_204621): identical metrics and per-query ranks for BM25 a, BM25 c, MiniLM and UniXcoder (0/1,000 differ). The dense embeddings came from the checksum-verified cache; filelock only affects download locking.
+- docs/data_prep.md: the language-filter example tables now have a `source` column (function GitHub URL), for attribution consistent with the other docs. `language_comparison` keeps `url`, and `_lang_rows` renders it. The doc was re-rendered from the committed summary results/20261105_235821_prepare_data.json with `process_split`, without re-running `prepare_data.main()` (which would rewrite processed data, results and docs/leakage_check.md). Diff: 49 example rows gained only the URL cell, plus 3 table headers and the note line; no number changed. New test `test_language_tables_show_source_url`.
+- README: the demo section states explicitly that the demo searches the valid pool (19,791 functions), so the test split stays untouched.
+- docs/audit.md §1, §3 and §6 updated; CLAUDE.md Decisions log and phase status updated.
+
+**Problems / deviations**
+- Deleting the temporary clone (approved) was not done by Claude Code: `rm -rf` is blocked by the project's permission rules, and the rules forbid working around a block. The folder is outside the project and must be deleted by hand.
