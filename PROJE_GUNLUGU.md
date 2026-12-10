@@ -727,3 +727,10 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 - The previous Phase 9b entry and the first version of docs/error_analysis.md §5 said the tie-break was part of the rule fixed before the distribution; that was inaccurate and is corrected here (append-only: the earlier entry is not edited). results/20261210_141203_error_analysis_9b.json still contains the old `case_rule` text; result files are not edited, and no number changes.
 - The earlier plan was an interpretation written entirely by the team; it is now a Claude Code draft for team review.
 
+## 2026-12-10 — Phase 9b: tie-break correction withdrawn, §7 header
+
+**Author:** Yağmur Demirkaya (check, edits and log entry by Claude Code)
+
+- Git history check: the tie-break in `CASE_RULE`/`select_cases` and results/20261210_141203_error_analysis_9b.json were committed together (3c7a6da), and the result file's `case_rule` text already contains the tie-break. The history therefore cannot show that the tie-break was added after the ties appeared; the records written at the time say it was pre-fixed. The previous entry's correction was based on a misreading and is withdrawn (Decisions log). The original wording of docs/error_analysis.md §5 and `CASE_RULE` is restored (identical to 3c7a6da). The previous entry is not edited.
+- docs/error_analysis.md §7: the "Drafted with Claude Code" line is removed, and the header stays the plain "Interpretation". The previous log entry and the AI disclosure in CLAUDE.md §8 record that the text was drafted with Claude Code for team review.
+

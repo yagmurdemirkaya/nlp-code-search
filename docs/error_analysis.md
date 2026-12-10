@@ -117,15 +117,11 @@ of the category shares among all failures.
 ## 5. Illustrative cases
 
 **Selection rule, fixed in the Phase 9b prompt before the distribution was computed.** For each
-group, take the two most frequent final categories. For each of these categories, show the case
-with that final label that came first in the seeded draw order (lowest `draw_position` in the
-labeling subset log).
-
-**Tie-break, added after ties appeared.** Two groups had a count tie for second place: MiniLM fails,
-categories 6 and 7 with 4 cases each; and Both fail, categories 1 and 2 with 5 cases each. The
-mechanical rule "equal counts → lower category code first" was then added, so 6 and 1 were chosen.
-The tie-break only decides which examples are shown; it changes no count, share or other number
-(Decisions log 2026-12-10).
+group, take the two most frequent final categories; when counts tie, the lower category code goes
+first. For each of these categories, show the case with that final label that came first in the
+seeded draw order (lowest `draw_position` in the labeling subset log). Applying the rule involved
+two ties: MiniLM fails, categories 6 and 7 with 4 cases each, so 6 was chosen; and Both fail,
+categories 1 and 2 with 5 cases each, so 1 was chosen.
 
 Queries passed through `src/privacy.py` `mask_pii()`; none of the six contained anything to mask.
 No code is shown. Each function is attributed to its source repository, and each example keeps
@@ -205,8 +201,6 @@ list (display ties broken by lower document index). Ranks are the stored pessimi
 - The labels describe 60 cases from the test split. They were not used to change any setting.
 
 ## 7. Interpretation
-
-*Drafted with Claude Code; to be reviewed by the team.*
 
 When BM25 c fails and MiniLM succeeds, the final label is vocabulary mismatch (category 2) in 14
 of 20 cases (70%), and no other category has more than 2. In these cases, the query and the
