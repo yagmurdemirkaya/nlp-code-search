@@ -1,6 +1,7 @@
 # Error labeling guide (Phase 9)
 
-Two labelers, Yağmur and Toprak, label the same 120 retrieval cases **independently**. Each case
+Two labelers, Yağmur and Toprak, label the same **60** retrieval cases **independently** (the
+labeling subset below; the export holds 120). Each case
 gets **one** label: the **main cause** of the failure. The labels are compared with Cohen's kappa
 (textbook §3.9) and a confusion matrix in Phase 9b.
 
@@ -9,7 +10,7 @@ gets **one** label: the **main cause** of the failure. The labels are compared w
 | File | Use |
 |---|---|
 | `results/error_analysis_cases.md` | **Read here.** Every case: query, ranks, the correct function (MiniLM's 128-token cut marked), top-3 of BM25 c, MiniLM and UniXcoder, source link. |
-| `results/error_labels_yagmur.csv`, `results/error_labels_toprak.csv` | **Label here**, your own sheet only. Columns `row, id, group, label, notes`. |
+| `results/error_labels_yagmur.csv`, `results/error_labels_toprak.csv` | **Label here**, your own sheet only. 60 rows (the labeling subset). Columns `row, id, group, label, notes`; `row` is the case number in the cases file. |
 | `results/error_analysis.csv` | Full export (same 120 rows, all fields). Do not edit it: the `merge` command fills its `label_yagmur`, `label_toprak`, `notes` columns. |
 
 `error_analysis.csv` and `error_analysis_cases.md` contain full third-party code, so they are
@@ -20,6 +21,24 @@ compares both files with the SHA-256 recorded in `results/20261209_220622_error_
 Do not regenerate them yourself. Each function in them keeps its source repository's license
 (linked); do not redistribute the files.
 
+## Labeling subset: the 60 cases to label
+
+To fit the time budget, only 60 of the 120 exported cases are labeled (decided 2026-12-09,
+before any labeling; Phase 9b results are reported as tendencies). The subset is the first 20
+ids of each group in the **seeded draw order** (`default_rng(42)`, the same draw that produced
+the export sample), listed here sorted by id. The draw order is used instead of the export's
+id-sorted order because ids follow the raw file order, which is grouped by repository: the
+first 20 by id would only cover the lower part of the id range. Recorded in
+`results/20261209_222836_error_analysis_label_subset.json` (ids, rows, sheet SHA-256).
+
+In `results/error_analysis_cases.md` each case heading is `## <row>. <id> — <group>`. **Label
+only the rows below and skip the others**; your sheet already contains exactly these rows.
+
+**`bm25_fail_minilm_ok`** (export rows 1–40; label these 20): 1 `test-001371`, 3 `test-001945`, 4 `test-002012`, 5 `test-002049`, 6 `test-002932`, 8 `test-004304`, 9 `test-005084`, 13 `test-010163`, 16 `test-010686`, 17 `test-010714`, 18 `test-011783`, 21 `test-012601`, 23 `test-014187`, 24 `test-014386`, 26 `test-015627`, 33 `test-018426`, 35 `test-018718`, 38 `test-019548`, 39 `test-020482`, 40 `test-021418`
+
+**`minilm_fail_bm25_ok`** (export rows 41–80; label these 20): 42 `test-000838`, 44 `test-003591`, 46 `test-004200`, 47 `test-005136`, 49 `test-006133`, 50 `test-006661`, 52 `test-007052`, 55 `test-008987`, 61 `test-012751`, 64 `test-013863`, 65 `test-014244`, 66 `test-014530`, 67 `test-014925`, 68 `test-016072`, 69 `test-016483`, 71 `test-016599`, 73 `test-016835`, 76 `test-017337`, 77 `test-017466`, 80 `test-020364`
+
+**`both_fail`** (export rows 81–120; label these 20): 84 `test-002569`, 86 `test-003626`, 88 `test-003936`, 89 `test-003941`, 91 `test-006978`, 93 `test-007712`, 94 `test-007837`, 97 `test-009074`, 98 `test-009119`, 100 `test-010051`, 102 `test-011292`, 104 `test-011429`, 105 `test-011483`, 108 `test-014823`, 109 `test-015429`, 110 `test-015631`, 111 `test-015659`, 112 `test-016133`, 114 `test-017218`, 119 `test-021290`
 ## Rules
 
 1. **Blind labeling.** Do not open, ask about or discuss the other person's sheet, labels or notes
@@ -43,7 +62,7 @@ Do not regenerate them yourself. Each function in them keeps its source reposito
 - **Query** = first paragraph of the function's docstring (CLAUDE.md §3 rule 1). **Correct
   answer** = the function itself, with its docstring removed. Ranks are from the final test run
   (full pool of 19,647 functions); a rank above 10 is a **failure**.
-- **Groups** (sampled with seed 42, 40 each):
+- **Groups** (sampled with seed 42, 40 each in the export, **20 each labeled**):
   - `bm25_fail_minilm_ok`: BM25 (tokenization c) failed, MiniLM found it in the top 10. Label why
     **BM25** failed.
   - `minilm_fail_bm25_ok`: MiniLM failed, BM25 succeeded. Label why **MiniLM** failed.

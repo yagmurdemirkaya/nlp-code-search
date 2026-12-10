@@ -29,8 +29,11 @@ test results to sample failures.
 
 Phase 9b (labels)
 -----------------
-Each labeler fills only their own sheet (one category code 1–7 per row, see
-docs/error_labeling_guide.md) without looking at the other's. ``python -m src.error_analysis
+Only a labeling subset is labeled: the first :data:`LABEL_N_PER_GROUP` ids of each group in the
+seeded draw order (60 rows; ``python -m src.error_analysis subset`` writes the blank sheets and
+``results/<ts>_error_analysis_label_subset.json``; Decisions log 2026-12-09). Each labeler fills
+only their own sheet (one category code 1–7 per row, see docs/error_labeling_guide.md) without
+looking at the other's. ``python -m src.error_analysis
 check --labeler <name>`` validates one sheet; ``python -m src.error_analysis merge`` validates both
 complete sheets and writes them into the label columns of ``results/error_analysis.csv`` (every
 other cell must be unchanged). :func:`category_distribution`, :func:`cohens_kappa` and
@@ -51,7 +54,7 @@ import numpy as np
 import pandas as pd
 
 from src.download_data import sha256_file
-from src.evaluate import RESULTS_DIR, rank_of_correct, write_result
+from src.evaluate import RESULTS_DIR, dumps_result, rank_of_correct, write_result
 from src.evaluate import timestamp as make_timestamp
 from src.privacy import mask_pii
 
@@ -62,6 +65,7 @@ from src.privacy import mask_pii
 SEED = 42
 K = 10
 N_PER_GROUP = 40
+LABEL_N_PER_GROUP = 20  # labeling subset (Decisions log 2026-12-09): first 20 drawn per group
 TOP_N = 3
 BM25_KEY, DENSE_KEY = "bm25_c", "minilm"
 TOP_METHODS = ("bm25_c", "minilm", "unixcoder")
@@ -84,6 +88,7 @@ CASES_MD_NAME = "error_analysis_cases.md"
 EXPORT_CSV = RESULTS_DIR / EXPORT_CSV_NAME
 CASES_MD = RESULTS_DIR / CASES_MD_NAME
 EXPORT_LOG_GLOB = "*_error_analysis_export.json"
+SUBSET_LOG_GLOB = "*_error_analysis_label_subset.json"
 LABELERS = ("yagmur", "toprak")
 LABEL_COLUMNS: tuple[str, str] = ("label_yagmur", "label_toprak")
 NOTES_COLUMN = "notes"
@@ -127,10 +132,10 @@ def assign_groups(rank_bm25: np.ndarray, rank_dense: np.ndarray, k: int = K) -> 
     return out
 
 
-def sample_groups(
+def draw_groups(
     ids: Sequence[str], groups: Sequence[str], n_per_group: int = N_PER_GROUP, seed: int = SEED
 ) -> dict[str, list[str]]:
-    """Sample ``n_per_group`` ids per group without replacement; result ids sorted per group.
+    """Seeded draw of ``n_per_group`` ids per group, in **draw order** (not sorted).
 
     One ``default_rng(seed)`` is used for all groups, in the order of :data:`GROUPS`; each group's
     eligible ids are sorted before sampling, so the result does not depend on the input order.
@@ -144,7 +149,30 @@ def sample_groups(
         if len(eligible) < n_per_group:
             raise ValueError(f"group {g}: only {len(eligible)} queries, need {n_per_group}")
         pick = rng.choice(len(eligible), size=n_per_group, replace=False)
-        out[g] = sorted(eligible[i] for i in pick)
+        out[g] = [eligible[i] for i in pick]
+    return out
+
+
+def sample_groups(
+    ids: Sequence[str], groups: Sequence[str], n_per_group: int = N_PER_GROUP, seed: int = SEED
+) -> dict[str, list[str]]:
+    """The export sample: :func:`draw_groups` with the ids of each group sorted."""
+    return {g: sorted(d) for g, d in draw_groups(ids, groups, n_per_group, seed).items()}
+
+
+def label_subset(
+    draw: Mapping[str, Sequence[str]], n_per_group: int = LABEL_N_PER_GROUP
+) -> dict[str, list[str]]:
+    """Labeling subset: the first ``n_per_group`` ids of each group **in draw order**, sorted.
+
+    Draw order (not the id-sorted export order) keeps the subset a uniform random sample of the
+    group: ids follow the raw file order, which is grouped by repository.
+    """
+    out = {}
+    for g in GROUPS:
+        if len(draw[g]) < n_per_group:
+            raise ValueError(f"group {g}: only {len(draw[g])} drawn ids, need {n_per_group}")
+        out[g] = sorted(draw[g][:n_per_group])
     return out
 
 
@@ -278,10 +306,22 @@ def read_csv_text(path: Path) -> pd.DataFrame:
     return pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8")
 
 
-def blank_sheet(export: pd.DataFrame) -> pd.DataFrame:
-    """Empty label sheet (``row, id, group, label, notes``) for one labeler."""
-    return pd.DataFrame({"row": export["row"], "id": export["id"], "group": export["group"],
-                         "label": "", "notes": ""})  # fmt: skip
+def labeling_rows(export: pd.DataFrame, ids: Sequence[str] | None = None) -> pd.DataFrame:
+    """``row, id, group`` of the export rows to label (all rows, or those in ``ids``), as text,
+    in export order."""
+    rows = export[["row", "id", "group"]].astype(str)
+    if ids is not None:
+        wanted = set(ids)
+        if missing := wanted - set(rows["id"]):
+            raise ValueError(f"ids not in the export: {sorted(missing)}")
+        rows = rows[rows["id"].isin(wanted)]
+    return rows.reset_index(drop=True)
+
+
+def blank_sheet(export: pd.DataFrame, ids: Sequence[str] | None = None) -> pd.DataFrame:
+    """Empty label sheet (``row, id, group, label, notes``) for one labeler; only ``ids`` if
+    given (export row numbers kept, export order)."""
+    return labeling_rows(export, ids).assign(label="", notes="")
 
 
 # --------------------------------------------------------------------------------------------
@@ -509,6 +549,80 @@ def verify_export_files(
     return out
 
 
+def export_rows_from_log(log: Mapping) -> pd.DataFrame:
+    """``row, id, group`` of the export (as text) from its log, without the gitignored CSV."""
+    pq = log["per_query"]
+    n = len(pq["ids"])
+    return pd.DataFrame({"row": [str(i) for i in range(1, n + 1)], "id": pq["ids"],
+                         "group": pq["groups"]})  # fmt: skip
+
+
+def latest_subset_ids(results_dir: Path = RESULTS_DIR) -> list[str] | None:
+    """Ids of the labeling subset from the newest subset log, or None if there is none."""
+    logs = sorted(results_dir.glob(SUBSET_LOG_GLOB))
+    if not logs:
+        return None
+    return list(json.loads(logs[-1].read_text(encoding="utf-8"))["per_query"]["ids"])
+
+
+def make_label_subset(
+    results_dir: Path = RESULTS_DIR,
+    n_per_group: int = N_PER_GROUP,
+    n_label: int = LABEL_N_PER_GROUP,
+) -> dict:
+    """Rewrite both (still blank) label sheets with the labeling subset only and log it.
+
+    The subset (:func:`label_subset`) is taken from the seeded draw, recomputed from the stored
+    final ranks and checked against the export log's ids. The export files are not touched.
+    Refuses if any sheet already holds a label or note.
+    """
+    export_log_path = latest_export_log(results_dir)
+    log = json.loads(export_log_path.read_text(encoding="utf-8"))
+    rows = export_rows_from_log(log)
+    final = load_final_ranks(results_dir)
+    groups = assign_groups(final[f"rank_{BM25_KEY}"], final[f"rank_{DENSE_KEY}"])
+    draw = draw_groups(final["id"].tolist(), list(groups), n_per_group)
+    for g in GROUPS:
+        if sorted(draw[g]) != rows.loc[rows["group"] == g, "id"].tolist():
+            raise ValueError(f"group {g}: the seeded draw does not reproduce the export sample")
+    subset = label_subset(draw, n_label)
+    ids = [i for g in GROUPS for i in subset[g]]
+    paths = [sheet_path(w, results_dir) for w in LABELERS]
+    for path in paths:
+        if path.exists():
+            old = read_csv_text(path)
+            if (old[["label", "notes"]].map(str.strip) != "").any().any():
+                raise SystemExit(f"{path.name} already holds labels or notes; refusing")
+            path.unlink()
+    sheet = blank_sheet(rows, ids)
+    for path in paths:
+        write_csv_new(sheet, path)
+    ts = make_timestamp()
+    out = {
+        "name": "error_analysis_label_subset", "split": "test", "pool_size": "full",
+        "n_queries": len(ids), "n_per_group": n_label,
+        "note": "Labeling subset, chosen before any labeling to fit the time budget; "
+                "9b results are tendencies. No metric computed. Export files unchanged.",
+        "rule": f"first {n_label} ids of each group in the seeded draw order "
+                f"(default_rng({SEED}), groups in order {list(GROUPS)}), sorted by id; the "
+                "export lists ids sorted, which would favour low ids (file order = repository "
+                "order), so the draw order is used",
+        "export_log": export_log_path.name,
+        "sheets_sha256": {p.name: sha256_file(p) for p in paths},
+        "supersedes": "the 120-row sheet checksums in the export log",
+        "timestamp": ts,
+        "per_query": {"ids": ids, "groups": [g for g in GROUPS for _ in subset[g]],
+                      "rows": [int(r) for r in sheet["row"]],
+                      "draw_position": [draw[g].index(i) + 1 for g in GROUPS
+                                        for i in subset[g]]},
+    }  # fmt: skip
+    path = results_dir / f"{ts}_error_analysis_label_subset.json"
+    with path.open("x", encoding="utf-8") as fh:
+        fh.write(dumps_result(out))
+    print(f"label sheets: {len(ids)} rows ({n_label} per group) -> {path.name}")
+    return out
+
+
 # --------------------------------------------------------------------------------------------
 # Phase 9b: label sheets
 # --------------------------------------------------------------------------------------------
@@ -524,16 +638,22 @@ def parse_label(value: object) -> int | None:
     return int(text)
 
 
-def check_sheet(sheet: pd.DataFrame, export: pd.DataFrame, complete: bool) -> list[int | None]:
+def check_sheet(
+    sheet: pd.DataFrame, export: pd.DataFrame, complete: bool, ids: Sequence[str] | None = None
+) -> list[int | None]:
     """Validate a label sheet against the export; return its labels (None = empty).
 
-    Checks: columns :data:`SHEET_COLUMNS`; same ``row``, ``id``, ``group`` in the same order as
-    the export; every label empty or a code 1–7; with ``complete``, no empty label.
+    Checks: columns :data:`SHEET_COLUMNS`; the same ``row``, ``id``, ``group`` in the same order
+    as the export rows to label (:func:`labeling_rows`: all rows, or only ``ids``); every label
+    empty or a code 1–7; with ``complete``, no empty label.
     """
     if list(sheet.columns) != list(SHEET_COLUMNS):
         raise ValueError(f"sheet columns must be {list(SHEET_COLUMNS)}, got {list(sheet.columns)}")
+    ref = labeling_rows(export, ids)
+    if len(sheet) != len(ref):
+        raise ValueError(f"sheet has {len(sheet)} rows, expected {len(ref)}")
     for col in ("row", "id", "group"):
-        if sheet[col].astype(str).tolist() != export[col].astype(str).tolist():
+        if sheet[col].astype(str).tolist() != ref[col].tolist():
             raise ValueError(f"sheet column {col!r} differs from the export (rows or order)")
     labels, errors = [], []
     for i, v in enumerate(sheet["label"], 1):
@@ -548,10 +668,13 @@ def check_sheet(sheet: pd.DataFrame, export: pd.DataFrame, complete: bool) -> li
     return labels
 
 
-def merge_labels(export: pd.DataFrame, sheets: Mapping[str, pd.DataFrame]) -> pd.DataFrame:
+def merge_labels(
+    export: pd.DataFrame, sheets: Mapping[str, pd.DataFrame], ids: Sequence[str] | None = None
+) -> pd.DataFrame:
     """Export with ``label_<name>`` filled from each complete sheet and ``notes`` combined.
 
-    The export's label and notes columns must still be empty. Notes become
+    With ``ids``, sheets hold only those rows; the other export rows keep empty labels. The
+    export's label and notes columns must still be empty. Notes become
     ``"<name>: <note> | <name>: <note>"`` (labelers without a note are left out).
     """
     if set(sheets) != set(LABELERS):
@@ -560,14 +683,43 @@ def merge_labels(export: pd.DataFrame, sheets: Mapping[str, pd.DataFrame]) -> pd
         if export[col].astype(str).str.strip().ne("").any():
             raise ValueError(f"export column {col!r} is already filled; refusing to merge")
     out = export.copy()
-    notes = [[] for _ in range(len(out))]
+    pos = {i: k for k, i in enumerate(export["id"].astype(str))}
+    notes: list[list[str]] = [[] for _ in range(len(out))]
     for who in LABELERS:
-        labels = check_sheet(sheets[who], export, complete=True)
-        out[f"label_{who}"] = [str(x) for x in labels]
-        for i, n in enumerate(sheets[who]["notes"]):
-            if str(n).strip():
-                notes[i].append(f"{who}: {str(n).strip()}")
+        sheet = sheets[who]
+        labels = check_sheet(sheet, export, complete=True, ids=ids)
+        col = [""] * len(out)
+        for qid, lab, note in zip(sheet["id"].astype(str), labels, sheet["notes"], strict=True):
+            col[pos[qid]] = str(lab)
+            if str(note).strip():
+                notes[pos[qid]].append(f"{who}: {str(note).strip()}")
+        out[f"label_{who}"] = col
     out[NOTES_COLUMN] = [" | ".join(n) for n in notes]
+    return out
+
+
+def labeled_rows(merged: pd.DataFrame) -> pd.DataFrame:
+    """Rows of a merged export that carry labels from both labelers (the labeling subset)."""
+    a, b = (merged[c].astype(str).str.strip() for c in LABEL_COLUMNS)
+    both, one = (a != "") & (b != ""), (a != "") ^ (b != "")
+    if one.any():
+        raise ValueError(f"rows labeled by only one labeler: {merged.loc[one, 'row'].tolist()}")
+    return merged[both].reset_index(drop=True)
+
+
+def label_pairs(sheets: Mapping[str, pd.DataFrame]) -> pd.DataFrame:
+    """``row, id, group, label_yagmur, label_toprak`` from two complete sheets of the same rows
+    (for 9b without the gitignored export)."""
+    a, b = (sheets[w] for w in LABELERS)
+    for col in ("row", "id", "group"):
+        if a[col].astype(str).tolist() != b[col].astype(str).tolist():
+            raise ValueError(f"the two sheets differ in column {col!r}")
+    out = a[["row", "id", "group"]].astype(str).reset_index(drop=True)
+    for who, sheet in zip(LABELERS, (a, b), strict=True):
+        labels = [parse_label(x) for x in sheet["label"]]
+        if any(x is None for x in labels):
+            raise ValueError(f"{who}: sheet has empty labels")
+        out[f"label_{who}"] = [str(x) for x in labels]
     return out
 
 
@@ -678,26 +830,31 @@ def main(argv: Sequence[str] | None = None) -> None:
     chk = sub.add_parser("check", help="validate one labeler's sheet (writes nothing)")
     chk.add_argument("--labeler", required=True, choices=LABELERS)
     sub.add_parser("verify", help="check the two gitignored export files against the export log")
+    sub.add_parser("subset", help="rewrite the blank label sheets with the 60-row labeling subset")
     sub.add_parser("merge", help="write both complete sheets into results/error_analysis.csv")
     args = parser.parse_args(argv)
 
     if args.cmd == "export":
         export()
         return
+    if args.cmd == "subset":
+        make_label_subset()
+        return
     if args.cmd == "verify":
         for name, sha in verify_export_files().items():
             print(f"{name}: OK (SHA-256 {sha})")
         return
     base = read_csv_text(EXPORT_CSV)
+    ids = latest_subset_ids()  # None: label all export rows
     if args.cmd == "check":
-        labels = check_sheet(read_csv_text(sheet_path(args.labeler)), base, complete=False)
+        labels = check_sheet(read_csv_text(sheet_path(args.labeler)), base, False, ids)
         filled = sum(x is not None for x in labels)
         print(f"{args.labeler}: sheet valid, {filled}/{len(labels)} rows labeled")
         return
     verify_export_files(names=(EXPORT_CSV_NAME,))  # merge only into the unmodified export
-    merged = merge_labels(base, {w: read_csv_text(sheet_path(w)) for w in LABELERS})
+    merged = merge_labels(base, {w: read_csv_text(sheet_path(w)) for w in LABELERS}, ids)
     write_merged(merged, base, EXPORT_CSV)
-    print(f"merged {len(merged)} rows into {EXPORT_CSV.name}")
+    print(f"merged {len(labeled_rows(merged))} labeled rows into {EXPORT_CSV.name}")
 
 
 if __name__ == "__main__":

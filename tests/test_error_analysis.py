@@ -308,3 +308,102 @@ def test_verify_export_files_uses_newest_log(tmp_path: Path) -> None:
     (tmp_path / ea.EXPORT_CSV_NAME).unlink()
     with pytest.raises(FileNotFoundError):
         ea.verify_export_files(tmp_path, names=(ea.EXPORT_CSV_NAME,))
+
+
+# --------------------------------------------------------------------------------------------
+# Labeling subset (60 of 120 rows)
+# --------------------------------------------------------------------------------------------
+
+
+def test_draw_groups_sorted_equals_sample_groups_and_subset_uses_draw_order() -> None:
+    ids, groups = _ids_groups(60)
+    draw = ea.draw_groups(ids, groups, n_per_group=8, seed=42)
+    assert {g: sorted(d) for g, d in draw.items()} == ea.sample_groups(ids, groups, 8, 42)
+    sub = ea.label_subset(draw, n_per_group=3)
+    for g in ea.GROUPS:
+        assert sub[g] == sorted(draw[g][:3])
+    with pytest.raises(ValueError, match="only 8"):
+        ea.label_subset(draw, n_per_group=9)
+
+
+def test_check_and_merge_with_subset_ids(tmp_path: Path) -> None:
+    df, _ = _synthetic_export()
+    base = df.astype(str)
+    ids = ["t-1", "t-3"]  # rows 2 and 4
+    sheets = {w: ea.blank_sheet(base, ids) for w in ea.LABELERS}
+    assert sheets["yagmur"]["row"].tolist() == ["2", "4"]
+    sheets["yagmur"]["label"] = ["2", "5"]
+    sheets["toprak"]["label"] = ["2", "1"]
+    sheets["toprak"].loc[1, "notes"] = "also 5"
+    assert ea.check_sheet(sheets["yagmur"], base, complete=True, ids=ids) == [2, 5]
+    with pytest.raises(ValueError, match="rows"):
+        ea.check_sheet(ea.blank_sheet(base), base, complete=False, ids=ids)
+    merged = ea.merge_labels(base, sheets, ids)
+    assert merged["label_yagmur"].tolist() == ["", "2", "", "5"]
+    assert merged["label_toprak"].tolist() == ["", "2", "", "1"]
+    assert merged["notes"].tolist() == ["", "", "", "toprak: also 5"]
+    lab = ea.labeled_rows(merged)
+    assert lab["id"].tolist() == ids
+    assert ea.cohens_kappa(lab["label_yagmur"], lab["label_toprak"]) == pytest.approx(
+        ea.cohens_kappa([2, 5], [2, 1])
+    )
+    pairs = ea.label_pairs(sheets)
+    assert pairs[["id", "label_yagmur", "label_toprak"]].values.tolist() == [
+        ["t-1", "2", "2"], ["t-3", "5", "1"]
+    ]  # fmt: skip
+    dist = ea.category_distribution(pairs, "label_toprak").set_index(["group", "category"])
+    assert dist.loc[("all", 1), "count"] == 1 and dist.loc[("all", 2), "count"] == 1
+    half = merged.copy()
+    half.loc[1, "label_toprak"] = ""
+    with pytest.raises(ValueError, match="only one labeler"):
+        ea.labeled_rows(half)
+
+
+def _write_subset_inputs(d: Path, n_per_group: int = 6) -> list[str]:
+    """Final rank files with 10 queries per group and an export log of a seeded sample."""
+    n = 30
+    ids = [f"test-{i:06d}" for i in range(n)]
+    pattern = {"bm25_fail_minilm_ok": (50, 1), "minilm_fail_bm25_ok": (1, 50),
+               "both_fail": (50, 50)}  # fmt: skip
+    groups = [ea.GROUPS[i % 3] for i in range(n)]
+    ranks = {m: [1] * n for m in ea.RANK_METHODS}
+    ranks["bm25_c"] = [pattern[g][0] for g in groups]
+    ranks["minilm"] = [pattern[g][1] for g in groups]
+    feats = pd.DataFrame({"id": ids, "query_words": 5, "code_lines": 4,
+                          "minilm_code_tokens": 10, "unixcoder_code_tokens": 10})  # fmt: skip
+    feats.to_csv(d / ea.FEATURES_CSV, index=False)
+    for m in ea.RANK_METHODS:
+        payload = {"split": "test", "pool_size": "full",
+                   "per_query": {"ids": ids, "ranks": ranks[m]}}  # fmt: skip
+        (d / ea.RANK_FILES[m]).write_text(json.dumps(payload), encoding="utf-8")
+    sample = ea.sample_groups(ids, groups, n_per_group, 42)
+    log = {"per_query": {"ids": [i for g in ea.GROUPS for i in sample[g]],
+                         "groups": [g for g in ea.GROUPS for _ in sample[g]]}}  # fmt: skip
+    (d / "20261209_000000_error_analysis_export.json").write_text(json.dumps(log))
+    return log["per_query"]["ids"]
+
+
+def test_make_label_subset_writes_sheets_and_log(tmp_path: Path) -> None:
+    export_ids = _write_subset_inputs(tmp_path)
+    old = pd.DataFrame({"row": range(1, 19), "id": export_ids, "group": "x", "label": "",
+                        "notes": ""})  # fmt: skip
+    for w in ea.LABELERS:
+        ea.write_csv_new(old, ea.sheet_path(w, tmp_path))
+    out = ea.make_label_subset(tmp_path, n_per_group=6, n_label=2)
+    assert out["n_queries"] == 6 and ea.latest_subset_ids(tmp_path) == out["per_query"]["ids"]
+    sheet = ea.read_csv_text(ea.sheet_path("toprak", tmp_path))
+    assert list(sheet.columns) == list(ea.SHEET_COLUMNS) and len(sheet) == 6
+    assert [export_ids[int(r) - 1] for r in sheet["row"]] == sheet["id"].tolist()
+    assert all(p in (1, 2) for p in out["per_query"]["draw_position"])
+    log = json.loads((tmp_path / "20261209_000000_error_analysis_export.json").read_text())
+    rows = ea.export_rows_from_log(log)
+    assert ea.check_sheet(sheet, rows, complete=False, ids=out["per_query"]["ids"]) == [None] * 6
+
+
+def test_make_label_subset_refuses_filled_sheet(tmp_path: Path) -> None:
+    _write_subset_inputs(tmp_path)
+    filled = pd.DataFrame({"row": ["1"], "id": ["x"], "group": ["g"], "label": ["3"],
+                           "notes": [""]})  # fmt: skip
+    ea.write_csv_new(filled, ea.sheet_path("yagmur", tmp_path))
+    with pytest.raises(SystemExit, match="already holds"):
+        ea.make_label_subset(tmp_path, n_per_group=6, n_label=2)
