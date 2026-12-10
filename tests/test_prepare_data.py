@@ -261,3 +261,15 @@ def test_query_coverage_and_contains() -> None:
     assert pd_.query_coverage("", "x") == 0.0
     assert pd_.contains_query("x = 1  # Read  the File\n", "read the file")
     assert not pd_.contains_query("def read_file(): pass", "read the file")
+
+
+def test_language_tables_show_source_url() -> None:
+    """Language-filter examples in docs/data_prep.md carry the function URL (attribution)."""
+    reaching = pd.DataFrame({
+        "id": ["valid-000001"], "split": ["valid"],
+        "url": ["https://github.com/o/r/blob/abc/m.py#L1-L2"],
+        "query": ["设置密码 for the user"],
+    })  # fmt: skip
+    lines = pd_._lang_rows(pd_.language_comparison(reaching))
+    assert lines[0].endswith("| query | source |")
+    assert lines[2].endswith("| https://github.com/o/r/blob/abc/m.py#L1-L2 |")

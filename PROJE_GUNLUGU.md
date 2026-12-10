@@ -734,3 +734,39 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 - Git history check: the tie-break in `CASE_RULE`/`select_cases` and results/20261210_141203_error_analysis_9b.json were committed together (3c7a6da), and the result file's `case_rule` text already contains the tie-break. The history therefore cannot show that the tie-break was added after the ties appeared; the records written at the time say it was pre-fixed. The previous entry's correction was based on a misreading and is withdrawn (Decisions log). The original wording of docs/error_analysis.md §5 and `CASE_RULE` is restored (identical to 3c7a6da). The previous entry is not edited.
 - docs/error_analysis.md §7: the "Drafted with Claude Code" line is removed, and the header stays the plain "Interpretation". The previous log entry and the AI disclosure in CLAUDE.md §8 record that the text was drafted with Claude Code for team review.
 
+
+## 2026-12-10 — Phase 10: README, demo, security & reproducibility audit
+
+**Author:** Yağmur Demirkaya (code, README, audit and log drafted with Claude Code; to be reviewed by the team)
+
+**What was done**
+- README.md rewritten: purpose; problem, input, output and limits; setup from requirements-lock.txt; data download (no data included, CodeSearchNet license note, logged exceptions); `python -m src.run_all` and `--quick`; demo command; results summary copied from the result files (final test table including the Phase 7 hybrid, pool-size table, 99 real queries, Turkish queries, error analysis); limitations (model leakage, docstrings vs real queries, truncation, single-answer evaluation, code-mixed Turkish queries, AI pre-labeled error analysis); sources and licenses; the generative-AI disclosure worded as in CLAUDE.md §8; team contributions from this log and the git history.
+- Demo: app/demo.py (Streamlit) with backend src/demo_search.py (new, not in the original layout). One query box (max 200 characters) and three columns with the top 10 of BM25 c, MiniLM len 128 and the hybrid (RRF c = 2, depth 100). Pool = valid full pool (19,791), because the test split is reserved for FINAL TEST RUNs. Code is shown masked (`mask_pii`, max 40 lines) with `st.code`; function name, repository, path and URL appear as plain text. .streamlit/config.toml binds the server to localhost with usage statistics off, and the app refuses a non-loopback address. tests/test_demo_search.py: 9 tests (query limits, masking, attribution, hybrid = Phase 7 fusion, empty BM25 case, static checks that the app uses no markdown/HTML and no `unsafe_allow_html`).
+- Demo checked by running it: the server listened on 127.0.0.1 only; Streamlit `AppTest` with the query "read a json file into a dict" rendered 3 columns × 10 code blocks; an empty query gives a warning; with `server.address = 0.0.0.0` only the refusal is shown. A browser check with Playwright was not possible (no Chrome installed; not installed for this).
+- docs/sources.md: package licenses filled in from installed package metadata (was "TBD (Phase 10 audit)").
+- docs/audit.md: pip-audit, secret/personal-data scan, hygiene and third-party content, unsafe-code grep, demo checks, clean-clone reproducibility.
+
+**Results**
+- pip-audit: only filelock 4.2.9 (transitive, via huggingface_hub/torch) has known advisories, 30 of them, fixed in 4.3.0. All concern multi-account shared lock directories or lock classes our dependencies do not use, so the risk is low here. The upgrade is a dependency change and waits for a team decision (§5 rule 9). No other package has advisories.
+- Secret scan: no real secret; all email/token hits are synthetic test fixtures or regex definitions. No full third-party function is tracked; short excerpts are covered by the logged exceptions or the excerpt policy in docs/sources.md. No notebook is tracked. The grep for `trust_remote_code`, `pickle`, `eval(`, `exec(` and `allow_pickle=True` found nothing unsafe.
+- Reproducibility: a clean clone of the pushed branch with a fresh venv from requirements-lock.txt gave pytest 408 passed + 10 skipped (no data), then 418 passed after `run_all --quick` (exit 0, 369 s including downloads). All 27 manifest checksums are identical, and the quick-run metrics and per-query ranks of all four methods are identical to ours (0/1,000 ranks differ).
+- pytest 418 passed, ruff clean (main project).
+
+**Problems / deviations**
+- `python3.11` on PATH resolves to the project's .venv, so the fresh venv was created from the base interpreter (/opt/homebrew/opt/python@3.11).
+- `.env.example` was not opened during the audit, because the project's permission rules block reading `.env*` files. A reviewer should confirm that it lists names only.
+- docs/data_prep.md quotes one-line queries by id without a repository column (noted in docs/audit.md for the team).
+- The temporary clone (outside the project) is kept until the team approves deleting it.
+
+## 2026-12-10 — Phase 10 follow-up: filelock 4.3.0, data_prep attribution, README demo note
+
+**Author:** Yağmur Demirkaya (approvals and decisions; changes, checks and log entry by Claude Code)
+
+**What was done (team approval of the Phase 10 open points)**
+- filelock 4.2.9 → 4.3.0 in `.venv` (`pip check`: no broken requirements); requirements-lock.txt regenerated, and only the filelock line changed. pip-audit on `.venv` and on the lock file: no known vulnerabilities. pytest 418 → 419 passed (one new test, see below); ruff clean. `run_all --quick` (results/quick/20261210_211710_*) vs the run before the upgrade (20261210_204621): identical metrics and per-query ranks for BM25 a, BM25 c, MiniLM and UniXcoder (0/1,000 differ). The dense embeddings came from the checksum-verified cache; filelock only affects download locking.
+- docs/data_prep.md: the language-filter example tables now have a `source` column (function GitHub URL), for attribution consistent with the other docs. `language_comparison` keeps `url`, and `_lang_rows` renders it. The doc was re-rendered from the committed summary results/20261105_235821_prepare_data.json with `process_split`, without re-running `prepare_data.main()` (which would rewrite processed data, results and docs/leakage_check.md). Diff: 49 example rows gained only the URL cell, plus 3 table headers and the note line; no number changed. New test `test_language_tables_show_source_url`.
+- README: the demo section states explicitly that the demo searches the valid pool (19,791 functions), so the test split stays untouched.
+- docs/audit.md §1, §3 and §6 updated; CLAUDE.md Decisions log and phase status updated.
+
+**Problems / deviations**
+- Deleting the temporary clone (approved) was not done by Claude Code: `rm -rf` is blocked by the project's permission rules, and the rules forbid working around a block. The folder is outside the project and must be deleted by hand.

@@ -539,7 +539,7 @@ def _md_cell(text: str) -> str:
 
 def language_comparison(reaching: pd.DataFrame) -> pd.DataFrame:
     """Old (v1) vs current language decision for the rows that reach the language filter."""
-    out = reaching[["id", "split", "query"]].copy()
+    out = reaching[["id", "split", "url", "query"]].copy()
     out["share_v1"] = out["query"].map(non_latin_share_v1)
     out["share"] = out["query"].map(non_latin_share)
     out["drop_v1"] = out["share_v1"] > V1_MAX_NON_LATIN_SHARE
@@ -548,11 +548,12 @@ def language_comparison(reaching: pd.DataFrame) -> pd.DataFrame:
 
 
 def _lang_rows(rows: pd.DataFrame) -> list[str]:
-    out = ["| id | share (current) | share (v1) | query |", "|---|---|---|---|"]
+    """Table rows; ``source`` = the function's GitHub URL (repository attribution, §5 rule 11)."""
+    out = ["| id | share (current) | share (v1) | query | source |", "|---|---|---|---|---|"]
     for _, r in rows.iterrows():
         out.append(
             f"| {r['id']} | {r['share']:.2f} | {r['share_v1']:.2f} | "
-            f"{_md_cell(mask_pii(r['query'])[:160])} |"
+            f"{_md_cell(mask_pii(r['query'])[:160])} | {_md_cell(r['url'])} |"
         )
     return out if len(rows) else ["(none)"]
 
@@ -594,7 +595,8 @@ def render_language_section(summary: dict, lang: pd.DataFrame, n: int = 10) -> l
     removed_near = valid[valid["drop"]].sort_values(["share", "id"]).head(n)
     L += [
         "",
-        "Examples are masked with `mask_pii`; shares are shown under both rules.",
+        "Examples are masked with `mask_pii`; shares are shown under both rules; `source` is the "
+        "function's GitHub URL (repository attribution).",
         "",
         "### Newly removed (both splits, all, lowest current share first)",
         "",
