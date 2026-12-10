@@ -153,9 +153,10 @@ FAILING_METHODS = {"bm25_fail_minilm_ok": ("bm25_c",), "minilm_fail_bm25_ok": ("
 N_CASE_CATEGORIES = 2
 CASE_RULE = (
     "Fixed in the Phase 9b prompt, before the final distribution was computed: for each group, "
-    "the 2 most frequent final categories (count ties -> lower category code); for each of them, "
-    "the case with that final label that came first in the seeded draw order (lowest "
-    "draw_position in the labeling subset log). 6 cases."
+    "the 2 most frequent final categories; for each of them, the case with that final label that "
+    "came first in the seeded draw order (lowest draw_position in the labeling subset log). "
+    "6 cases. Tie-break added after count ties appeared (mechanical; affects only which examples "
+    "are shown, no number): equal counts -> lower category code first."
 )
 CUT_MARKER = "\n# ======== MiniLM 128-token cut: MiniLM does not see the code below ========\n"
 
@@ -1044,7 +1045,7 @@ def select_cases(
     draw_position: Mapping[str, int],
     n_categories: int = N_CASE_CATEGORIES,
 ) -> list[dict]:
-    """Illustrative cases by the pre-fixed rule :data:`CASE_RULE`.
+    """Illustrative cases by the rule :data:`CASE_RULE`.
 
     Per group (in :data:`GROUPS` order): the ``n_categories`` most frequent final categories
     (count ties -> lower category code); for each, the case with that final label that came first

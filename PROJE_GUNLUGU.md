@@ -713,3 +713,17 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 - The first figure render had overlapping category labels on the x axis. Those four uncommitted output files (timestamp 20261210_141149) were deleted, the labels were wrapped, and `analyze` was re-run (20261210_141203). The numbers did not change.
 - Claude's pre-label counts were already in the Phase 9a log before the case rule was fixed. The rule itself came from the user's prompt and does not depend on the counts beyond what it states.
 - The "All" column weights the three groups equally (20 each), so it is not an estimate over all test failures.
+
+## 2026-12-10 — Phase 9b: draft interpretation, tie-break record, AI disclosure wording
+
+**Author:** Yağmur Demirkaya (interpretation text, docs and log drafted with Claude Code; to be reviewed by the team)
+
+**What was done**
+- docs/error_analysis.md §7, renamed to plain "Interpretation": two short paragraphs **drafted with Claude Code and to be reviewed by the team** (marked as such in the section). Facts only from results/error_labels_final.csv, results/20261210_140950_error_analysis_verification.json and the distribution table: (1) dominant category per failure group (BM25 fails: vocabulary mismatch 14/20; MiniLM fails: no dominant category, ambiguous/short 5/20; both fail: equivalent function 6/20) and what category 3 (11/60) means for single-answer evaluation; (2) limitations: n = 60, anchoring bias (55/60, kappa 0.895), lowest agreement in the both-fail group (16/20, 4 of the 5 changes).
+- Illustrative-case tie-break recorded correctly: "equal counts → lower category code" was a mechanical rule added after the ties appeared; it affects only which examples are shown, no number. docs/error_analysis.md §5 and the `CASE_RULE` text in src/error_analysis.py now say so; Decisions log entry added.
+- Generative-AI disclosure wording (CLAUDE.md §8, Decisions log) now covers documentation drafts as well as code, Turkish query drafts and error-analysis pre-labels.
+
+**Deviations / problems**
+- The previous Phase 9b entry and the first version of docs/error_analysis.md §5 said the tie-break was part of the rule fixed before the distribution; that was inaccurate and is corrected here (append-only: the earlier entry is not edited). results/20261210_141203_error_analysis_9b.json still contains the old `case_rule` text; result files are not edited, and no number changes.
+- The earlier plan was an interpretation written entirely by the team; it is now a Claude Code draft for team review.
+

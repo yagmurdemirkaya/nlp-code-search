@@ -117,11 +117,15 @@ of the category shares among all failures.
 ## 5. Illustrative cases
 
 **Selection rule, fixed in the Phase 9b prompt before the distribution was computed.** For each
-group, take the two most frequent final categories; when counts tie, the lower category code goes
-first. For each of these categories, show the case with that final label that came first in the
-seeded draw order (lowest `draw_position` in the labeling subset log). Applying the rule involved
-two ties: MiniLM fails, categories 6 and 7 with 4 cases each, so 6 was chosen; and Both fail,
-categories 1 and 2 with 5 cases each, so 1 was chosen.
+group, take the two most frequent final categories. For each of these categories, show the case
+with that final label that came first in the seeded draw order (lowest `draw_position` in the
+labeling subset log).
+
+**Tie-break, added after ties appeared.** Two groups had a count tie for second place: MiniLM fails,
+categories 6 and 7 with 4 cases each; and Both fail, categories 1 and 2 with 5 cases each. The
+mechanical rule "equal counts → lower category code first" was then added, so 6 and 1 were chosen.
+The tie-break only decides which examples are shown; it changes no count, share or other number
+(Decisions log 2026-12-10).
 
 Queries passed through `src/privacy.py` `mask_pii()`; none of the six contained anything to mask.
 No code is shown. Each function is attributed to its source repository, and each example keeps
@@ -200,8 +204,31 @@ list (display ties broken by lower document index). Ranks are the stored pessimi
   definition.
 - The labels describe 60 cases from the test split. They were not used to change any setting.
 
-## 7. Interpretation (written by the team)
+## 7. Interpretation
 
-> **TO BE WRITTEN BY THE TEAM.** This section is intentionally empty. Claude Code did not write
-> the interpretation of the distribution or of the cases.
+*Drafted with Claude Code; to be reviewed by the team.*
+
+When BM25 c fails and MiniLM succeeds, the final label is vocabulary mismatch (category 2) in 14
+of 20 cases (70%), and no other category has more than 2. In these cases, the query and the
+correct function's code share too few terms for lexical matching, while MiniLM still ranks the
+function in its top 10. When MiniLM fails and BM25 c succeeds, no category dominates: ambiguous or
+short query 5 (25%), misleading function name 4, other 4, equivalent function 3, truncated long
+function 2, and vocabulary mismatch only 1 (5%). When both fail, the largest category is
+equivalent function returned (category 3, 6 of 20, 30%), followed by categories 1 and 2 with 5
+each. Over all 60 cases, category 3 is the final label of 11 (18%): the failing method ranked
+above the correct function another function judged to do the same job (the labeling guide
+calls this an evaluation false negative). The evaluation has a single correct answer per query,
+the query's own function, so that result counts as a miss. For these cases, MRR@10 and Recall@k
+count a plausibly useful answer as an error. The sample does not estimate how often this happens
+in the whole test set.
+
+These are tendencies from n = 60 (20 per group). A 25% share is 5 cases, no confidence intervals
+are given, and the equal group sizes do not reflect the group sizes in the test set (3,461 /
+1,599 / 3,479). The labels are AI pre-labeled and human-verified, and each case was checked by
+one verifier. Verifiers saw Claude's label first, so the agreement of 55/60 (91.7%) and Cohen's
+kappa of 0.895 are inflated by anchoring and are not agreement between independent labelers.
+Agreement was lowest in the both-fail group (16/20, 80%, against 20/20 and 19/20). Four of the
+five changed labels are in that group, and they moved cases between categories 1, 2, 4, 6 and 7.
+The labels in this group are therefore the least settled, and its split between categories 3, 1
+and 2 (6 / 5 / 5) could change with one or two relabeled cases.
 
