@@ -770,3 +770,29 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 
 **Problems / deviations**
 - Deleting the temporary clone (approved) was not done by Claude Code: `rm -rf` is blocked by the project's permission rules, and the rules forbid working around a block. The folder is outside the project and must be deleted by hand.
+
+## 2026-12-10 — Phase 11: Report pack
+
+**Author:** Yağmur Demirkaya (pack, generator, drafts and log entry by Claude Code; to be reviewed by the team)
+
+**What was done**
+- Branch `phase-11-report-pack`. No new experiment: no model was loaded and no split was searched. Every number comes from committed results files.
+- `src/report_pack.py` (new; not in the original layout) with `src/report_pack_claims.py`: `python -m src.report_pack` reads the results files listed in `SOURCES`. It writes 16 tables to docs/report_pack/tables/ (CSV with raw values; Markdown in Turkish number format with a draft Turkish caption and the source files), 7 figures to docs/report_pack/figures/ (300 dpi PNG, Turkish labels, drawn only from the table values), an index (docs/report_pack/README.md) and docs/report_pack/numbers_check.md. `--check` runs the checks without writing.
+- Tables: data filters, valid selection, final test table incl. the hybrid, paired comparisons, pool size, length buckets, truncation, real queries (setup, metrics, comparisons), Turkish queries (metrics, comparisons), error categories, label agreement, confusion matrix, timing. Figures: test metrics by method (5 methods), MRR@10 vs pool size, length buckets, truncation, real queries, Turkish EN vs TR, error categories. The original English figures in results/ are kept unchanged.
+- numbers_check.md: 503 numbers mapped to file and field. 181 consistency checks: table CSV = summary = per-run JSON = values recomputed from the stored per-query ranks; McNemar b/c/p and ΔMRR@10 recomputed; hybrid inputs equal to Phase 6; Turkish EN ranks equal to Phase 6; error-label distribution, agreement and kappa recounted from results/error_labels_final.csv; eligible group sizes recounted from the Phase 6 ranks; filter arithmetic. 140 quoted numbers checked in README.md, CLAUDE.md, PROJE_GUNLUGU.md and the pack documents at their printed precision. Result: **0 mismatches**.
+- Hand-written drafts (the generator never touches them): report_outline_tr.md (TÜBİTAK 2209-A sections; bullet points: content, source file / table / figure, textbook section), planned_vs_actual.md (plan of 26 Oct 2026 vs. what was done; timeline; failed attempts; logged exceptions), references.md (APA 7), ai_disclosure_tr.md (CLAUDE.md §8 in Turkish, with the Turkish-query and error-label details).
+- tests/test_report_pack.py: 11 tests (number formats, CI columns in CSV, claim checker on a wrong number and a missing quote, all consistency checks and claims on the real files, table/fact wiring, final-table values, pack written to a temporary folder with 300-dpi PNGs under 5 MB and deterministic tables). pytest: 430 passed; ruff clean.
+
+**Results / findings of the number check**
+- No mismatch between results files, tables and the numbers quoted in the docs.
+- Two values need care in the report (numbers_check.md §4): (1) the Phase 3 log's "246 / 205" regex-fallback functions after filtering comes from the first prepare_data run; the current run gives valid 245 (test 205 unchanged). (2) The real-query match rate without train, 119/2,079 = 5.7%, counts raw URL matches (74 test + 45 valid); the results file also stores 107 (5.1%) matches whose function survived the data filters. Table 8 shows both.
+- The Turkish post-editing counts were recomputed from results/turkish_queries.csv: 94/100 rows identical to the draft; the 6 changed rows (52, 57, 67, 71, 84, 99) are all in Toprak's range.
+
+**Problems / failed attempts**
+- First figure versions: the pool-size labels of MiniLM and UniXcoder overlapped (the lines nearly coincide), and the error-category legend covered a bar label. Fixed by placing MiniLM's labels below its line, a taller pool-size figure with y from 0.2, and the legend below the plot. Each version was checked by looking at the PNG.
+- A patch script with a quoting error did not apply; it was rewritten and re-run (nothing was written by the failed run).
+
+**Deviations from plan / open points**
+- The original plan (Proje_Plani, 26 Oct 2026) is not in the repo; planned_vs_actual.md was written from the team's copy.
+- references.md: DOIs, page and volume numbers were added in this phase (docs/sources.md has none) and must be checked against the publishers' pages. The textbook's author/publisher is missing. The Reimers & Gurevych (2020) link to the multilingual model needs the check that docs/model_notes.md asks for. Model years are to be confirmed.
+- New decisions taken in this phase and open for team review: Turkish number format in Markdown tables and figures; figures redrawn in Turkish; a color per method (validated categorical palette, value labels on every bar); timing table from the valid runs.

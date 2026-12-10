@@ -1,0 +1,16 @@
+item,value
+Python etiket satırı,2079
+URL ile eşleşen etiket satırı (train araması dahil),1109
+Eşleşme oranı (train araması dahil),0.5334295334295335
+– bunlardan train bölümünde,990
+– bunlardan valid bölümünde,45
+– bunlardan test bölümünde,74
+Eşleşip filtrelerden geçmiş (işlenmiş valid + test verisinde) etiket satırı,107
+Sorgu sayısı,99
+Değerlendirilen sorgu (nDCG@10; en az bir g ≥ 1),95
+Recall@10 için sorgu (en az bir g ≥ 2),88
+Aday havuzu (test havuzu + etiketli fonksiyonlar),20133
+Havuza eklenen etiketli fonksiyon,486
+– bunların train bölümünden gelenleri,461
+"Gerçek sorgu uzunluğu, ortanca (sözcük)",4.0
+"Docstring sorgu uzunluğu (test), ortanca (sözcük)",9.0

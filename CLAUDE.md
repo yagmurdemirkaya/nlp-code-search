@@ -62,6 +62,7 @@ requirements.txt  requirements-dev.txt  requirements-lock.txt  .gitignore  .env.
 pyproject.toml        # tool config only (pytest pythonpath, ruff); no dependencies
 data/                 # gitignored: raw/, interim/, processed/, embeddings/, MANIFEST.json
 docs/                 # sources.md, model_notes.md, data_stats.md, leakage_check.md, ...
+docs/report_pack/     # Phase 11: report outline (TR), planned vs actual (TR), references, AI disclosure (TR), tables/, figures/, numbers_check.md
 src/
   __init__.py         # empty; makes `import src.<module>` work
   download_data.py    # pinned download, checksums, safe extraction
@@ -83,6 +84,8 @@ src/
   turkish_experiments.py # Phase 8b FINAL TEST RUN: EN vs TR on the 100 queries
   run_all.py          # reproduce all experiments with one command
   demo_search.py      # Phase 10 demo backend: BM25 c / MiniLM / RRF top-10 over the valid pool
+  report_pack.py      # Phase 11 report pack: tables, figures, numbers_check from results files
+  report_pack_claims.py # Phase 11 numbers quoted in prose docs (checked by report_pack)
 tests/                # __init__.py (empty), test_*.py
 notebooks/            # exploration only; outputs cleared before commit
 results/              # JSON metrics, CSV tables, PNG figures
@@ -184,6 +187,7 @@ app/                  # Streamlit demo (app/demo.py); .streamlit/config.toml bin
 - 2026-12-10: **Phase 10 demo** (app/demo.py; backend src/demo_search.py, not in the original layout): searches the **valid** full pool (19,791; the test split stays reserved for FINAL TEST RUNs) with the frozen BM25 c, MiniLM len 128 and the Phase 7 hybrid (RRF c = 2, depth 100, same rules as src/hybrid.py). Display ties: lower document index. If no query term is in the BM25 vocabulary, the BM25 column is empty and the hybrid uses only the MiniLM list. Code = docstring-stripped code through `mask_pii`, cut to 40 lines, shown with `st.code`; names, repository, path and URL with `st.text`. Query capped at 200 characters (input box and `clean_query`). Localhost only (.streamlit/config.toml + a loopback check in the app); usage statistics off; no downloads at start (weights only verified).
 - 2026-12-10: **Phase 10 audit** (docs/audit.md): pip-audit finds 30 advisories in the transitive dependency filelock 4.2.9 (fixed in 4.3.0), all about multi-account shared lock directories or lock classes we do not use; low risk here. Pinning filelock 4.3.0 is a dependency change and **waits for a team decision** (§5 rule 9). No real secret in the tracked tree; no full third-party function tracked; no notebook tracked.
 - 2026-12-10: **filelock pinned to 4.3.0** (team approval; supersedes "waits for a team decision" in the Phase 10 audit entry). requirements-lock.txt regenerated (only the filelock line changed); pip-audit finds no known vulnerabilities; pytest 418 passed; `run_all --quick` metrics and per-query ranks unchanged (0/1,000 differ per method). docs/data_prep.md language-filter examples now have a `source` column (function GitHub URL) for attribution (team decision); re-rendered from results/20261105_235821_prepare_data.json, no number changed.
+- 2026-12-10: **Phase 11 report pack** (docs/report_pack/; generator src/report_pack.py + src/report_pack_claims.py, not in the original layout): no new experiment; every number is read from the committed results files (`SOURCES` in src/report_pack.py). 16 tables (CSV = raw values, dot decimals; MD = Turkish number format: comma decimals, dot thousands, `%` before the number; draft Turkish captions) and 7 figures (300 dpi PNG, Turkish labels, redrawn from the table values; the original English figures in results/ are kept). docs/report_pack/numbers_check.md maps every pack number to its results file and field, re-checks the results files against each other and against values recomputed from their stored per-query ranks / labels (181 checks), and checks 140 numbers quoted in README.md, CLAUDE.md, PROJE_GUNLUGU.md and the pack documents: 0 mismatches. Two superseded or definition-dependent values are explained there (§4): the Phase 3 log's regex-fallback count 246 (first prepare_data run; current run 245) and the real-query match rate without train (119/2,079 = 5.7% raw URL matches vs 107 matches that also survive the filters). Timing table = valid timings on the MacBook (the test run was on another machine). Hand-written (never overwritten by the generator): report_outline_tr.md, planned_vs_actual.md, references.md (APA 7; DOIs/pages added in this phase, to be verified by the team), ai_disclosure_tr.md (CLAUDE.md §8 in Turkish).
 
 ## 11. Phase status
 - [x] 0 Setup, security baseline, GitHub
@@ -197,4 +201,4 @@ app/                  # Streamlit demo (app/demo.py); .streamlit/config.toml bin
 - [x] 8 Optional: Turkish queries (8a export 2026-11-28; AI drafts 2026-12-07; post-edited by Yağmur 1–50 and Toprak 51–100; 8b FINAL TEST RUN 2026-12-09)
 - [ ] 9 Error analysis (9a export done 2026-12-09; labeling subset 60 of 120; design B 2026-12-10: Claude pre-labels, verified by Yağmur 30 and Toprak 30; 9b analysis done 2026-12-10, docs/error_analysis.md; interpretation drafted with Claude Code 2026-12-10, team review pending)
 - [x] 10 README, demo, security & reproducibility audit (2026-12-10; docs/audit.md; filelock 4.3.0 pinned after team approval)
-- [ ] 11 Report pack
+- [x] 11 Report pack (2026-12-10; docs/report_pack/; the Turkish report prose is written by the team)

@@ -1,0 +1,8 @@
+code,category,bm25_fail_minilm_ok,minilm_fail_bm25_ok,both_fail,all
+1,Belirsiz / kısa sorgu,1,5,5,11
+2,Sözcük uyuşmazlığı,14,1,5,20
+3,Eşdeğer fonksiyon döndü,2,3,6,11
+4,Docstring kodu tarif etmiyor,1,1,2,4
+5,Uzun fonksiyon (kesilme),0,2,0,2
+6,Yanıltıcı fonksiyon adı,1,4,2,7
+7,Diğer,1,4,0,5
