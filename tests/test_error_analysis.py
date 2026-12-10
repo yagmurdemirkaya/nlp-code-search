@@ -170,18 +170,8 @@ def test_cases_markdown_marks_correct_and_masks() -> None:
 
 
 # --------------------------------------------------------------------------------------------
-# Label sheets
+# Category codes
 # --------------------------------------------------------------------------------------------
-
-
-def _export_and_sheets() -> tuple[pd.DataFrame, dict[str, pd.DataFrame]]:
-    df, _ = _synthetic_export()
-    base = df.astype(str)
-    sheets = {w: ea.blank_sheet(base).astype(str) for w in ea.LABELERS}
-    sheets["yagmur"]["label"] = ["1", "2", "3", "7"]
-    sheets["toprak"]["label"] = ["1", " 3 ", "3", "4"]
-    sheets["toprak"].loc[1, "notes"] = "synonym"
-    return base, sheets
 
 
 @pytest.mark.parametrize("bad", ["0", "8", "1.0", "a", "1,2"])
@@ -192,39 +182,6 @@ def test_parse_label_rejects_invalid(bad: str) -> None:
 
 def test_parse_label_accepts_codes_and_empty() -> None:
     assert [ea.parse_label(x) for x in ["", " ", "1", " 7 "]] == [None, None, 1, 7]
-
-
-def test_check_sheet_partial_and_complete() -> None:
-    base, sheets = _export_and_sheets()
-    s = sheets["yagmur"].copy()
-    s.loc[2, "label"] = ""
-    assert ea.check_sheet(s, base, complete=False) == [1, 2, None, 7]
-    with pytest.raises(ValueError, match="empty label in rows \\[3\\]"):
-        ea.check_sheet(s, base, complete=True)
-    s2 = sheets["yagmur"].iloc[::-1].reset_index(drop=True)
-    with pytest.raises(ValueError, match="differs from the export"):
-        ea.check_sheet(s2, base, complete=False)
-
-
-def test_merge_labels_fills_columns_and_combines_notes(tmp_path: Path) -> None:
-    base, sheets = _export_and_sheets()
-    merged = ea.merge_labels(base, sheets)
-    assert merged["label_yagmur"].tolist() == ["1", "2", "3", "7"]
-    assert merged["label_toprak"].tolist() == ["1", "3", "3", "4"]
-    assert merged["notes"].tolist() == ["", "toprak: synonym", "", ""]
-    with pytest.raises(ValueError, match="already filled"):
-        ea.merge_labels(merged, sheets)
-
-    path = tmp_path / "e.csv"
-    ea.write_csv_new(base, path)
-    original = ea.read_csv_text(path)
-    ea.write_merged(ea.merge_labels(original, sheets), original, path)
-    assert ea.read_csv_text(path)["label_toprak"].tolist() == ["1", "3", "3", "4"]
-
-    tampered = ea.merge_labels(original, sheets)
-    tampered.loc[0, "query"] = "changed"
-    with pytest.raises(ValueError, match="other than the label"):
-        ea.write_merged(tampered, original, path)
 
 
 # --------------------------------------------------------------------------------------------
@@ -257,7 +214,7 @@ def test_category_distribution_rejects_empty_labels() -> None:
 def test_confusion_matrix_counts_pairs() -> None:
     cm = ea.confusion_matrix(["1", "1", "2", "2", "3"], [1, 2, 2, 2, 3])
     assert cm.shape == (7, 7)
-    assert cm.index.name == "label_yagmur" and cm.columns.name == "label_toprak"
+    assert cm.index.name == "claude_label" and cm.columns.name == "final_label"
     assert cm.loc[1, 1] == 1 and cm.loc[1, 2] == 1 and cm.loc[2, 2] == 2 and cm.loc[3, 3] == 1
     assert cm.to_numpy().sum() == 5
 
@@ -326,39 +283,6 @@ def test_draw_groups_sorted_equals_sample_groups_and_subset_uses_draw_order() ->
         ea.label_subset(draw, n_per_group=9)
 
 
-def test_check_and_merge_with_subset_ids(tmp_path: Path) -> None:
-    df, _ = _synthetic_export()
-    base = df.astype(str)
-    ids = ["t-1", "t-3"]  # rows 2 and 4
-    sheets = {w: ea.blank_sheet(base, ids) for w in ea.LABELERS}
-    assert sheets["yagmur"]["row"].tolist() == ["2", "4"]
-    sheets["yagmur"]["label"] = ["2", "5"]
-    sheets["toprak"]["label"] = ["2", "1"]
-    sheets["toprak"].loc[1, "notes"] = "also 5"
-    assert ea.check_sheet(sheets["yagmur"], base, complete=True, ids=ids) == [2, 5]
-    with pytest.raises(ValueError, match="rows"):
-        ea.check_sheet(ea.blank_sheet(base), base, complete=False, ids=ids)
-    merged = ea.merge_labels(base, sheets, ids)
-    assert merged["label_yagmur"].tolist() == ["", "2", "", "5"]
-    assert merged["label_toprak"].tolist() == ["", "2", "", "1"]
-    assert merged["notes"].tolist() == ["", "", "", "toprak: also 5"]
-    lab = ea.labeled_rows(merged)
-    assert lab["id"].tolist() == ids
-    assert ea.cohens_kappa(lab["label_yagmur"], lab["label_toprak"]) == pytest.approx(
-        ea.cohens_kappa([2, 5], [2, 1])
-    )
-    pairs = ea.label_pairs(sheets)
-    assert pairs[["id", "label_yagmur", "label_toprak"]].values.tolist() == [
-        ["t-1", "2", "2"], ["t-3", "5", "1"]
-    ]  # fmt: skip
-    dist = ea.category_distribution(pairs, "label_toprak").set_index(["group", "category"])
-    assert dist.loc[("all", 1), "count"] == 1 and dist.loc[("all", 2), "count"] == 1
-    half = merged.copy()
-    half.loc[1, "label_toprak"] = ""
-    with pytest.raises(ValueError, match="only one labeler"):
-        ea.labeled_rows(half)
-
-
 def _write_subset_inputs(d: Path, n_per_group: int = 6) -> list[str]:
     """Final rank files with 10 queries per group and an export log of a seeded sample."""
     n = 30
@@ -397,7 +321,8 @@ def test_make_label_subset_writes_sheets_and_log(tmp_path: Path) -> None:
     assert all(p in (1, 2) for p in out["per_query"]["draw_position"])
     log = json.loads((tmp_path / "20261209_000000_error_analysis_export.json").read_text())
     rows = ea.export_rows_from_log(log)
-    assert ea.check_sheet(sheet, rows, complete=False, ids=out["per_query"]["ids"]) == [None] * 6
+    expected = ea.blank_sheet(rows, out["per_query"]["ids"])
+    assert sheet.equals(expected.astype(str))
 
 
 def test_make_label_subset_refuses_filled_sheet(tmp_path: Path) -> None:
@@ -407,3 +332,197 @@ def test_make_label_subset_refuses_filled_sheet(tmp_path: Path) -> None:
     ea.write_csv_new(filled, ea.sheet_path("yagmur", tmp_path))
     with pytest.raises(SystemExit, match="already holds"):
         ea.make_label_subset(tmp_path, n_per_group=6, n_label=2)
+
+
+# --------------------------------------------------------------------------------------------
+# Design B: Claude labels + human verification
+# --------------------------------------------------------------------------------------------
+
+
+def _claude_and_rows(n_per_group: int = 4) -> tuple[pd.DataFrame, pd.DataFrame, list[int]]:
+    """Synthetic subset (rows, draw positions) and a complete Claude sheet."""
+    ids, groups, rows, draw = [], [], [], []
+    for gi, g in enumerate(ea.GROUPS):
+        for k in range(n_per_group):
+            ids.append(f"test-{gi}{k:05d}")
+            groups.append(g)
+            rows.append(str(gi * 10 + k + 1))
+            draw.append(n_per_group - k)  # reversed: draw order != id order
+    ref = pd.DataFrame({"row": rows, "id": ids, "group": groups})
+    labels = [str(1 + i % 7) for i in range(len(ids))]
+    claude = ref.assign(claude_label=labels,
+                        claude_reason=[f"reason {i}" for i in range(len(ids))])  # fmt: skip
+    return claude, ref, draw
+
+
+def test_check_claude_sheet_accepts_complete_and_rejects_bad() -> None:
+    claude, ref, _ = _claude_and_rows()
+    assert ea.check_claude_sheet(claude, ref) == [int(x) for x in claude["claude_label"]]
+    bad = claude.copy()
+    bad.loc[0, "claude_label"] = ""
+    bad.loc[1, "claude_label"] = "8"
+    bad.loc[2, "claude_reason"] = " "
+    bad.loc[3, "claude_reason"] = "two\nlines"
+    with pytest.raises(ValueError) as exc:
+        ea.check_claude_sheet(bad, ref)
+    msg = str(exc.value)
+    assert "empty claude_label" in msg and "invalid label '8'" in msg
+    assert msg.count("one non-empty line") == 2
+    with pytest.raises(ValueError, match="differs"):
+        ea.check_claude_sheet(claude.iloc[::-1].reset_index(drop=True), ref)
+    with pytest.raises(ValueError, match="columns"):
+        ea.check_claude_sheet(claude.rename(columns={"claude_label": "label"}), ref)
+
+
+def test_split_for_verifiers_alternates_in_draw_order_per_group() -> None:
+    claude, ref, draw = _claude_and_rows(4)
+    split = ea.split_for_verifiers(ref["id"].tolist(), ref["group"].tolist(), draw)
+    assert set(split) == set(ea.VERIFIERS)
+    assert sorted(split["yagmur"] + split["toprak"]) == sorted(ref["id"])
+    for g in ea.GROUPS:
+        sub = ref[ref["group"] == g].assign(
+            draw=[d for d, gg in zip(draw, ref["group"], strict=True) if gg == g]
+        )
+        in_draw_order = sub.sort_values("draw")["id"].tolist()
+        assert [i for i in in_draw_order if i in split["yagmur"]] == in_draw_order[0::2]
+        assert [i for i in in_draw_order if i in split["toprak"]] == in_draw_order[1::2]
+    for v in ea.VERIFIERS:
+        assert split[v] == sorted(split[v]) and len(split[v]) == 6
+
+
+def test_split_for_verifiers_real_shape_gives_ten_per_group() -> None:
+    ids = [f"t-{i:03d}" for i in range(60)]
+    groups = [ea.GROUPS[i // 20] for i in range(60)]
+    draw = [1 + (7 * i) % 20 for i in range(60)]
+    split = ea.split_for_verifiers(ids, groups, draw)
+    for v in ea.VERIFIERS:
+        assert len(split[v]) == 30
+        assert {
+            g: sum(groups[ids.index(i)] == g for i in split[v]) for g in ea.GROUPS
+        } == dict.fromkeys(ea.GROUPS, 10)
+
+
+def _filled(claude: pd.DataFrame, ids: list[str]) -> pd.DataFrame:
+    sheet = ea.blank_verify_sheet(claude, ids)
+    sheet["verdict"] = "agree"
+    sheet["final_label"] = sheet["claude_label"]
+    return sheet
+
+
+def test_check_verify_sheet_rules_and_progress() -> None:
+    claude, ref, draw = _claude_and_rows()
+    ids = ea.split_for_verifiers(ref["id"].tolist(), ref["group"].tolist(), draw)["yagmur"]
+    blank = ea.blank_verify_sheet(claude, ids)
+    assert list(blank.columns) == list(ea.VERIFY_COLUMNS)
+    assert ea.check_verify_sheet(blank, claude, ids, complete=False) == {
+        "n_rows": 6, "done": 0, "agree": 0, "change": 0, "partial": 0, "empty": 6}  # fmt: skip
+    with pytest.raises(ValueError, match="unfinished"):
+        ea.check_verify_sheet(blank, claude, ids, complete=True)
+
+    s = _filled(claude, ids)
+    other = str(1 + int(s.loc[1, "claude_label"]) % 7)
+    s.loc[1, ["verdict", "final_label", "notes"]] = ["change", other, "query is generic"]
+    s.loc[2, ["verdict", "final_label"]] = [" agree ", ""]  # partial
+    c = ea.check_verify_sheet(s, claude, ids, complete=False)
+    assert c == {"n_rows": 6, "done": 5, "agree": 4, "change": 1, "partial": 1, "empty": 0}
+    with pytest.raises(ValueError, match="unfinished rows"):
+        ea.check_verify_sheet(s, claude, ids, complete=True)
+
+
+@pytest.mark.parametrize(
+    ("verdict", "final", "note", "match"),
+    [
+        ("agree", "other", "", "agree needs final_label = claude_label"),
+        ("change", "same", "x", "change needs a final_label other than"),
+        ("change", "other", " ", "change needs a one-line reason"),
+        ("Agree!", "same", "", "verdict"),
+        ("agree", "9", "", "final_label"),
+    ],
+)
+def test_check_verify_sheet_rejects_rule_violations(
+    verdict: str, final: str, note: str, match: str
+) -> None:
+    claude, ref, draw = _claude_and_rows()
+    ids = ea.split_for_verifiers(ref["id"].tolist(), ref["group"].tolist(), draw)["toprak"]
+    s = _filled(claude, ids)
+    same = s.loc[0, "claude_label"]
+    value = {"same": same, "other": str(1 + int(same) % 7)}.get(final, final)
+    s.loc[0, ["verdict", "final_label", "notes"]] = [verdict, value, note]
+    with pytest.raises(ValueError, match=match):
+        ea.check_verify_sheet(s, claude, ids, complete=False)
+
+
+def test_check_verify_sheet_rejects_edited_claude_cells_and_wrong_rows() -> None:
+    claude, ref, draw = _claude_and_rows()
+    split = ea.split_for_verifiers(ref["id"].tolist(), ref["group"].tolist(), draw)
+    s = _filled(claude, split["yagmur"])
+    s.loc[0, "claude_label"] = str(1 + int(s.loc[0, "claude_label"]) % 7)
+    with pytest.raises(ValueError, match="claude_label"):
+        ea.check_verify_sheet(s, claude, split["yagmur"], complete=False)
+    with pytest.raises(ValueError, match="rows"):
+        ea.check_verify_sheet(_filled(claude, split["toprak"]), claude, split["yagmur"], False)
+
+
+def test_merge_verified_and_agreement() -> None:
+    claude, ref, draw = _claude_and_rows()
+    split = ea.split_for_verifiers(ref["id"].tolist(), ref["group"].tolist(), draw)
+    sheets = {v: _filled(claude, split[v]) for v in ea.VERIFIERS}
+    t = sheets["toprak"]
+    new = str(1 + int(t.loc[0, "claude_label"]) % 7)
+    t.loc[0, ["verdict", "final_label", "notes"]] = ["change", new, "really vocabulary"]
+    final = ea.merge_verified(claude, sheets, split)
+    assert list(final.columns) == list(ea.FINAL_COLUMNS)
+    assert final["id"].tolist() == claude["id"].tolist()
+    changed = final[final["verdict"] == "change"]
+    assert changed["id"].tolist() == [t.loc[0, "id"]] and changed["verifier"].tolist() == ["toprak"]
+    assert changed["final_label"].tolist() == [new]
+
+    a = ea.verification_agreement(final)
+    assert a["overall"] == {"n": 12, "agree": 11, "rate": pytest.approx(11 / 12)}
+    assert a["per_verifier"]["yagmur"]["agree"] == 6
+    assert a["per_verifier"]["toprak"] == {"n": 6, "agree": 5, "rate": pytest.approx(5 / 6)}
+    g = final.set_index("id").loc[t.loc[0, "id"], "group"]
+    assert a["per_group"][g]["agree"] == 3 and a["per_group"][g]["n"] == 4
+    assert a["cohens_kappa_claude_vs_final"] == pytest.approx(
+        ea.cohens_kappa(final["claude_label"], final["final_label"])
+    )
+    assert sum(map(sum, a["confusion_matrix"]["counts"])) == 12
+
+    with pytest.raises(ValueError, match="exactly once"):
+        ea.merge_verified(claude, sheets, {"yagmur": split["yagmur"], "toprak": split["yagmur"]})
+    incomplete = dict(sheets, yagmur=ea.blank_verify_sheet(claude, split["yagmur"]))
+    with pytest.raises(ValueError, match="unfinished"):
+        ea.merge_verified(claude, incomplete, split)
+
+
+def test_make_verify_check_and_merge_end_to_end(tmp_path: Path) -> None:
+    claude, ref, draw = _claude_and_rows()
+    pq = {"ids": ref["id"].tolist(), "groups": ref["group"].tolist(),
+          "rows": [int(r) for r in ref["row"]], "draw_position": draw}  # fmt: skip
+    subset = {"per_query": pq}
+    (tmp_path / "20261209_000000_error_analysis_label_subset.json").write_text(json.dumps(subset))
+    ea.write_csv_new(claude, tmp_path / ea.CLAUDE_SHEET_NAME)
+    out = ea.make_verify_sheets(tmp_path)
+    assert sum(len(out["assignment"][v]["ids"]) for v in ea.VERIFIERS) == 12
+    with pytest.raises(SystemExit, match="refusing"):
+        ea.make_verify_sheets(tmp_path)
+    assignment = ea.read_assignment(tmp_path)
+    claude_back = ea.read_csv_text(tmp_path / ea.CLAUDE_SHEET_NAME)
+    for v in ea.VERIFIERS:
+        path = ea.verify_sheet_path(v, tmp_path)
+        blank = ea.read_csv_text(path)
+        assert ea.check_verify_sheet(blank, claude_back, assignment[v], False)["empty"] == 6
+        path.unlink()
+        ea.write_csv_new(_filled(claude_back, assignment[v]), path)
+    result = ea.merge_verify(tmp_path)
+    assert result["agreement"]["overall"]["agree"] == 12
+    assert result["agreement"]["cohens_kappa_claude_vs_final"] == pytest.approx(1.0)
+    assert len(ea.read_csv_text(tmp_path / ea.FINAL_LABELS_NAME)) == 12
+    assert len(list(tmp_path.glob("*_error_analysis_verification.json"))) == 1
+    with pytest.raises(SystemExit, match="refusing"):
+        ea.merge_verify(tmp_path)
+
+
+def test_verify_sheet_path_rejects_unknown_verifier() -> None:
+    with pytest.raises(ValueError, match="unknown verifier"):
+        ea.verify_sheet_path("claude")

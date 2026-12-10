@@ -27,17 +27,34 @@ test results to sample failures.
   labeler outside the repo; ``python -m src.error_analysis verify`` checks a copy against the
   SHA-256 in the export log.
 
-Phase 9b (labels)
------------------
+Phase 9b (labels): design B, AI pre-labels + human verification
+---------------------------------------------------------------
 Only a labeling subset is labeled: the first :data:`LABEL_N_PER_GROUP` ids of each group in the
-seeded draw order (60 rows; ``python -m src.error_analysis subset`` writes the blank sheets and
-``results/<ts>_error_analysis_label_subset.json``; Decisions log 2026-12-09). Each labeler fills
-only their own sheet (one category code 1–7 per row, see docs/error_labeling_guide.md) without
-looking at the other's. ``python -m src.error_analysis
-check --labeler <name>`` validates one sheet; ``python -m src.error_analysis merge`` validates both
-complete sheets and writes them into the label columns of ``results/error_analysis.csv`` (every
-other cell must be unchanged). :func:`category_distribution`, :func:`cohens_kappa` and
-:func:`confusion_matrix` analyse the merged labels.
+seeded draw order (60 rows; ``results/<ts>_error_analysis_label_subset.json``; Decisions log
+2026-12-09). Design B (Decisions log 2026-12-10, before any human label existed) replaces the two
+blind human labelers:
+
+1. Claude labels all 60 rows in ``results/error_labels_claude.csv`` (:data:`CLAUDE_COLUMNS`: one
+   code 1–7 and a one-sentence reason per row, from docs/error_labeling_guide.md and the cases
+   file).
+2. ``python -m src.error_analysis make-verify`` splits the rows between the two verifiers, 10 per
+   group each, alternating within each group in the seeded draw order (:func:`split_for_verifiers`),
+   and writes ``results/error_verify_<name>.csv`` (:data:`VERIFY_COLUMNS`) and
+   ``results/<ts>_error_analysis_verify_split.json``. It never overwrites.
+3. Each verifier fills ``verdict`` (agree / change), ``final_label`` and, for a change, ``notes``.
+   ``python -m src.error_analysis check-verify --verifier <name>`` validates a sheet and reports
+   progress; it writes nothing.
+4. ``python -m src.error_analysis merge-verify`` (both sheets complete) writes the final label table
+   ``results/error_labels_final.csv`` and ``results/<ts>_error_analysis_verification.json`` with
+   the agreement rate (overall, per verifier, per group) and Cohen's kappa between Claude's labels
+   and the final labels (:func:`verification_agreement`). Verifiers saw Claude's label first, so
+   agreement is biased upwards (anchoring).
+
+None of these steps needs the gitignored export files. :func:`category_distribution`,
+:func:`cohens_kappa` and :func:`confusion_matrix` analyse the labels. The earlier blind-labeling
+sheets (``results/error_labels_<name>.csv``) and their check/merge/subset commands were
+retired unused; :func:`export` and :func:`make_label_subset` (already run, kept as a record)
+document how the sample and the subset were produced.
 """
 
 from __future__ import annotations
@@ -45,7 +62,6 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import os
 import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -89,10 +105,22 @@ EXPORT_CSV = RESULTS_DIR / EXPORT_CSV_NAME
 CASES_MD = RESULTS_DIR / CASES_MD_NAME
 EXPORT_LOG_GLOB = "*_error_analysis_export.json"
 SUBSET_LOG_GLOB = "*_error_analysis_label_subset.json"
+# Blind-labeling design (retired 2026-12-10, never used): kept because the export CSV (checksummed)
+# has these columns and `export`/`subset` wrote these sheets.
 LABELERS = ("yagmur", "toprak")
 LABEL_COLUMNS: tuple[str, str] = ("label_yagmur", "label_toprak")
 NOTES_COLUMN = "notes"
 SHEET_COLUMNS = ("row", "id", "group", "label", "notes")
+
+# Design B: Claude pre-labels, two humans verify (Decisions log 2026-12-10).
+CLAUDE_SHEET_NAME = "error_labels_claude.csv"
+CLAUDE_COLUMNS = ("row", "id", "group", "claude_label", "claude_reason")
+VERIFIERS = ("yagmur", "toprak")
+VERIFY_COLUMNS = (*CLAUDE_COLUMNS, "verdict", "final_label", "notes")
+VERDICTS = ("agree", "change")
+VERIFY_SPLIT_LOG_GLOB = "*_error_analysis_verify_split.json"
+FINAL_LABELS_NAME = "error_labels_final.csv"
+FINAL_COLUMNS = (*CLAUDE_COLUMNS, "verifier", "verdict", "final_label", "notes")
 
 CATEGORIES: dict[int, str] = {
     1: "ambiguous_or_short_query",
@@ -624,7 +652,7 @@ def make_label_subset(
 
 
 # --------------------------------------------------------------------------------------------
-# Phase 9b: label sheets
+# Phase 9b: Claude labels and human verification (design B)
 # --------------------------------------------------------------------------------------------
 
 
@@ -638,102 +666,269 @@ def parse_label(value: object) -> int | None:
     return int(text)
 
 
-def check_sheet(
-    sheet: pd.DataFrame, export: pd.DataFrame, complete: bool, ids: Sequence[str] | None = None
-) -> list[int | None]:
-    """Validate a label sheet against the export; return its labels (None = empty).
+def verify_sheet_path(verifier: str, results_dir: Path = RESULTS_DIR) -> Path:
+    """``results/error_verify_<verifier>.csv``."""
+    if verifier not in VERIFIERS:
+        raise ValueError(f"unknown verifier {verifier!r}; expected one of {VERIFIERS}")
+    return results_dir / f"error_verify_{verifier}.csv"
 
-    Checks: columns :data:`SHEET_COLUMNS`; the same ``row``, ``id``, ``group`` in the same order
-    as the export rows to label (:func:`labeling_rows`: all rows, or only ``ids``); every label
-    empty or a code 1–7; with ``complete``, no empty label.
-    """
-    if list(sheet.columns) != list(SHEET_COLUMNS):
-        raise ValueError(f"sheet columns must be {list(SHEET_COLUMNS)}, got {list(sheet.columns)}")
-    ref = labeling_rows(export, ids)
+
+def _same_rows(sheet: pd.DataFrame, ref: pd.DataFrame, cols: Sequence[str], what: str) -> None:
     if len(sheet) != len(ref):
-        raise ValueError(f"sheet has {len(sheet)} rows, expected {len(ref)}")
-    for col in ("row", "id", "group"):
-        if sheet[col].astype(str).tolist() != ref[col].tolist():
-            raise ValueError(f"sheet column {col!r} differs from the export (rows or order)")
+        raise ValueError(f"{what} has {len(sheet)} rows, expected {len(ref)}")
+    for col in cols:
+        if sheet[col].astype(str).tolist() != ref[col].astype(str).tolist():
+            raise ValueError(f"{what}: column {col!r} differs from the reference (rows or order)")
+
+
+def check_claude_sheet(sheet: pd.DataFrame, rows: pd.DataFrame) -> list[int]:
+    """Validate Claude's sheet against ``rows`` (``row, id, group`` of the labeling subset, in
+    export order); return its labels.
+
+    Every row needs a code 1–7 and a non-empty one-line reason.
+    """
+    if list(sheet.columns) != list(CLAUDE_COLUMNS):
+        raise ValueError(f"Claude sheet columns must be {list(CLAUDE_COLUMNS)}, "
+                         f"got {list(sheet.columns)}")  # fmt: skip
+    _same_rows(sheet, rows, ("row", "id", "group"), "Claude sheet")
     labels, errors = [], []
-    for i, v in enumerate(sheet["label"], 1):
+    for row, lab, reason in zip(sheet["row"], sheet["claude_label"], sheet["claude_reason"],
+                                strict=True):  # fmt: skip
         try:
-            labels.append(parse_label(v))
+            code = parse_label(lab)
         except ValueError as exc:
-            errors.append(f"row {i}: {exc}")
+            errors.append(f"row {row}: {exc}")
+            continue
+        if code is None:
+            errors.append(f"row {row}: empty claude_label")
+        text = str(reason).strip()
+        if not text or "\n" in text:
+            errors.append(f"row {row}: claude_reason must be one non-empty line")
+        labels.append(code)
     if errors:
         raise ValueError("; ".join(errors))
-    if complete and (empty := [i for i, x in enumerate(labels, 1) if x is None]):
-        raise ValueError(f"empty label in rows {empty}")
     return labels
 
 
-def merge_labels(
-    export: pd.DataFrame, sheets: Mapping[str, pd.DataFrame], ids: Sequence[str] | None = None
-) -> pd.DataFrame:
-    """Export with ``label_<name>`` filled from each complete sheet and ``notes`` combined.
+def split_for_verifiers(
+    ids: Sequence[str], groups: Sequence[str], draw_position: Sequence[int]
+) -> dict[str, list[str]]:
+    """Assign each id to a verifier: within each group, in draw order, alternately
+    :data:`VERIFIERS` [0], [1], [0], ... Returns verifier -> ids (sorted)."""
+    if not len(ids) == len(groups) == len(draw_position):
+        raise ValueError("ids, groups and draw_position differ in length")
+    out: dict[str, list[str]] = {v: [] for v in VERIFIERS}
+    for g in GROUPS:
+        members = sorted((p, i) for i, gg, p in zip(ids, groups, draw_position, strict=True)
+                         if gg == g)  # fmt: skip
+        for k, (_, qid) in enumerate(members):
+            out[VERIFIERS[k % len(VERIFIERS)]].append(qid)
+    return {v: sorted(x) for v, x in out.items()}
 
-    With ``ids``, sheets hold only those rows; the other export rows keep empty labels. The
-    export's label and notes columns must still be empty. Notes become
-    ``"<name>: <note> | <name>: <note>"`` (labelers without a note are left out).
+
+def blank_verify_sheet(claude: pd.DataFrame, ids: Sequence[str]) -> pd.DataFrame:
+    """Verification sheet: Claude's rows for ``ids`` (Claude order) plus empty ``verdict``,
+    ``final_label``, ``notes``."""
+    wanted = set(ids)
+    if missing := wanted - set(claude["id"].astype(str)):
+        raise ValueError(f"ids not in the Claude sheet: {sorted(missing)}")
+    part = claude[claude["id"].astype(str).isin(wanted)].astype(str).reset_index(drop=True)
+    return part.assign(verdict="", final_label="", notes="")[list(VERIFY_COLUMNS)]
+
+
+def latest_log(results_dir: Path, pattern: str) -> Path:
+    """Newest ``results/<ts>_<name>.json`` matching ``pattern`` (timestamps sort as text)."""
+    logs = sorted(results_dir.glob(pattern))
+    if not logs:
+        raise FileNotFoundError(f"no {pattern} in {results_dir}")
+    return logs[-1]
+
+
+def make_verify_sheets(results_dir: Path = RESULTS_DIR) -> dict:
+    """Write both blank verification sheets from Claude's sheet and log the split.
+
+    The rows are the newest labeling subset; Claude's sheet must be complete. Never overwrites.
     """
-    if set(sheets) != set(LABELERS):
-        raise ValueError(f"need one sheet per labeler {LABELERS}")
-    for col in (*LABEL_COLUMNS, NOTES_COLUMN):
-        if export[col].astype(str).str.strip().ne("").any():
-            raise ValueError(f"export column {col!r} is already filled; refusing to merge")
-    out = export.copy()
-    pos = {i: k for k, i in enumerate(export["id"].astype(str))}
-    notes: list[list[str]] = [[] for _ in range(len(out))]
-    for who in LABELERS:
-        sheet = sheets[who]
-        labels = check_sheet(sheet, export, complete=True, ids=ids)
-        col = [""] * len(out)
-        for qid, lab, note in zip(sheet["id"].astype(str), labels, sheet["notes"], strict=True):
-            col[pos[qid]] = str(lab)
-            if str(note).strip():
-                notes[pos[qid]].append(f"{who}: {str(note).strip()}")
-        out[f"label_{who}"] = col
-    out[NOTES_COLUMN] = [" | ".join(n) for n in notes]
+    targets = [verify_sheet_path(v, results_dir) for v in VERIFIERS]
+    if existing := [p.name for p in targets if p.exists()]:
+        raise SystemExit(f"refusing to overwrite existing verification sheets: {existing}")
+    subset_path = latest_log(results_dir, SUBSET_LOG_GLOB)
+    pq = json.loads(subset_path.read_text(encoding="utf-8"))["per_query"]
+    rows = pd.DataFrame({"row": [str(r) for r in pq["rows"]], "id": pq["ids"],
+                         "group": pq["groups"]})  # fmt: skip
+    claude_path = results_dir / CLAUDE_SHEET_NAME
+    claude = read_csv_text(claude_path)
+    labels = check_claude_sheet(claude, rows)
+    split = split_for_verifiers(pq["ids"], pq["groups"], pq["draw_position"])
+    for v, path in zip(VERIFIERS, targets, strict=True):
+        write_csv_new(blank_verify_sheet(claude, split[v]), path)
+    ts = make_timestamp()
+    by_id = dict(zip(claude["id"], claude["row"], strict=True))
+    out = {
+        "name": "error_analysis_verify_split", "split": "test", "pool_size": "full",
+        "n_queries": len(rows),
+        "note": "Labeling design B: Claude pre-labels, humans verify. No metric computed.",
+        "rule": "within each group, in the seeded draw order of the labeling subset, rows go "
+                f"alternately to {list(VERIFIERS)} (10 per group each)",
+        "subset_log": subset_path.name,
+        "claude_sheet_sha256": sha256_file(claude_path),
+        "claude_label_counts": {str(c): labels.count(c) for c in CATEGORY_CODES},
+        "sheets_sha256": {p.name: sha256_file(p) for p in targets},
+        "assignment": {v: {"ids": split[v], "rows": [int(by_id[i]) for i in split[v]]}
+                       for v in VERIFIERS},
+        "timestamp": ts,
+    }  # fmt: skip
+    path = results_dir / f"{ts}_error_analysis_verify_split.json"
+    with path.open("x", encoding="utf-8") as fh:
+        fh.write(dumps_result(out))
+    print(f"verification sheets: {', '.join(p.name for p in targets)} -> {path.name}")
     return out
 
 
-def labeled_rows(merged: pd.DataFrame) -> pd.DataFrame:
-    """Rows of a merged export that carry labels from both labelers (the labeling subset)."""
-    a, b = (merged[c].astype(str).str.strip() for c in LABEL_COLUMNS)
-    both, one = (a != "") & (b != ""), (a != "") ^ (b != "")
-    if one.any():
-        raise ValueError(f"rows labeled by only one labeler: {merged.loc[one, 'row'].tolist()}")
-    return merged[both].reset_index(drop=True)
+def check_verify_sheet(
+    sheet: pd.DataFrame, claude: pd.DataFrame, ids: Sequence[str], complete: bool
+) -> dict[str, int]:
+    """Validate one verification sheet; return progress counts. Writes nothing.
+
+    Checks: columns :data:`VERIFY_COLUMNS`; ``row, id, group, claude_label, claude_reason`` equal
+    to Claude's sheet for the verifier's ``ids`` (same order); ``verdict`` empty, ``agree`` or
+    ``change``; ``final_label`` empty or a code 1–7; agree -> final_label = claude_label; change
+    -> final_label != claude_label and a note. A row with only one of verdict/final_label filled
+    counts as ``partial``. With ``complete``, every row must be done.
+
+    Returns ``n_rows, done, agree, change, partial, empty``. Raises ValueError listing all errors.
+    """
+    if list(sheet.columns) != list(VERIFY_COLUMNS):
+        raise ValueError(f"sheet columns must be {list(VERIFY_COLUMNS)}, got {list(sheet.columns)}")
+    _same_rows(sheet, blank_verify_sheet(claude, ids), CLAUDE_COLUMNS, "verification sheet")
+    counts = dict.fromkeys(("done", "agree", "change", "partial", "empty"), 0)
+    errors, open_rows = [], []
+    for r in sheet.astype(str).itertuples(index=False):
+        verdict, note = r.verdict.strip(), r.notes.strip()
+        try:
+            final = parse_label(r.final_label)
+        except ValueError as exc:
+            errors.append(f"row {r.row}: final_label: {exc}")
+            continue
+        if verdict and verdict not in VERDICTS:
+            errors.append(f"row {r.row}: verdict {r.verdict!r} must be one of {list(VERDICTS)}")
+            continue
+        if not verdict and final is None:
+            counts["empty"] += 1
+            open_rows.append(r.row)
+            continue
+        if not verdict or final is None:
+            counts["partial"] += 1
+            open_rows.append(r.row)
+            continue
+        claude_label = int(r.claude_label)
+        if verdict == "agree" and final != claude_label:
+            errors.append(f"row {r.row}: agree needs final_label = claude_label ({claude_label})")
+        elif verdict == "change" and final == claude_label:
+            errors.append(f"row {r.row}: change needs a final_label other than {claude_label}")
+        elif verdict == "change" and not note:
+            errors.append(f"row {r.row}: change needs a one-line reason in notes")
+        else:
+            counts["done"] += 1
+            counts[verdict] += 1
+    if errors:
+        raise ValueError("; ".join(errors))
+    if complete and open_rows:
+        raise ValueError(f"unfinished rows (empty or partial): {open_rows}")
+    return {"n_rows": len(sheet), **counts}
 
 
-def label_pairs(sheets: Mapping[str, pd.DataFrame]) -> pd.DataFrame:
-    """``row, id, group, label_yagmur, label_toprak`` from two complete sheets of the same rows
-    (for 9b without the gitignored export)."""
-    a, b = (sheets[w] for w in LABELERS)
-    for col in ("row", "id", "group"):
-        if a[col].astype(str).tolist() != b[col].astype(str).tolist():
-            raise ValueError(f"the two sheets differ in column {col!r}")
-    out = a[["row", "id", "group"]].astype(str).reset_index(drop=True)
-    for who, sheet in zip(LABELERS, (a, b), strict=True):
-        labels = [parse_label(x) for x in sheet["label"]]
-        if any(x is None for x in labels):
-            raise ValueError(f"{who}: sheet has empty labels")
-        out[f"label_{who}"] = [str(x) for x in labels]
+def read_assignment(results_dir: Path = RESULTS_DIR) -> dict[str, list[str]]:
+    """Verifier -> ids from the newest verify-split log."""
+    log = json.loads(latest_log(results_dir, VERIFY_SPLIT_LOG_GLOB).read_text(encoding="utf-8"))
+    return {v: list(log["assignment"][v]["ids"]) for v in VERIFIERS}
+
+
+def merge_verified(
+    claude: pd.DataFrame,
+    sheets: Mapping[str, pd.DataFrame],
+    assignment: Mapping[str, Sequence[str]],
+) -> pd.DataFrame:
+    """Final label table (:data:`FINAL_COLUMNS`, Claude's row order) from both complete sheets.
+
+    Every Claude row must be assigned to exactly one verifier.
+    """
+    if set(sheets) != set(VERIFIERS) or set(assignment) != set(VERIFIERS):
+        raise ValueError(f"need one sheet and one assignment per verifier {VERIFIERS}")
+    assigned = [i for v in VERIFIERS for i in assignment[v]]
+    if sorted(assigned) != sorted(claude["id"].astype(str)) or len(set(assigned)) != len(assigned):
+        raise ValueError("the assignment must cover every Claude row exactly once")
+    parts = []
+    for v in VERIFIERS:
+        check_verify_sheet(sheets[v], claude, assignment[v], complete=True)
+        part = sheets[v].astype(str).copy()
+        part["verifier"] = v
+        part["verdict"] = part["verdict"].str.strip()
+        part["final_label"] = part["final_label"].str.strip()
+        part["notes"] = part["notes"].str.strip()
+        parts.append(part)
+    merged = pd.concat(parts).set_index("id").loc[claude["id"].astype(str)].reset_index()
+    return merged[list(FINAL_COLUMNS)]
+
+
+def verification_agreement(final: pd.DataFrame) -> dict:
+    """Agreement of the verifiers with Claude: agree count and rate overall, per verifier and
+    per group; Cohen's kappa and confusion matrix (rows = Claude, columns = final)."""
+
+    def rate(sel: pd.Series) -> dict:
+        n = int(sel.sum())
+        agree = int((final.loc[sel, "verdict"] == "agree").sum())
+        return {"n": n, "agree": agree, "rate": agree / n if n else float("nan")}
+
+    everything = pd.Series(True, index=final.index)
+    cm = confusion_matrix(final["claude_label"], final["final_label"])
+    return {
+        "overall": rate(everything),
+        "per_verifier": {v: rate(final["verifier"] == v) for v in VERIFIERS},
+        "per_group": {g: rate(final["group"] == g) for g in GROUPS},
+        "cohens_kappa_claude_vs_final": cohens_kappa(final["claude_label"], final["final_label"]),
+        "confusion_matrix": {"rows": "claude_label", "columns": "final_label",
+                             "categories": list(CATEGORY_CODES),
+                             "counts": cm.to_numpy().tolist()},
+    }  # fmt: skip
+
+
+def merge_verify(results_dir: Path = RESULTS_DIR) -> dict:
+    """Validate both complete sheets, write the final label table and the agreement log."""
+    out_path = results_dir / FINAL_LABELS_NAME
+    if out_path.exists():
+        raise SystemExit(f"refusing to overwrite {out_path.name}")
+    claude = read_csv_text(results_dir / CLAUDE_SHEET_NAME)
+    assignment = read_assignment(results_dir)
+    sheets = {v: read_csv_text(verify_sheet_path(v, results_dir)) for v in VERIFIERS}
+    final = merge_verified(claude, sheets, assignment)
+    write_csv_new(final, out_path)
+    ts = make_timestamp()
+    out = {
+        "name": "error_analysis_verification", "split": "test", "pool_size": "full",
+        "n_queries": len(final),
+        "note": "Labeling design B (AI pre-labeled, human-verified). Agreement is biased upwards: "
+                "verifiers saw Claude's label first (anchoring). No retrieval metric computed.",
+        "inputs_sha256": {CLAUDE_SHEET_NAME: sha256_file(results_dir / CLAUDE_SHEET_NAME),
+                          **{verify_sheet_path(v).name: sha256_file(verify_sheet_path(v,
+                             results_dir)) for v in VERIFIERS}},
+        "output": {FINAL_LABELS_NAME: sha256_file(out_path)},
+        "agreement": verification_agreement(final),
+        "timestamp": ts,
+        "per_query": {"ids": final["id"].tolist(),
+                      "claude_label": [int(x) for x in final["claude_label"]],
+                      "final_label": [int(x) for x in final["final_label"]],
+                      "verifier": final["verifier"].tolist()},
+    }  # fmt: skip
+    path = results_dir / f"{ts}_error_analysis_verification.json"
+    with path.open("x", encoding="utf-8") as fh:
+        fh.write(dumps_result(out))
+    a = out["agreement"]
+    print(
+        f"wrote {out_path.name} and {path.name}: agree {a['overall']['agree']}/"
+        f"{a['overall']['n']}, kappa {a['cohens_kappa_claude_vs_final']:.3f}"
+    )
     return out
-
-
-def write_merged(merged: pd.DataFrame, original: pd.DataFrame, path: Path) -> None:
-    """Replace ``path`` with ``merged`` after checking that only label/notes cells changed."""
-    keep = [c for c in original.columns if c not in (*LABEL_COLUMNS, NOTES_COLUMN)]
-    if list(merged.columns) != list(original.columns) or not merged[keep].equals(original[keep]):
-        raise ValueError("merge would change cells other than the label/notes columns")
-    tmp = path.with_suffix(".csv.tmp")
-    write_csv_new(merged, tmp)
-    if not read_csv_text(tmp)[keep].equals(read_csv_text(path)[keep]):
-        tmp.unlink()
-        raise ValueError("re-read check failed; nothing written")
-    os.replace(tmp, path)
 
 
 # --------------------------------------------------------------------------------------------
@@ -779,7 +974,7 @@ def confusion_matrix(
     labels_a: Sequence[object],
     labels_b: Sequence[object],
     categories: Sequence[int] = CATEGORY_CODES,
-    names: tuple[str, str] = LABEL_COLUMNS,
+    names: tuple[str, str] = ("claude_label", "final_label"),
 ) -> pd.DataFrame:
     """Counts of (A label, B label) pairs: rows = A (``names[0]``), columns = B, all categories."""
     a, b = _codes(labels_a, categories), _codes(labels_b, categories)
@@ -803,7 +998,8 @@ def cohens_kappa(
 ) -> float:
     """Cohen's kappa = (p_o − p_e) / (1 − p_e) (textbook §3.9).
 
-    p_o = observed agreement; p_e = sum over categories of the product of the two labelers'
+    Used for Claude's labels vs the verified final labels. p_o = observed agreement; p_e = sum
+    over categories of the product of the two label sources'
     marginal proportions. Returns NaN when p_e = 1 (both labelers used one and the same single
     category for every item: kappa is undefined). Raises on empty input or empty labels.
     """
@@ -827,34 +1023,29 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("export", help="Phase 9a: write the error analysis export (never overwrites)")
-    chk = sub.add_parser("check", help="validate one labeler's sheet (writes nothing)")
-    chk.add_argument("--labeler", required=True, choices=LABELERS)
     sub.add_parser("verify", help="check the two gitignored export files against the export log")
-    sub.add_parser("subset", help="rewrite the blank label sheets with the 60-row labeling subset")
-    sub.add_parser("merge", help="write both complete sheets into results/error_analysis.csv")
+    sub.add_parser("make-verify", help="write both blank verification sheets from Claude's sheet")
+    chk = sub.add_parser("check-verify", help="validate one verification sheet (writes nothing)")
+    chk.add_argument("--verifier", required=True, choices=VERIFIERS)
+    sub.add_parser("merge-verify", help="both sheets complete: write the final label table")
     args = parser.parse_args(argv)
 
     if args.cmd == "export":
         export()
-        return
-    if args.cmd == "subset":
-        make_label_subset()
-        return
-    if args.cmd == "verify":
+    elif args.cmd == "verify":
         for name, sha in verify_export_files().items():
             print(f"{name}: OK (SHA-256 {sha})")
-        return
-    base = read_csv_text(EXPORT_CSV)
-    ids = latest_subset_ids()  # None: label all export rows
-    if args.cmd == "check":
-        labels = check_sheet(read_csv_text(sheet_path(args.labeler)), base, False, ids)
-        filled = sum(x is not None for x in labels)
-        print(f"{args.labeler}: sheet valid, {filled}/{len(labels)} rows labeled")
-        return
-    verify_export_files(names=(EXPORT_CSV_NAME,))  # merge only into the unmodified export
-    merged = merge_labels(base, {w: read_csv_text(sheet_path(w)) for w in LABELERS}, ids)
-    write_merged(merged, base, EXPORT_CSV)
-    print(f"merged {len(labeled_rows(merged))} labeled rows into {EXPORT_CSV.name}")
+    elif args.cmd == "make-verify":
+        make_verify_sheets()
+    elif args.cmd == "check-verify":
+        ids = read_assignment()[args.verifier]
+        claude = read_csv_text(RESULTS_DIR / CLAUDE_SHEET_NAME)
+        c = check_verify_sheet(read_csv_text(verify_sheet_path(args.verifier)), claude, ids, False)
+        print(f"{args.verifier}: sheet valid, {c['done']}/{c['n_rows']} rows done "
+              f"(agree {c['agree']}, change {c['change']}; partial {c['partial']}, "
+              f"empty {c['empty']})")  # fmt: skip
+    else:
+        merge_verify()
 
 
 if __name__ == "__main__":
