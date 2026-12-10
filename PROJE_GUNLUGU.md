@@ -694,3 +694,22 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 - Yağmur verified her 30 rows (10 per group) in results/error_verify_yagmur.csv. `python -m src.error_analysis check-verify --verifier yagmur`: sheet valid, 30/30 done, **agree 27, change 3**.
 - Changes (claude_label → final_label): row 44 (test-003591, minilm_fail_bm25_ok) 2 → 7; row 86 (test-003626, both_fail) 7 → 2; row 104 (test-011429, both_fail) 1 → 2. Reasons are in the sheet's `notes`.
 - Toprak's 30 rows are still pending; `merge-verify` (final labels, agreement, kappa) has not been run.
+
+## 2026-12-10 — Phase 9b: verification merged, category distribution, illustrative cases
+
+**Author:** Yağmur Demirkaya (code, analysis files and docs by Claude Code; labels verified by the team; interpretation to be written by the team)
+
+**What was done**
+- Branch `phase-9b-analysis` from an up-to-date main, merging `phase-9-verify-yagmur` and `phase-9-verify-toprak` (no conflicts). Toprak's branch held only the verification sheet and no log entry, so this entry records it. Toprak verified 30 rows in results/error_verify_toprak.csv: **agree 28, change 2**, with row 88 (test-003936, both_fail) 2 → 6 and row 105 (test-011483, both_fail) 2 → 4. No verdict, label or note was changed while merging.
+- `check-verify` passed for both sheets (yagmur 30/30, agree 27 / change 3; toprak 30/30, agree 28 / change 2).
+- `merge-verify` wrote results/error_labels_final.csv and results/20261210_140950_error_analysis_verification.json. Agreement with Claude's pre-labels: **55/60 = 91.7%** overall; Yağmur 27/30, Toprak 28/30. By group: BM25 fails 20/20, MiniLM fails 19/20, both fail 16/20. **Cohen's kappa (Claude vs final) = 0.895** (p_o 0.917, p_e 0.210). Anchoring bias applies (verifiers saw the AI label first).
+- New command `python -m src.error_analysis analyze`, with `select_cases`, `distribution_markdown`, `plot_distribution`, `case_details` and `analyze`. It writes results/20261210_141203_error_analysis_{9b.json, distribution.csv, distribution.md, fig_categories_by_group.png} (300 dpi; grouped bars with the categories on the x axis and one bar per failure group; the n = 60 caveat is in the figure and the caption). It reads the gitignored export only for the case details, after checking its SHA-256. It never overwrites.
+- Final distribution (BM25 fails / MiniLM fails / both fail, n = 20 each): 1 ambiguous/short 1/5/5; 2 vocabulary mismatch 14/1/5; 3 equivalent function 2/3/6; 4 docstring ≠ code 1/1/2; 5 truncated 0/2/0; 6 misleading name 1/4/2; 7 other 1/4/0.
+- Illustrative cases. Rule (from the Phase 9b prompt, fixed before the distribution was computed): per group, the 2 most frequent final categories, with count ties going to the lower code; for each, the first case in the seeded draw order. Two ties were resolved by the rule: MiniLM fails 6 vs 7 (4 each), and both fail 1 vs 2 (5 each). The cases are test-002049 (2), test-010163 (3), test-014925 (1), test-020364 (6), test-011292 (3) and test-007837 (1). They are shown with query (mask_pii applied, nothing masked), function names, repository attribution and ranks; no code is shown.
+- docs/error_analysis.md: sample, design, agreement and kappa, confusion matrix, the 5 changed rows, distribution table and figure, the 6 cases, limitations, and an **empty "Interpretation (written by the team)" section**.
+- tests: 3 new tests (case rule with ties and draw order, markdown table and PNG, case details with masking). pytest: 409 passed; ruff check clean.
+
+**Deviations / problems**
+- The first figure render had overlapping category labels on the x axis. Those four uncommitted output files (timestamp 20261210_141149) were deleted, the labels were wrapped, and `analyze` was re-run (20261210_141203). The numbers did not change.
+- Claude's pre-label counts were already in the Phase 9a log before the case rule was fixed. The rule itself came from the user's prompt and does not depend on the counts beyond what it states.
+- The "All" column weights the three groups equally (20 each), so it is not an estimate over all test failures.

@@ -526,3 +526,68 @@ def test_make_verify_check_and_merge_end_to_end(tmp_path: Path) -> None:
 def test_verify_sheet_path_rejects_unknown_verifier() -> None:
     with pytest.raises(ValueError, match="unknown verifier"):
         ea.verify_sheet_path("claude")
+
+
+# --------------------------------------------------------------------------------------------
+# Phase 9b analysis
+# --------------------------------------------------------------------------------------------
+
+
+def _final_table() -> tuple[pd.DataFrame, dict[str, int]]:
+    """Group 0: labels 2,2,3,3,1 (tie 2/3 -> 2 first); group 1: 5,5,5,6; group 2: 7,4,4."""
+    spec = {ea.GROUPS[0]: [2, 3, 2, 3, 1], ea.GROUPS[1]: [6, 5, 5, 5], ea.GROUPS[2]: [7, 4, 4]}
+    rows, draw = [], {}
+    k = 0
+    for g, labels in spec.items():
+        for j, lab in enumerate(labels):
+            i = f"t-{k:03d}"
+            rows.append({"id": i, "group": g, "claude_label": str(lab), "final_label": str(lab)})
+            draw[i] = len(labels) - j  # reverse: later rows come first in draw order
+            k += 1
+    return pd.DataFrame(rows), draw
+
+
+def test_select_cases_rule_ties_and_draw_order() -> None:
+    final, draw = _final_table()
+    cases = ea.select_cases(final, draw)
+    got = [(c["group"], c["category"], c["count_in_group"], c["id"]) for c in cases]
+    assert got == [
+        (
+            ea.GROUPS[0],
+            2,
+            2,
+            "t-002",
+        ),  # 2 and 3 tied at 2 -> lower code first; later row drawn first
+        (ea.GROUPS[0], 3, 2, "t-003"),
+        (ea.GROUPS[1], 5, 3, "t-008"),
+        (ea.GROUPS[1], 6, 1, "t-005"),
+        (ea.GROUPS[2], 4, 2, "t-011"),
+        (ea.GROUPS[2], 7, 1, "t-009"),
+    ]
+
+
+def test_distribution_markdown_and_figure(tmp_path: Path) -> None:
+    final, _ = _final_table()
+    dist = ea.category_distribution(final, "final_label")
+    md = ea.distribution_markdown(dist)
+    assert md.count("\n") == 2 + len(ea.CATEGORY_CODES) + 1
+    assert "| 2 | vocabulary_mismatch | 2 (40%) | 0 (0%) | 0 (0%) | 2 (17%) |" in md
+    assert md.rstrip().endswith("| | **n** | 5 | 4 | 3 | 12 |")
+    path = ea.plot_distribution(dist, tmp_path / "fig.png")
+    assert path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_case_details_masks_query_and_names_top1() -> None:
+    cases = [{"group": ea.GROUPS[2], "category": 4, "id": "t-1"}]
+    export = pd.DataFrame({"id": ["t-1"], "query": ["mail me at someone@example.com now"],
+                           "rank_bm25_c": ["12"], "rank_minilm": ["30"],
+                           "bm25_c_top1_id": ["t-2"], "minilm_top1_id": ["t-3"]})  # fmt: skip
+    processed = pd.DataFrame({"id": ["t-1", "t-2", "t-3"], "repo": ["a/x", "b/y", "c/z"],
+                              "func_name": ["f", "g", "h"]})  # fmt: skip
+    (d,) = ea.case_details(cases, export, processed)
+    assert "someone@example.com" not in d["query"]
+    assert (d["func_name"], d["repo"], d["rank_bm25_c"], d["rank_minilm"]) == ("f", "a/x", 12, 30)
+    assert d["failing_top1"] == {
+        "bm25_c": {"id": "t-2", "func_name": "g", "repo": "b/y"},
+        "minilm": {"id": "t-3", "func_name": "h", "repo": "c/z"},
+    }
