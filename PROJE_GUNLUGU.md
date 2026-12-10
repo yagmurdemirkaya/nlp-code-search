@@ -686,3 +686,11 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 - This replaces the human–human kappa planned on 2026-12-09. Agreement between Claude and the verifiers is not inter-annotator agreement between independent humans, and anchoring inflates it.
 - Several cases fit more than one category. Claude picked the first category in the decision order and named the second cause in the reason ("also 5", "also 1", "also 2"). Borderline choices worth a close look: rows 3 and 42 (label 4 for a partly wrong or noisy query), 50 and 55 (label 5 although the name is visible), and the "wrapper/caller does the same job" cases labeled 3 (9, 47, 61, 102, 119).
 - results/error_analysis_cases.md still tells readers to label in error_labels_<name>.csv. It is checksummed and gitignored, so it was not regenerated; the guide is authoritative.
+
+## 2026-12-10 — Phase 9: Yağmur's verification of 30 AI pre-labels
+
+**Author:** Yağmur Demirkaya (verifier); check, commit and log entry by Claude Code
+
+- Yağmur verified her 30 rows (10 per group) in results/error_verify_yagmur.csv. `python -m src.error_analysis check-verify --verifier yagmur`: sheet valid, 30/30 done, **agree 27, change 3**.
+- Changes (claude_label → final_label): row 44 (test-003591, minilm_fail_bm25_ok) 2 → 7; row 86 (test-003626, both_fail) 7 → 2; row 104 (test-011429, both_fail) 1 → 2. Reasons are in the sheet's `notes`.
+- Toprak's 30 rows are still pending; `merge-verify` (final labels, agreement, kappa) has not been run.
