@@ -55,7 +55,21 @@ Details (architecture, max length, pooling, training data) are in `docs/model_no
 
 | Package / code | Version | License | Used for |
 |----------------|---------|---------|----------|
-| See `requirements.txt` | pinned | TBD (Phase 10 audit) | — |
+| numpy | 2.4.6 | BSD-3-Clause (bundled parts: 0BSD, MIT, Zlib, CC0-1.0) | Arrays, dense search |
+| scipy | 1.17.1 | BSD-3-Clause | Sparse BM25 matrices |
+| pandas | 3.1.1 | BSD-3-Clause | Tables |
+| pyarrow | 26.0.1 | Apache-2.0 | Parquet I/O |
+| huggingface_hub | 2.4.0 | Apache-2.0 | Pinned downloads of data and model files |
+| torch | 2.15.0 | Package metadata: Apache-2.0 AND BSD-2/3-Clause AND MIT AND others (bundled components) | Model inference |
+| transformers | 5.22.1 | Apache-2.0 | UniXcoder (RobertaModel), tokenizers |
+| safetensors | 0.8.0 | Apache-2.0 | Weight loading (no pickle) |
+| matplotlib | 3.11.2 | Matplotlib license (PSF-based) | Figures |
+| tqdm | 4.70.1 | MPL-2.0 AND MIT | Progress bars |
+| streamlit | 1.66.1 | Apache-2.0 | Demo app (app/demo.py) |
+| pytest / ruff / pip-audit (dev) | 9.2.0 / 0.17.4 / 2.10.1 | MIT / MIT / Apache-2.0 | Tests, lint, dependency audit |
+
+Licenses above are read from each installed package's metadata (`License-Expression`, `License` or
+classifiers) in Phase 10; transitive packages are pinned in `requirements-lock.txt` and not listed.
 | UniXcoder official usage: microsoft/CodeBERT `UniXcoder/unixcoder.py`, `UniXcoder/downstream-tasks/code-search/model.py` (https://github.com/microsoft/CodeBERT) | commit `c0de43d3aaf38e89290f1efb771f8de845e7a489` | MIT | Encoder-only input format and mean pooling, re-implemented (not copied) in `src/dense_search.py` `UniXcoderEncoder` |
 | sentence-transformers (Reimers & Gurevych, 2019; https://github.com/UKPLab/sentence-transformers) | 6.2.0 | Apache-2.0 | Loading and encoding all-MiniLM-L6-v2 |
 | bm25s (Lù, 2024; https://github.com/xhluca/bm25s) | 0.3.16 | MIT | Cross-check of our BM25 scores only (Phase 4); not used for reported runs |
