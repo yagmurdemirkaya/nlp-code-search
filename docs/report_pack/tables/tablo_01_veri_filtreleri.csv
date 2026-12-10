@@ -1,0 +1,7 @@
+step,valid_removed,valid_remaining,test_removed,test_remaining
+Ham veri,–,23107,–,22176
+Boş / kullanılamaz sorgu veya docstring,462,22645,349,21827
+Sorgu 3 sözcükten kısa,777,21868,462,21365
+Latin dışı yazı (pay > %15),83,21785,37,21328
+Birebir aynı kod,0,21785,0,21328
+Birden çok fonksiyonda aynı sorgu,1994,19791,1681,19647

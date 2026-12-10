@@ -1,0 +1,7 @@
+scope,n,agree,rate
+Tümü,60,55,0.9166666666666666
+Doğrulayıcı: Yağmur Demirkaya,30,27,0.9
+Doğrulayıcı: Toprak Tahir Omaç,30,28,0.9333333333333333
+"Grup: BM25 başarısız, MiniLM başarılı",20,20,1.0
+"Grup: MiniLM başarısız, BM25 başarılı",20,19,0.95
+Grup: İkisi de başarısız,20,16,0.8
