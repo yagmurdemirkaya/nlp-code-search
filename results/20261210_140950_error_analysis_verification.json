@@ -1,0 +1,137 @@
+{
+  "name": "error_analysis_verification",
+  "split": "test",
+  "pool_size": "full",
+  "n_queries": 60,
+  "note": "Labeling design B (AI pre-labeled, human-verified). Agreement is biased upwards: verifiers saw Claude's label first (anchoring). No retrieval metric computed.",
+  "inputs_sha256": {
+    "error_labels_claude.csv": "cd7e89daa3d3f55b18c8a49e2785d86b5880dc40742769066aee89117446e279",
+    "error_verify_yagmur.csv": "3405430997efda70dae93375b51de242a535bb3cbda65f0d29e85d5a7a89310e",
+    "error_verify_toprak.csv": "18e465a410ea327573eceb67e658a3aac45e31add2f7a35153f410dbde09059f"
+  },
+  "output": {
+    "error_labels_final.csv": "5e297169e0b3e8be3d9b68fbc53cf7a1b94021e333b6c2ea63aa5033fef0261f"
+  },
+  "agreement": {
+    "overall": {
+      "n": 60,
+      "agree": 55,
+      "rate": 0.9166666666666666
+    },
+    "per_verifier": {
+      "yagmur": {
+        "n": 30,
+        "agree": 27,
+        "rate": 0.9
+      },
+      "toprak": {
+        "n": 30,
+        "agree": 28,
+        "rate": 0.9333333333333333
+      }
+    },
+    "per_group": {
+      "bm25_fail_minilm_ok": {
+        "n": 20,
+        "agree": 20,
+        "rate": 1.0
+      },
+      "minilm_fail_bm25_ok": {
+        "n": 20,
+        "agree": 19,
+        "rate": 0.95
+      },
+      "both_fail": {
+        "n": 20,
+        "agree": 16,
+        "rate": 0.8
+      }
+    },
+    "cohens_kappa_claude_vs_final": 0.8945147679324894,
+    "confusion_matrix": {
+      "rows": "claude_label",
+      "columns": "final_label",
+      "categories": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        [
+          11,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          18,
+          0,
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          11,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          6,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          4
+        ]
+      ]
+    }
+  },
+  "timestamp": "20261210_140950",
+  "per_query": {
+    "ids": ["test-001371","test-001945","test-002012","test-002049","test-002932","test-004304","test-005084","test-010163","test-010686","test-010714","test-011783","test-012601","test-014187","test-014386","test-015627","test-018426","test-018718","test-019548","test-020482","test-021418","test-000838","test-003591","test-004200","test-005136","test-006133","test-006661","test-007052","test-008987","test-012751","test-013863","test-014244","test-014530","test-014925","test-016072","test-016483","test-016599","test-016835","test-017337","test-017466","test-020364","test-002569","test-003626","test-003936","test-003941","test-006978","test-007712","test-007837","test-009074","test-009119","test-010051","test-011292","test-011429","test-011483","test-014823","test-015429","test-015631","test-015659","test-016133","test-017218","test-021290"],
+    "claude_label": [2,4,2,2,1,2,3,3,2,2,7,2,2,2,2,6,2,2,2,2,4,2,7,3,6,5,7,5,3,2,6,1,1,7,3,1,1,1,6,6,2,7,2,3,1,1,1,3,2,3,3,1,2,6,3,2,4,1,1,3],
+    "final_label": [2,4,2,2,1,2,3,3,2,2,7,2,2,2,2,6,2,2,2,2,4,7,7,3,6,5,7,5,3,2,6,1,1,7,3,1,1,1,6,6,2,2,6,3,1,1,1,3,2,3,3,2,4,6,3,2,4,1,1,3],
+    "verifier": ["yagmur","toprak","toprak","toprak","toprak","toprak","yagmur","yagmur","yagmur","yagmur","yagmur","yagmur","toprak","toprak","toprak","yagmur","toprak","yagmur","toprak","yagmur","yagmur","yagmur","toprak","toprak","yagmur","yagmur","toprak","toprak","toprak","toprak","yagmur","toprak","yagmur","yagmur","yagmur","toprak","toprak","yagmur","yagmur","toprak","toprak","yagmur","toprak","yagmur","toprak","toprak","yagmur","toprak","toprak","yagmur","toprak","yagmur","toprak","yagmur","toprak","yagmur","toprak","yagmur","yagmur","yagmur"]
+  }
+}

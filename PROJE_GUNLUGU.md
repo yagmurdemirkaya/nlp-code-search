@@ -686,3 +686,51 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 - This replaces the human–human kappa planned on 2026-12-09. Agreement between Claude and the verifiers is not inter-annotator agreement between independent humans, and anchoring inflates it.
 - Several cases fit more than one category. Claude picked the first category in the decision order and named the second cause in the reason ("also 5", "also 1", "also 2"). Borderline choices worth a close look: rows 3 and 42 (label 4 for a partly wrong or noisy query), 50 and 55 (label 5 although the name is visible), and the "wrapper/caller does the same job" cases labeled 3 (9, 47, 61, 102, 119).
 - results/error_analysis_cases.md still tells readers to label in error_labels_<name>.csv. It is checksummed and gitignored, so it was not regenerated; the guide is authoritative.
+
+## 2026-12-10 — Phase 9: Yağmur's verification of 30 AI pre-labels
+
+**Author:** Yağmur Demirkaya (verifier); check, commit and log entry by Claude Code
+
+- Yağmur verified her 30 rows (10 per group) in results/error_verify_yagmur.csv. `python -m src.error_analysis check-verify --verifier yagmur`: sheet valid, 30/30 done, **agree 27, change 3**.
+- Changes (claude_label → final_label): row 44 (test-003591, minilm_fail_bm25_ok) 2 → 7; row 86 (test-003626, both_fail) 7 → 2; row 104 (test-011429, both_fail) 1 → 2. Reasons are in the sheet's `notes`.
+- Toprak's 30 rows are still pending; `merge-verify` (final labels, agreement, kappa) has not been run.
+
+## 2026-12-10 — Phase 9b: verification merged, category distribution, illustrative cases
+
+**Author:** Yağmur Demirkaya (code, analysis files and docs by Claude Code; labels verified by the team; interpretation to be written by the team)
+
+**What was done**
+- Branch `phase-9b-analysis` from an up-to-date main, merging `phase-9-verify-yagmur` and `phase-9-verify-toprak` (no conflicts). Toprak's branch held only the verification sheet and no log entry, so this entry records it. Toprak verified 30 rows in results/error_verify_toprak.csv: **agree 28, change 2**, with row 88 (test-003936, both_fail) 2 → 6 and row 105 (test-011483, both_fail) 2 → 4. No verdict, label or note was changed while merging.
+- `check-verify` passed for both sheets (yagmur 30/30, agree 27 / change 3; toprak 30/30, agree 28 / change 2).
+- `merge-verify` wrote results/error_labels_final.csv and results/20261210_140950_error_analysis_verification.json. Agreement with Claude's pre-labels: **55/60 = 91.7%** overall; Yağmur 27/30, Toprak 28/30. By group: BM25 fails 20/20, MiniLM fails 19/20, both fail 16/20. **Cohen's kappa (Claude vs final) = 0.895** (p_o 0.917, p_e 0.210). Anchoring bias applies (verifiers saw the AI label first).
+- New command `python -m src.error_analysis analyze`, with `select_cases`, `distribution_markdown`, `plot_distribution`, `case_details` and `analyze`. It writes results/20261210_141203_error_analysis_{9b.json, distribution.csv, distribution.md, fig_categories_by_group.png} (300 dpi; grouped bars with the categories on the x axis and one bar per failure group; the n = 60 caveat is in the figure and the caption). It reads the gitignored export only for the case details, after checking its SHA-256. It never overwrites.
+- Final distribution (BM25 fails / MiniLM fails / both fail, n = 20 each): 1 ambiguous/short 1/5/5; 2 vocabulary mismatch 14/1/5; 3 equivalent function 2/3/6; 4 docstring ≠ code 1/1/2; 5 truncated 0/2/0; 6 misleading name 1/4/2; 7 other 1/4/0.
+- Illustrative cases. Rule (from the Phase 9b prompt, fixed before the distribution was computed): per group, the 2 most frequent final categories, with count ties going to the lower code; for each, the first case in the seeded draw order. Two ties were resolved by the rule: MiniLM fails 6 vs 7 (4 each), and both fail 1 vs 2 (5 each). The cases are test-002049 (2), test-010163 (3), test-014925 (1), test-020364 (6), test-011292 (3) and test-007837 (1). They are shown with query (mask_pii applied, nothing masked), function names, repository attribution and ranks; no code is shown.
+- docs/error_analysis.md: sample, design, agreement and kappa, confusion matrix, the 5 changed rows, distribution table and figure, the 6 cases, limitations, and an **empty "Interpretation (written by the team)" section**.
+- tests: 3 new tests (case rule with ties and draw order, markdown table and PNG, case details with masking). pytest: 409 passed; ruff check clean.
+
+**Deviations / problems**
+- The first figure render had overlapping category labels on the x axis. Those four uncommitted output files (timestamp 20261210_141149) were deleted, the labels were wrapped, and `analyze` was re-run (20261210_141203). The numbers did not change.
+- Claude's pre-label counts were already in the Phase 9a log before the case rule was fixed. The rule itself came from the user's prompt and does not depend on the counts beyond what it states.
+- The "All" column weights the three groups equally (20 each), so it is not an estimate over all test failures.
+
+## 2026-12-10 — Phase 9b: draft interpretation, tie-break record, AI disclosure wording
+
+**Author:** Yağmur Demirkaya (interpretation text, docs and log drafted with Claude Code; to be reviewed by the team)
+
+**What was done**
+- docs/error_analysis.md §7, renamed to plain "Interpretation": two short paragraphs **drafted with Claude Code and to be reviewed by the team** (marked as such in the section). Facts only from results/error_labels_final.csv, results/20261210_140950_error_analysis_verification.json and the distribution table: (1) dominant category per failure group (BM25 fails: vocabulary mismatch 14/20; MiniLM fails: no dominant category, ambiguous/short 5/20; both fail: equivalent function 6/20) and what category 3 (11/60) means for single-answer evaluation; (2) limitations: n = 60, anchoring bias (55/60, kappa 0.895), lowest agreement in the both-fail group (16/20, 4 of the 5 changes).
+- Illustrative-case tie-break recorded correctly: "equal counts → lower category code" was a mechanical rule added after the ties appeared; it affects only which examples are shown, no number. docs/error_analysis.md §5 and the `CASE_RULE` text in src/error_analysis.py now say so; Decisions log entry added.
+- Generative-AI disclosure wording (CLAUDE.md §8, Decisions log) now covers documentation drafts as well as code, Turkish query drafts and error-analysis pre-labels.
+
+**Deviations / problems**
+- The previous Phase 9b entry and the first version of docs/error_analysis.md §5 said the tie-break was part of the rule fixed before the distribution; that was inaccurate and is corrected here (append-only: the earlier entry is not edited). results/20261210_141203_error_analysis_9b.json still contains the old `case_rule` text; result files are not edited, and no number changes.
+- The earlier plan was an interpretation written entirely by the team; it is now a Claude Code draft for team review.
+
+## 2026-12-10 — Phase 9b: tie-break correction withdrawn, §7 header
+
+**Author:** Yağmur Demirkaya (check, edits and log entry by Claude Code)
+
+- Git history check: the tie-break in `CASE_RULE`/`select_cases` and results/20261210_141203_error_analysis_9b.json were committed together (3c7a6da), and the result file's `case_rule` text already contains the tie-break. The history therefore cannot show that the tie-break was added after the ties appeared; the records written at the time say it was pre-fixed. The previous entry's correction was based on a misreading and is withdrawn (Decisions log). The original wording of docs/error_analysis.md §5 and `CASE_RULE` is restored (identical to 3c7a6da). The previous entry is not edited.
+- docs/error_analysis.md §7: the "Drafted with Claude Code" line is removed, and the header stays the plain "Interpretation". The previous log entry and the AI disclosure in CLAUDE.md §8 record that the text was drafted with Claude Code for team review.
+

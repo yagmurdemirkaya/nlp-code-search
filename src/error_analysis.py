@@ -50,7 +50,13 @@ blind human labelers:
    and the final labels (:func:`verification_agreement`). Verifiers saw Claude's label first, so
    agreement is biased upwards (anchoring).
 
-None of these steps needs the gitignored export files. :func:`category_distribution`,
+5. ``python -m src.error_analysis analyze`` (Phase 9b) writes the final category distribution per
+   group (``results/<ts>_error_analysis_distribution.{csv,md}``), a 300-dpi grouped bar figure
+   and ``results/<ts>_error_analysis_9b.json`` with the illustrative cases chosen by
+   :data:`CASE_RULE` (query masked with ``mask_pii``, function names, repositories, ranks; no
+   code). Only this step reads the gitignored export (checksum-verified), for the case details.
+
+Steps 1–4 do not need the gitignored export files. :func:`category_distribution`,
 :func:`cohens_kappa` and :func:`confusion_matrix` analyse the labels. The earlier blind-labeling
 sheets (``results/error_labels_<name>.csv``) and their check/merge/subset commands were
 retired unused; :func:`export` and :func:`make_label_subset` (already run, kept as a record)
@@ -63,6 +69,7 @@ import argparse
 import csv
 import json
 import re
+import textwrap
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -132,6 +139,24 @@ CATEGORIES: dict[int, str] = {
     7: "other",
 }
 CATEGORY_CODES = tuple(CATEGORIES)
+
+# Phase 9b analysis
+VERIFICATION_LOG_GLOB = "*_error_analysis_verification.json"
+DPI = 300
+GROUP_LABELS = {"bm25_fail_minilm_ok": "BM25 fails", "minilm_fail_bm25_ok": "MiniLM fails",
+                "both_fail": "Both fail", GROUP_ALL: "All"}  # fmt: skip
+# Same hues as the Phase 6 figures (BM25 c orange, MiniLM green); palette validated (CVD/normal).
+GROUP_COLORS = {"bm25_fail_minilm_ok": "#eb6834", "minilm_fail_bm25_ok": "#1baf7a",
+                "both_fail": "#2a78d6"}  # fmt: skip
+FAILING_METHODS = {"bm25_fail_minilm_ok": ("bm25_c",), "minilm_fail_bm25_ok": ("minilm",),
+                   "both_fail": ("bm25_c", "minilm")}  # fmt: skip
+N_CASE_CATEGORIES = 2
+CASE_RULE = (
+    "Fixed in the Phase 9b prompt, before the final distribution was computed: for each group, "
+    "the 2 most frequent final categories (count ties -> lower category code); for each of them, "
+    "the case with that final label that came first in the seeded draw order (lowest "
+    "draw_position in the labeling subset log). 6 cases."
+)
 CUT_MARKER = "\n# ======== MiniLM 128-token cut: MiniLM does not see the code below ========\n"
 
 
@@ -1014,6 +1039,176 @@ def cohens_kappa(
     return float((p_o - p_e) / (1.0 - p_e))
 
 
+def select_cases(
+    final: pd.DataFrame,
+    draw_position: Mapping[str, int],
+    n_categories: int = N_CASE_CATEGORIES,
+) -> list[dict]:
+    """Illustrative cases by the pre-fixed rule :data:`CASE_RULE`.
+
+    Per group (in :data:`GROUPS` order): the ``n_categories`` most frequent final categories
+    (count ties -> lower category code); for each, the case with that final label that came first
+    in the seeded draw order (lowest ``draw_position``). Returns one dict per case.
+    """
+    out = []
+    for g in GROUPS:
+        sub = final[final["group"].astype(str) == g]
+        labels = _codes(sub["final_label"].tolist(), CATEGORY_CODES)
+        ids = sub["id"].astype(str).tolist()
+        counts = {int(c): int((labels == c).sum()) for c in np.unique(labels)}
+        cats = sorted(counts, key=lambda c: (-counts[c], c))[:n_categories]
+        for c in cats:
+            cand = [i for i, lab in zip(ids, labels, strict=True) if lab == c]
+            first = min(cand, key=lambda i: int(draw_position[i]))
+            out.append({"group": g, "category": c, "name": CATEGORIES[c],
+                        "count_in_group": counts[c], "id": first,
+                        "draw_position": int(draw_position[first])})  # fmt: skip
+    return out
+
+
+def distribution_markdown(dist: pd.DataFrame, groups: Sequence[str] = GROUPS) -> str:
+    """Markdown table of :func:`category_distribution`: one row per category, ``count (share)``
+    per group and for all rows; a final ``n`` row."""
+    cols = [*groups, GROUP_ALL]
+    head = ["code", "category", *(GROUP_LABELS.get(g, g) for g in cols)]
+    lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for c in CATEGORY_CODES:
+        cells = [str(c), CATEGORIES[c]]
+        for g in cols:
+            r = dist[(dist["group"] == g) & (dist["category"] == c)].iloc[0]
+            cells.append(f"{int(r['count'])} ({r['share']:.0%})")
+        lines.append("| " + " | ".join(cells) + " |")
+    n = [str(int(dist.loc[dist["group"] == g, "count"].sum())) for g in cols]
+    lines.append("| | **n** | " + " | ".join(n) + " |")
+    return "\n".join(lines) + "\n"
+
+
+def plot_distribution(dist: pd.DataFrame, path: Path, groups: Sequence[str] = GROUPS) -> Path:
+    """300-dpi grouped bar chart: categories on x, one bar per failure group (counts, labelled)."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    plt.rcParams.update({"font.size": 8, "axes.titlesize": 9, "legend.fontsize": 7})
+    fig, ax = plt.subplots(figsize=(7.0, 3.6))
+    x = np.arange(len(CATEGORY_CODES))
+    width = 0.8 / len(groups)
+    for j, g in enumerate(groups):
+        sub = dist[dist["group"] == g].set_index("category").loc[list(CATEGORY_CODES)]
+        n = int(sub["count"].sum())
+        xs = x + (j - (len(groups) - 1) / 2) * width
+        bars = ax.bar(xs, sub["count"], width * 0.92, color=GROUP_COLORS[g], edgecolor="white",
+                      linewidth=1, label=f"{GROUP_LABELS[g]} (n = {n})")  # fmt: skip
+        for b, k in zip(bars, sub["count"], strict=True):
+            ax.annotate(str(int(k)), (b.get_x() + b.get_width() / 2, b.get_height()),
+                        xytext=(0, 2), textcoords="offset points", ha="center", va="bottom",
+                        fontsize=6.5, color="#0b0b0b")  # fmt: skip
+    ticks = [f"{c}\n" + textwrap.fill(CATEGORIES[c].replace("_", " "), 14) for c in CATEGORY_CODES]
+    ax.set_xticks(x, ticks, fontsize=6.5)
+    ax.set_ylabel("cases (of 20 per group)")
+    ax.set_ylim(0, float(dist.loc[dist["group"] != GROUP_ALL, "count"].max()) + 2)
+    ax.set_title("Final error category by failure group (AI pre-labeled, human-verified)")
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.yaxis.grid(True, color="#e4e3df", linewidth=0.6)
+    ax.set_axisbelow(True)
+    fig.legend(loc="lower center", ncols=len(groups), frameon=False, bbox_to_anchor=(0.5, 0.0))
+    fig.text(0.5, 0.07, "n = 60 (20 per group): tendencies only. Fail = correct function "
+             "not in the top 10 (test, full pool).", ha="center", fontsize=6.5,
+             color="#52514e")  # fmt: skip
+    fig.tight_layout(rect=(0, 0.11, 1, 1))
+    fig.savefig(path, dpi=DPI, facecolor="white")
+    plt.close(fig)
+    return path
+
+
+def case_details(
+    cases: Sequence[Mapping], export: pd.DataFrame, processed: pd.DataFrame
+) -> list[dict]:
+    """Add query, names, repositories and ranks to :func:`select_cases` output (no code).
+
+    Query text passes through :func:`mask_pii`. The failing method's top-1 is the first entry of
+    the export's recomputed top-3 list (display ties: lower document index).
+    """
+    ex = export.set_index("id")
+    meta = processed.set_index("id")[["repo", "func_name"]]
+    out = []
+    for c in cases:
+        e = ex.loc[c["id"]]
+        tops = {}
+        for m in FAILING_METHODS[c["group"]]:
+            tid = str(e[top_columns(m, 1)[0]])
+            tops[m] = {"id": tid, "func_name": str(meta.loc[tid, "func_name"]),
+                       "repo": str(meta.loc[tid, "repo"])}  # fmt: skip
+        out.append({**c, "query": mask_pii(str(e["query"])),
+                    "func_name": str(meta.loc[c["id"], "func_name"]),
+                    "repo": str(meta.loc[c["id"], "repo"]),
+                    "rank_bm25_c": int(e["rank_bm25_c"]), "rank_minilm": int(e["rank_minilm"]),
+                    "failing_top1": tops})  # fmt: skip
+    return out
+
+
+def analyze(results_dir: Path = RESULTS_DIR) -> dict:
+    """Phase 9b: category distribution (table, CSV, figure) and the illustrative cases.
+
+    Reads the final label table (checked against the newest verification log), the labeling
+    subset log (draw order) and, for the case details only, the gitignored export (checked against
+    its log) and the processed test split (names and repositories; no metric computed).
+    """
+    from src.prepare_data import load_processed
+
+    final_path = results_dir / FINAL_LABELS_NAME
+    vlog_path = latest_log(results_dir, VERIFICATION_LOG_GLOB)
+    vlog = json.loads(vlog_path.read_text(encoding="utf-8"))
+    if sha256_file(final_path) != vlog["output"][FINAL_LABELS_NAME]:
+        raise ValueError(f"{FINAL_LABELS_NAME} does not match {vlog_path.name}")
+    final = read_csv_text(final_path)
+    subset_path = latest_log(results_dir, SUBSET_LOG_GLOB)
+    pq = json.loads(subset_path.read_text(encoding="utf-8"))["per_query"]
+    draw_position = dict(zip(pq["ids"], pq["draw_position"], strict=True))
+
+    dist = category_distribution(final, "final_label")
+    dist_claude = category_distribution(final, "claude_label")
+    cases = select_cases(final, draw_position)
+    verify_export_files(results_dir)
+    export_df = read_csv_text(results_dir / EXPORT_CSV_NAME)
+    cases = case_details(cases, export_df, load_processed("test"))
+
+    ts = make_timestamp()
+    csv_path = results_dir / f"{ts}_error_analysis_distribution.csv"
+    md_path = results_dir / f"{ts}_error_analysis_distribution.md"
+    fig_path = results_dir / f"{ts}_error_analysis_fig_categories_by_group.png"
+    if existing := [p.name for p in (csv_path, md_path, fig_path) if p.exists()]:
+        raise SystemExit(f"refusing to overwrite {existing}")
+    write_csv_new(dist, csv_path)
+    with md_path.open("x", encoding="utf-8") as fh:
+        fh.write(distribution_markdown(dist))
+    plot_distribution(dist, fig_path)
+
+    payload = {
+        "name": "error_analysis_9b", "split": "test", "pool_size": "full",
+        "n_queries": len(final),
+        "method": "error categories, AI pre-labeled (Claude) and human-verified",
+        "note": "Descriptive label counts of 60 sampled failures; no retrieval metric computed. "
+                "n = 60 (20 per group): tendencies only.",
+        "inputs": {FINAL_LABELS_NAME: sha256_file(final_path), "verification_log": vlog_path.name,
+                   "subset_log": subset_path.name},
+        "agreement": vlog["agreement"],
+        "distribution_final": dist.to_dict(orient="records"),
+        "distribution_claude": dist_claude.to_dict(orient="records"),
+        "case_rule": CASE_RULE,
+        "cases": cases,
+        "outputs": {p.name: sha256_file(p) for p in (csv_path, md_path, fig_path)},
+        "timestamp": ts,
+        "per_query": {"ids": final["id"].tolist(), "groups": final["group"].tolist(),
+                      "final_label": [int(x) for x in final["final_label"]]},
+    }  # fmt: skip
+    path = write_result("error_analysis_9b", payload, ts=ts)
+    print(f"wrote {path.name}, {csv_path.name}, {md_path.name}, {fig_path.name}")
+    return payload
+
+
 # --------------------------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------------------------
@@ -1028,6 +1223,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     chk = sub.add_parser("check-verify", help="validate one verification sheet (writes nothing)")
     chk.add_argument("--verifier", required=True, choices=VERIFIERS)
     sub.add_parser("merge-verify", help="both sheets complete: write the final label table")
+    sub.add_parser("analyze", help="Phase 9b: distribution table/figure and illustrative cases")
     args = parser.parse_args(argv)
 
     if args.cmd == "export":
@@ -1044,8 +1240,10 @@ def main(argv: Sequence[str] | None = None) -> None:
         print(f"{args.verifier}: sheet valid, {c['done']}/{c['n_rows']} rows done "
               f"(agree {c['agree']}, change {c['change']}; partial {c['partial']}, "
               f"empty {c['empty']})")  # fmt: skip
-    else:
+    elif args.cmd == "merge-verify":
         merge_verify()
+    else:
+        analyze()
 
 
 if __name__ == "__main__":
