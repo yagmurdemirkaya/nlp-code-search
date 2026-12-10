@@ -1,7 +1,7 @@
 # Security and reproducibility audit (Phase 10, 2026-12-10)
 
 Branch `phase-10-readme-demo-audit`, on top of main `c80d36f`. Scope: the git-tracked tree
-(170 files including this phase's new files), the dependency set in `.venv` /
+(171 files including this phase's new files and this report), the dependency set in `.venv` /
 `requirements-lock.txt`, and a clean-clone reproduction. Commands were run from the repository
 root with `.venv/bin/python`.
 
@@ -104,4 +104,40 @@ lists variable names only; a reviewer should confirm that by opening it.
 
 ## 6. Reproducibility (clean clone)
 
-_Filled in after the run below._
+Procedure (same MacBook, Apple Silicon, MPS; 2026-12-10):
+
+1. `git clone --branch phase-10-readme-demo-audit` of the pushed branch (commit `7771668`) into a
+   temporary folder outside the project, with no data/ and no cached models or embeddings.
+2. A fresh venv from the base interpreter (Homebrew Python 3.11.18, not the project's `.venv`),
+   then `pip install -r requirements-lock.txt`. `pip freeze` of the new venv equals the lock
+   file exactly.
+3. `pytest` before any data: **408 passed, 10 skipped**. The skips are the tests that need the
+   processed data or model weights.
+4. `python -m src.run_all --quick`: downloaded CodeSearchNet valid/test and both models at the
+   pinned revisions, prepared the data and ran the four frozen methods on the valid 1k pool.
+   **Exit 0, 369 s** (most of it downloads and embedding without a cache).
+5. `pytest` again with data and weights present: **418 passed, 0 skipped**.
+
+**Data.** All 27 entries of the clone's data/MANIFEST.json (raw parquet, interim and processed
+files, pools, model files) have the same SHA-256 as ours. The processed valid/test parquet and
+the pool files are byte-identical. Filter counts are the same (valid 23,107 → 19,791, test
+22,176 → 19,647; regex fallback 290 / 225).
+
+**Metrics.** Quick run, valid 1k pool. Ours: `results/quick/20261210_204621_quick_valid_*`;
+clone: its own `results/quick/20261210_205535_quick_valid_*`. Both folders are gitignored.
+
+| Method | Ours MRR@10 / R@1 / R@10 | Clone MRR@10 / R@1 / R@10 | Per-query ranks differing |
+|---|---|---|---|
+| BM25 (a) | 0.4537 / 0.3920 / 0.5930 | 0.4537 / 0.3920 / 0.5930 | 0 / 1,000 |
+| BM25 (c) | 0.7156 / 0.6440 / 0.8520 | 0.7156 / 0.6440 / 0.8520 | 0 / 1,000 |
+| MiniLM (len 128) | 0.8268 / 0.7620 / 0.9350 | 0.8268 / 0.7620 / 0.9350 | 0 / 1,000 |
+| UniXcoder (len 128) | 0.8015 / 0.7270 / 0.9270 | 0.8015 / 0.7270 / 0.9270 | 0 / 1,000 |
+
+The reproduction is exact, including the dense models. The Phase 6 cross-machine check (Windows
+CPU) is in PROJE_GUNLUGU.md.
+
+**Side effect.** `prepare_data` regenerated docs/data_prep.md and docs/leakage_check.md in the
+clone. They differ from the committed versions only in their header line, which names a new
+timestamped results file. Nothing else changed.
+
+The temporary clone (with its venv, data and models) is kept until the team approves deleting it.

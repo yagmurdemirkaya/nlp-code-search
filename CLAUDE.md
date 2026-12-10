@@ -82,10 +82,11 @@ src/
   apply_postedit.py     # Phase 8 markdown post-edit file -> query_tr
   turkish_experiments.py # Phase 8b FINAL TEST RUN: EN vs TR on the 100 queries
   run_all.py          # reproduce all experiments with one command
+  demo_search.py      # Phase 10 demo backend: BM25 c / MiniLM / RRF top-10 over the valid pool
 tests/                # __init__.py (empty), test_*.py
 notebooks/            # exploration only; outputs cleared before commit
 results/              # JSON metrics, CSV tables, PNG figures
-app/                  # Streamlit demo
+app/                  # Streamlit demo (app/demo.py); .streamlit/config.toml binds it to localhost
 ```
 
 ## 8. Working conventions
@@ -180,6 +181,8 @@ app/                  # Streamlit demo
 - 2026-12-10: **Generative-AI disclosure wording** for the README and report covers documentation drafts as well as code: code, documentation drafts (docs/, PROJE_GUNLUGU.md, the draft interpretation in docs/error_analysis.md §7), the Turkish query drafts and the error-analysis pre-labels were produced with Claude Code (Anthropic) assistance; design decisions, verification, post-editing and final review are done by the team (§8 wording updated).
 - 2026-12-10: docs/error_analysis.md §7 "Interpretation" drafted with Claude Code (facts only from results/error_labels_final.csv, the merge-verify log and the distribution table), to be reviewed by the team; supersedes "the interpretation is the team's" in the Phase 9b entry above.
 - 2026-12-10: **Tie-break correction withdrawn** (supersedes the "Illustrative-case tie-break (Phase 9b)" entry above, which was based on a misreading). Git history: the tie-break ("count ties -> lower category code") in `CASE_RULE` and `select_cases` was committed in 3c7a6da together with results/20261210_141203_error_analysis_9b.json, and that result file's `case_rule` text already contains the tie-break, so the rule existed when the results were generated. Nothing in the history shows that it was added after the ties appeared, and the records written at the time say it was fixed before the distribution was computed. The original wording is restored in docs/error_analysis.md §5 and `CASE_RULE`. In either case, the tie-break decides only which examples are shown and changes no number.
+- 2026-12-10: **Phase 10 demo** (app/demo.py; backend src/demo_search.py, not in the original layout): searches the **valid** full pool (19,791; the test split stays reserved for FINAL TEST RUNs) with the frozen BM25 c, MiniLM len 128 and the Phase 7 hybrid (RRF c = 2, depth 100, same rules as src/hybrid.py). Display ties: lower document index. If no query term is in the BM25 vocabulary, the BM25 column is empty and the hybrid uses only the MiniLM list. Code = docstring-stripped code through `mask_pii`, cut to 40 lines, shown with `st.code`; names, repository, path and URL with `st.text`. Query capped at 200 characters (input box and `clean_query`). Localhost only (.streamlit/config.toml + a loopback check in the app); usage statistics off; no downloads at start (weights only verified).
+- 2026-12-10: **Phase 10 audit** (docs/audit.md): pip-audit finds 30 advisories in the transitive dependency filelock 4.2.9 (fixed in 4.3.0), all about multi-account shared lock directories or lock classes we do not use; low risk here. Pinning filelock 4.3.0 is a dependency change and **waits for a team decision** (§5 rule 9). No real secret in the tracked tree; no full third-party function tracked; no notebook tracked.
 
 ## 11. Phase status
 - [x] 0 Setup, security baseline, GitHub
@@ -192,5 +195,5 @@ app/                  # Streamlit demo
 - [x] 7 Hybrid RRF + 99 real queries
 - [x] 8 Optional: Turkish queries (8a export 2026-11-28; AI drafts 2026-12-07; post-edited by Yağmur 1–50 and Toprak 51–100; 8b FINAL TEST RUN 2026-12-09)
 - [ ] 9 Error analysis (9a export done 2026-12-09; labeling subset 60 of 120; design B 2026-12-10: Claude pre-labels, verified by Yağmur 30 and Toprak 30; 9b analysis done 2026-12-10, docs/error_analysis.md; interpretation drafted with Claude Code 2026-12-10, team review pending)
-- [ ] 10 README, demo, security & reproducibility audit
+- [x] 10 README, demo, security & reproducibility audit (2026-12-10; docs/audit.md; filelock 4.3.0 pin pending team decision)
 - [ ] 11 Report pack
