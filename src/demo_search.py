@@ -16,6 +16,11 @@ top-k display in the project); code is the docstring-stripped code that was inde
 through :func:`src.privacy.mask_pii` and shown as plain text; every hit carries its source
 repository, path and URL as attribution. The query is stripped and capped at
 :data:`MAX_QUERY_CHARS` characters.
+
+Query language (Phase 12): "English" searches the query as typed. "Türkçe (çeviriyle)" first
+translates the query to English locally with the pinned opus-mt-tr-en model and the Phase 12
+settings (:mod:`src.translate`: greedy, ``max_new_tokens=128``, CPU), shows the translation,
+and searches with it. The translator is loaded only when Turkish is first chosen.
 """
 
 from __future__ import annotations
@@ -42,6 +47,9 @@ METHOD_LABELS = {
 }
 
 
+LANGUAGES = {"en": "English", "tr": "Türkçe (çeviriyle)"}
+
+
 class QueryError(ValueError):
     """The query is empty or too long."""
 
@@ -54,6 +62,33 @@ def clean_query(text: str | None, max_chars: int = MAX_QUERY_CHARS) -> str:
     if len(query) > max_chars:
         raise QueryError(f"Query too long ({len(query)} characters; the limit is {max_chars}).")
     return query
+
+
+def resolve_query(
+    raw: str | None, language: str, translate: Callable[[str], str] | None = None
+) -> tuple[str, str | None]:
+    """The query to search and, for Turkish, its English translation (else None).
+
+    ``language`` is a key of :data:`LANGUAGES`. For ``"tr"`` the cleaned query is passed to
+    ``translate`` exactly as typed, and its output is cleaned and capped like a typed query.
+    ``translate`` is never called for ``"en"``.
+    """
+    query = clean_query(raw)
+    if language == "en":
+        return query, None
+    if language != "tr":
+        raise ValueError(f"unknown query language {language!r}")
+    if translate is None:
+        raise ValueError("a translate function is required for Turkish queries")
+    translated = clean_query(translate(query))
+    return translated, translated
+
+
+def load_translator() -> Callable[[str], str]:
+    """The pinned Phase 12 translator (verified local files only; nothing is downloaded)."""
+    from src.translate import Translator
+
+    return Translator().translate_one
 
 
 def shorten_code(code: str, max_lines: int = MAX_CODE_LINES) -> str:
