@@ -3,6 +3,9 @@ Rapor kaynağı (Faz 13a iskeleti). Metin henüz yazılmadı; köşeli parantezl
 Kurallar: her sayı {{num:<id>}} biçiminde report/numbers.yaml'dan gelir; çıplak rakam yazılmaz
 (yıllar, bölüm numaraları, "Tablo n", "Şekil n" ve allowlist hariç). Denetim:
 python -m report.check_numbers ; derleme: python -m report.build_report
+Atıflar: metinde {{cite:anahtar}} / {{citet:anahtar}}, KAYNAKLAR'da her girdi ayrı paragrafta
+{{ref:anahtar}} (anahtarlar report/references.md); atıf yapılan her eser listede, listedeki her
+eser metinde olmalı; liste alfabetik.
 Bölüm planı: report/outline.md. Resmî başlıklar şablondaki gibi kalır; 2.8 ve 2.9 eklendi.
 -->
 
@@ -32,7 +35,7 @@ Bölüm planı: report/outline.md. Resmî başlıklar şablondaki gibi kalır; 2
 
 ## 2.2 Veri ve Önişleme
 
-[Paragraf metni.]
+[Paragraf metni. Biçim örneği: CodeSearchNet verisi {{cite:husain2019}}.]
 
 ## 2.3 Erişim Yöntemleri
 
@@ -106,4 +109,4 @@ Tablo 4. [Test bölümü, tam havuz ({{num:test.n_queries}} sorgu): yöntemlerin
 
 # KAYNAKLAR
 
-[Soyad, A., Soyad, B. Yıl. "Başlık", Yayın Adı, cilt(sayı), sayfa–sayfa. DOI: …]
+{{ref:husain2019}}

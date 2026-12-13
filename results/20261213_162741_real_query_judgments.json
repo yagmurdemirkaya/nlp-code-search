@@ -1,0 +1,23 @@
+{
+  "name": "real_query_judgments",
+  "split": "none (annotation file only)",
+  "pool_size": null,
+  "n_queries": 99,
+  "method": "count annotationStore.csv judgments per (query, url) pair",
+  "params": {
+    "source": "github/CodeSearchNet@106e827405c968597da938f6b373d30183918869/resources/annotationStore.csv",
+    "source_sha256": "0340af32b551ceadb74fec147f97642b7fedf3ff039e38fb86baff49ee899846",
+    "pair": "(stripped query text, stripped GitHub URL)",
+    "disagreement": "more than one distinct relevance grade for the pair"
+  },
+  "metrics": {
+    "language": "Python",
+    "rows": 2079,
+    "queries": 99,
+    "distinct_urls": 974,
+    "pairs": 989,
+    "pairs_judged_more_than_once": 878,
+    "pairs_with_disagreement": 573,
+    "pairs_with_disagreement_among_multi": 573
+  }
+}

@@ -35,6 +35,7 @@ import json
 import re
 import subprocess
 import sys
+import unicodedata
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
@@ -44,14 +45,21 @@ from typing import Any
 
 import yaml
 
-from src.report_pack import tr_dec, tr_int, tr_p, tr_pct, tr_signed
+from src.report_pack import MINUS, tr_dec, tr_int, tr_p, tr_pct, tr_signed
 
 REPO = Path(__file__).resolve().parent.parent
 REGISTRY_PATH = REPO / "report" / "numbers.yaml"
 REPORT_PATH = REPO / "report" / "rapor.md"
+REFERENCES_PATH = REPO / "report" / "references.md"
 
 REF_RE = re.compile(r"\{\{num:([A-Za-z0-9_.\-]+)\}\}")
 ANY_DIRECTIVE_RE = re.compile(r"\{\{[^{}]*\}\}")
+CITE_RE = re.compile(r"\{\{(cite|citet):([^{}]+)\}\}")
+BIBREF_RE = re.compile(r"\{\{ref:([^{}]+)\}\}")
+ENTRY_HEAD_RE = re.compile(
+    r"^###\s+([A-Za-z0-9_]+)\s*\|\s*(.+?)\s*\|\s*(verified|TO VERIFY|PENDING)\s*$"
+)
+KAYNAKLAR_RE = re.compile(r"^#\s+KAYNAKLAR\s*$", re.M)
 DIGITS_RE = re.compile(r"\d+")
 
 TR_MONTHS = (
@@ -84,13 +92,25 @@ def _date_of(raw: Any) -> date:
     return date.fromisoformat(str(raw)[:10])
 
 
+def p_sci2(p: float) -> str:
+    """p-value in scientific notation, 2 significant digits, Turkish decimal comma."""
+    if not 0.0 <= p <= 1.0:
+        raise RegistryError(f"p-value outside [0, 1]: {p!r}")
+    if p == 0.0:
+        return "< 1e" + MINUS + "300"
+    mant, exp = f"{p:.1e}".split("e")
+    e = int(exp)
+    return f"{mant.replace('.', ',')}e{MINUS if e < 0 else ''}{abs(e)}"
+
+
 def format_value(raw: Any, rule: str) -> str:
     """Format ``raw`` with a registry ``rule``.
 
     Rules: ``decN`` (fixed N decimals), ``sdecN`` (signed), ``int`` (thousands dot), ``pctN``
-    (share → %), ``p`` (p-value), ``ciN`` ((low, high) → ``[+a; +b]``), ``str``, ``shortN``
-    (first N characters, e.g. a commit hash), ``date`` (``13.12.2026``), ``date_long``
-    (``13 Aralık 2026``).
+    (share → %), ``p`` (p-value as in the report pack), ``psci2`` (p-value in scientific
+    notation, 2 significant digits: ``3,9e−1``; exact 0 → ``< 1e−300``), ``ciN``
+    ((low, high) → ``[+a; +b]``), ``str``, ``shortN`` (first N characters, e.g. a commit hash),
+    ``date`` (``13.12.2026``), ``date_long`` (``13 Aralık 2026``).
     """
     m = re.fullmatch(r"(dec|sdec|pct|ci|short)(\d)", rule)
     if m:
@@ -112,6 +132,8 @@ def format_value(raw: Any, rule: str) -> str:
         return tr_int(int(f))
     if rule == "p":
         return tr_p(float(raw))
+    if rule == "psci2":
+        return p_sci2(float(raw))
     if rule == "str":
         return str(raw)
     if rule == "date":
@@ -556,6 +578,133 @@ def render_refs(text: str, registry: dict[str, Any]) -> str:
 
 
 # ---------------------------------------------------------------------------------------------
+# Citations (report/references.md <-> {{cite:key}} / {{ref:key}} in rapor.md)
+# ---------------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Reference:
+    key: str
+    label: str  # in-text label, e.g. "Husain ve ark., 2019"
+    status: str  # verified | TO VERIFY | PENDING
+    text: str  # full entry in the template's reference style
+
+
+def load_references(path: Path = REFERENCES_PATH) -> dict[str, Reference]:
+    """Entries ``### key | label | status`` followed by a one-line entry (``- `` lines = notes)."""
+    refs: dict[str, Reference] = {}
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for i, line in enumerate(lines):
+        m = ENTRY_HEAD_RE.match(line.strip())
+        if not m:
+            continue
+        key, label, status = m.groups()
+        if key in refs:
+            raise RegistryError(f"{path.name}: duplicate reference key {key!r}")
+        text = next(
+            (
+                ln.strip()
+                for ln in lines[i + 1 :]
+                if ln.strip() and not ln.lstrip().startswith("- ")
+            ),
+            "",
+        )
+        if not text or text.startswith("#"):
+            raise RegistryError(f"{path.name}: reference {key!r} has no entry line")
+        refs[key] = Reference(key, label, status, text)
+    return refs
+
+
+def _split_keys(raw: str) -> list[str]:
+    return [k.strip() for k in raw.split(";") if k.strip()]
+
+
+def split_report(text: str) -> tuple[str, str]:
+    """(body, reference section) of the report; the section starts at ``# KAYNAKLAR``."""
+    text = strip_comments(text)
+    m = KAYNAKLAR_RE.search(text)
+    return (text, "") if m is None else (text[: m.start()], text[m.end() :])
+
+
+def cited_keys(text: str) -> list[str]:
+    """Keys cited with ``{{cite:…}}`` / ``{{citet:…}}`` in the body, first occurrence order."""
+    body, _ = split_report(text)
+    seen: list[str] = []
+    for m in CITE_RE.finditer(body):
+        for k in _split_keys(m.group(2)):
+            if k not in seen:
+                seen.append(k)
+    return seen
+
+
+def listed_keys(text: str) -> list[str]:
+    """Keys listed with ``{{ref:key}}`` in the KAYNAKLAR section, in order."""
+    _, refs = split_report(text)
+    return [m.group(1).strip() for m in BIBREF_RE.finditer(refs)]
+
+
+def _sort_key(entry: str) -> str:
+    plain = unicodedata.normalize("NFKD", entry)
+    return "".join(c for c in plain if not unicodedata.combining(c)).casefold()
+
+
+def check_citations(text: str, refs: dict[str, Reference]) -> tuple[list[str], list[str]]:
+    """(problems, warnings). Problems: unknown keys, cited-but-not-listed, listed-but-not-cited,
+    duplicates, misplaced directives, list not alphabetical. Warnings: cited work not verified."""
+    problems: list[str] = []
+    body, ref_section = split_report(text)
+    cited, listed = cited_keys(text), listed_keys(text)
+    for k in sorted(set(cited) | set(listed)):
+        if k not in refs:
+            problems.append(f"unknown reference key {k!r} (not in references.md)")
+    for k in cited:
+        if k not in listed:
+            problems.append(f"cited but not in KAYNAKLAR: {k}")
+    for k in listed:
+        if k not in cited:
+            problems.append(f"in KAYNAKLAR but never cited: {k}")
+    dups = sorted({k for k in listed if listed.count(k) > 1})
+    if dups:
+        problems.append(f"listed more than once in KAYNAKLAR: {dups}")
+    if BIBREF_RE.search(body):
+        problems.append("{{ref:…}} used outside the KAYNAKLAR section")
+    if CITE_RE.search(ref_section):
+        problems.append("{{cite:…}} used inside the KAYNAKLAR section")
+    known = [k for k in listed if k in refs]
+    if known != sorted(known, key=lambda k: _sort_key(refs[k].text)):
+        problems.append("KAYNAKLAR is not in alphabetical order of the entries")
+    warnings = [f"cited work not verified ({refs[k].status}): {k}" for k in cited
+                if k in refs and refs[k].status != "verified"]  # fmt: skip
+    return problems, warnings
+
+
+def _citet(label: str) -> str:
+    """``Soyad ve ark., 2019`` → ``Soyad ve ark. (2019)``."""
+    if ", " not in label:
+        return label
+    who, year = label.rsplit(", ", 1)
+    return f"{who} ({year})"
+
+
+def render_citations(text: str, refs: dict[str, Reference]) -> str:
+    """Replace ``{{cite:a;b}}``, ``{{citet:a}}`` and ``{{ref:a}}`` (unknown keys raise)."""
+
+    def get(k: str) -> Reference:
+        if k not in refs:
+            raise RegistryError(f"unknown reference key {k!r}")
+        return refs[k]
+
+    def cite(m: re.Match[str]) -> str:
+        keys = _split_keys(m.group(2))
+        if m.group(1) == "citet":
+            return "; ".join(_citet(get(k).label) for k in keys)
+        return "(" + "; ".join(get(k).label for k in keys) + ")"
+
+    text = CITE_RE.sub(cite, text)
+    return BIBREF_RE.sub(lambda m: get(m.group(1).strip()).text, text)
+
+
+# ---------------------------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------------------------
 
@@ -566,6 +715,7 @@ def run_checks(
     repo: Path = REPO,
     skip: Iterable[str] = (),
     out=sys.stdout,
+    references_path: Path = REFERENCES_PATH,
 ) -> bool:
     registry = load_registry(registry_path)
     ok = True
@@ -589,6 +739,20 @@ def run_checks(
         for ln, tok, line in bare:
             print(f"    line {ln}: {tok!r} in {line[:90]!r}", file=out)
         ok &= not bad and not bare
+        refs = load_references(references_path)
+        cprob, cwarn = check_citations(text, refs)
+        rendered = render_citations(strip_comments(text), refs) if not cprob else ""
+        bad_in_refs = unknown_refs(rendered, registry)
+        print(
+            f"(d) citations: {len(cited_keys(text))} cited, {len(listed_keys(text))} listed in "
+            f"KAYNAKLAR, {len(cprob) + len(bad_in_refs)} problems, {len(cwarn)} warnings",
+            file=out,
+        )
+        for msg in cprob + [f"unknown number id in a reference entry: {b}" for b in bad_in_refs]:
+            print(f"    {msg}", file=out)
+        for msg in cwarn:
+            print(f"    WARNING {msg}", file=out)
+        ok &= not cprob and not bad_in_refs
     else:
         print(f"(b)/(c) skipped: {report_path} not found", file=out)
     print("OK" if ok else "FAILED", file=out)

@@ -14,3 +14,4 @@ bm25s==0.3.16
 matplotlib==3.11.2
 tqdm==4.70.1
 streamlit==1.66.1
+PyYAML==6.0.3  # Phase 13: report/numbers.yaml (yaml.safe_load / safe_dump only)

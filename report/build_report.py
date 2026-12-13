@@ -41,7 +41,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from report.check_numbers import REPO, load_registry, render_refs, run_checks
+from report.check_numbers import (
+    REPO,
+    load_references,
+    load_registry,
+    render_citations,
+    render_refs,
+    run_checks,
+    strip_comments,
+)
 
 TEMPLATE = REPO / "report" / "template_2209a.docx"
 SOURCE = REPO / "report" / "rapor.md"
@@ -380,9 +388,10 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     registry = load_registry()
     if not args.no_verify and not run_checks(report_path=args.source, skip=["pytest"]):
-        print("build stopped: number checks failed", file=sys.stderr)
+        print("build stopped: number or citation checks failed", file=sys.stderr)
         return 1
-    md = render_refs(args.source.read_text(encoding="utf-8"), registry)
+    source = args.source.read_text(encoding="utf-8")
+    md = render_refs(render_citations(strip_comments(source), load_references()), registry)
     out = build_docx(md, args.out)
     print(f"wrote {out.relative_to(REPO) if out.is_relative_to(REPO) else out}")
     if args.pdf:

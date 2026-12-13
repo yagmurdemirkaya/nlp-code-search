@@ -1,10 +1,12 @@
 # Planlanan ve Gerçekleşen İşler
 
-Karşılaştırmanın kaynakları: proje planı ("Doğal Dille Kod Arama — Proje Planı", plan sürümü 26 Ekim 2026; depoda değil, ekipte), `PROJE_GUNLUGU.md` ve CLAUDE.md §10 Kararlar günlüğü. Tarihler günlükteki kayıt tarihleridir. Sayıların kaynağı `numbers_check.md`'de gösterilir.
+Karşılaştırmanın kaynakları: `PROJE_GUNLUGU.md` ve CLAUDE.md §10 Kararlar günlüğü. Tarihler günlükteki kayıt tarihleridir. Sayıların kaynağı `numbers_check.md`'de gösterilir.
+
+> Not (13 Aralık 2026, Faz 13b): Depoda yazılı bir proje planı yoktur; "Plan" sütunları depoya konmamış bir taslağa dayanır ve raporda kullanılmaz. Raporun "planlanan" sütunu yalnız CLAUDE.md'nin git geçmişindeki iki faz listesine (`c612f47`, `f3d0599`) dayanır; diğer yerlerde "yazılı plan yok" yazılır.
 
 ## 1. Ana karşılaştırma tablosu
 
-| # | Konu | Plan (26 Ekim 2026) | Gerçekleşen | Neden / kayıt |
+| # | Konu | Plan | Gerçekleşen | Neden / kayıt |
 |---|---|---|---|---|
 | 1 | Problem, girdi, çıktı | İngilizce sorgu → aday havuzundan ilk 10 Python fonksiyonu; yalnız fonksiyon düzeyi; eğitim / ince ayar yok | Aynı | — |
 | 2 | Veri kaynağı | Hugging Face `code_search_net` (python); yedek: ham zip / parquet | Hugging Face'teki ham parquet dosyaları, sabit revizyon `bd0cf261…`, SHA-256 doğrulaması; `datasets` kütüphanesi ve yükleme betiği kullanılmadı | Güvenlik kuralları (5 Kasım yeniden başlangıç): uzak kod yok, her indirme sabitlenmiş |
@@ -28,7 +30,7 @@ Karşılaştırmanın kaynakları: proje planı ("Doğal Dille Kod Arama — Pro
 | 20 | Tekrarlanabilirlik | Sabit tohum, model adı / sürümü sonuç dosyasında; tek komutla yeniden üretim | Aynı + `requirements-lock.txt`, SHA-256 manifesti; makineler arası kontrol (işlenmiş veri bayt bayt aynı) ve temiz klondan `run_all --quick` | Faz 6 ve Faz 10 |
 | 21 | Depo yapısı | Plandaki klasör ve modüller | Aynı yapı; ek modüller: `download_data.py`, `privacy.py`, `data_stats.py`, faz koşucuları, `real_queries.py`, Türkçe sorgu modülleri, `demo_search.py`, `report_pack.py` | CLAUDE.md §7 |
 | 22 | Güvenlik kuralları | Planda yok (yalnız "veri depoya yüklenmeyecek") | 13 maddelik güvenlik kuralları (uzak kod yok, sabit revizyonlar, pickle yok, kişisel veri maskeleme, demo yalnız localhost); bağımlılık denetimi (`pip-audit`) | 5 Kasım yeniden başlangıç; Faz 10 denetimi (`docs/audit.md`) |
-| 23 | İş bölümü | Kişi A: veri, BM25; Kişi B: vektör modelleri, değerlendirme, grafikler; ortak: hata analizi, README, arayüz, rapor | Günlüğe göre çoğu faz Yağmur Demirkaya tarafından yürütüldü; Toprak Tahir Omaç Faz 6 FINAL TEST RUN'ı (ikinci makine), istatistikleri ve şekilleri yaptı; Türkçe son düzeltme ve hata doğrulaması ikiye bölündü; PR'ları diğer üye inceledi | `PROJE_GUNLUGU.md` "Author" alanları; Ek A |
+| 23 | İş bölümü | Kişi A: veri, BM25; Kişi B: vektör modelleri, değerlendirme, grafikler; ortak: hata analizi, README, arayüz, rapor | Günlüğe göre çoğu faz Yağmur Demirkaya tarafından yürütüldü; Toprak Tahir Omaç Faz 6 FINAL TEST RUN'ı (ikinci makine), istatistikleri ve şekilleri yaptı; Türkçe son düzeltme ve hata doğrulaması ikiye bölündü; her fazın çıktıları ekip tarafından GitHub dışında incelendi, GitHub'ın PR inceleme özelliği kullanılmadı | `PROJE_GUNLUGU.md` "Author" alanları; Ek A |
 | 24 | Türkçe sorgular için çeviri-sonra-arama | Planda yok | Faz 12 (ek deney): aynı 100 Türkçe sorgu yerel opus-mt-tr-en modeliyle İngilizceye çevrildi, dondurulmuş yöntemlerle arandı; protokol önceden kaydedildi (commit `445ccdd`); demoya "Türkçe (çeviriyle)" seçeneği eklendi | Faz 8'in açık sorusu; `docs/translate_then_search.md`, Tablo 17–18 |
 
 ## 2. Takvim: planlanan ve gerçekleşen

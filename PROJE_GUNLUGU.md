@@ -721,6 +721,7 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 **What was done**
 - docs/error_analysis.md §7, renamed to plain "Interpretation": two short paragraphs **drafted with Claude Code and to be reviewed by the team** (marked as such in the section). Facts only from results/error_labels_final.csv, results/20261210_140950_error_analysis_verification.json and the distribution table: (1) dominant category per failure group (BM25 fails: vocabulary mismatch 14/20; MiniLM fails: no dominant category, ambiguous/short 5/20; both fail: equivalent function 6/20) and what category 3 (11/60) means for single-answer evaluation; (2) limitations: n = 60, anchoring bias (55/60, kappa 0.895), lowest agreement in the both-fail group (16/20, 4 of the 5 changes).
 - Illustrative-case tie-break recorded correctly: "equal counts → lower category code" was a mechanical rule added after the ties appeared; it affects only which examples are shown, no number. docs/error_analysis.md §5 and the `CASE_RULE` text in src/error_analysis.py now say so; Decisions log entry added.
+  - Withdrawn — see the following entry.
 - Generative-AI disclosure wording (CLAUDE.md §8, Decisions log) now covers documentation drafts as well as code, Turkish query drafts and error-analysis pre-labels.
 
 **Deviations / problems**
@@ -862,3 +863,30 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 
 **Deviations from plan**
 - Header/footer are filled in the build output, not in the template file (the template stays content-free and unchanged).
+
+## 2026-12-13 — Phase 13b: consistency fixes, missing numbers, verified references
+
+**Author:** Yağmur Demirkaya (decisions on the Phase 13a lists, verified references; scripts, edits and this entry by Claude Code; to be reviewed by the team)
+
+**What was done**
+- Branch `phase-13-report` (PR #17), on top of the Phase 13a commit. No search, model run or test-split evaluation; no change to src/.
+- Missing numbers: `report/derive_ndcg.py` computed nDCG@10 of the main test table from the stored per-query ranks of the Phase 6/7 FINAL TEST RUN files (stored MRR@10 and Recall@1/5/10 recomputed from the same ranks and equal) → results/20261213_162740_ndcg_from_ranks.json: BM25 a 0.279, BM25 c 0.490, MiniLM 0.579, UniXcoder 0.586, hybrid 0.604. `report/derive_judgments.py` counted the pinned annotationStore.csv → results/20261213_162741_real_query_judgments.json (Python: 2,079 rows, 99 queries, 989 pairs, 878 judged more than once, 573 with different grades; equal to the Phase 7 log). `python -m src.run_all --quick` was run once (4 s; embeddings from the verified cache) and `report/quick_agreement.py` compared it with the two earlier quick runs → results/20261213_162741_quick_run_agreement.json: 0/1,000 ranks differ for every method against both. The Phase 6 cross-machine valid agreement is dropped from the report; Windows timings and versions are not quoted.
+- Registry: 1,175 entries (new: `test.full.*.ndcg10`, `repro.quick.*`, `real.judg.*`, `git.commit.2136a3c`); precision rule changed to 3 decimals for MRR/Recall/nDCG/differences/CIs and `psci2` for p-values.
+- References: report/references.md rewritten with the team-verified entries (key | in-text label | status); Wolf et al. (2020) authors from the ACL Anthology BibTeX; CodeXGLUE dropped. New citation check (d) in report/check_numbers.py and `{{cite:…}}` / `{{citet:…}}` / `{{ref:…}}` rendering in the build.
+- Docs: planned_vs_actual.md (26 Ekim plan citation removed, note that no written plan is in the repo; row 23 review wording), report_outline_tr.md Ek A (review wording) and "superseded" headers on report_outline_tr.md and references.md in docs/report_pack/; results/README.md lists superseded results files; docs/audit.md got a dated note with the current test count; a "Withdrawn" cross-reference under the first tie-break entries (Decisions log and this log); PyYAML 6.0.3 pinned in requirements.txt (lock unchanged, pip-audit clean).
+
+**Log notes requested by the team**
+- §9 PR note: PRs #1–#16 were merged by Yağmur Demirkaya; 15 of them were Yağmur's own PRs (the exception is Toprak's #6). The outputs of every phase were reviewed by the team outside GitHub; GitHub's PR review feature was not used. No retroactive approval is added.
+- Regex fallback 246 vs 245: the Phase 3 entry's "246 / 205 remain after filtering" comes from the first prepare_data run (results/20261105_234634_prepare_data.json, first language filter, valid 19,816). The current run (results/20261105_235821_prepare_data.json) gives valid 245 / test 205; the report uses 245.
+- Commit ff423a4: its message "Phase 8: post-edited Turkish translations (100 rows)" is inaccurate. It filled no `query_tr` cell; it changed one `query_en` cell by accident (reverted) and added two `notes` (kept). See the 2026-12-07 diagnosis entry.
+
+**Checks / findings**
+- pools.json: the Windows run's `valid_pools.json` / `test_pools.json` SHA-256 (b19c752f…, 0616d517…) equal the SHA-256 of the Mac files with every LF replaced by CRLF; the content is identical and only the line endings differ (`Path.write_text` in text mode on Windows). Rewording of README and the Phase 6 entry waits for the team.
+- `2136a3c` contains the Phase 8b evaluation rules together with the Phase 8a re-sampling (code, CSV, sample JSON, guide, tests) and no metric; report wording open.
+
+**Problems / failed attempts**
+- The first derive_ndcg run failed in `write_result` (a string instead of a mapping for `per_query`) after the empty result file had been created; the empty file was deleted and the run repeated.
+
+**Open (waiting for the team)**
+- Translator column (rows 51–100 → Toprak): not changed yet. results/turkish_queries.csv is pinned by SHA-256 (`bb982a4a`) in src/translate_then_search.py and recorded in the Phase 8b/12 result files, so editing it would break that check.
+- README / Phase 6 wording for pools.json.

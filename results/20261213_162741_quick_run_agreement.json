@@ -1,0 +1,76 @@
+{
+  "name": "quick_run_agreement",
+  "split": "valid",
+  "pool_size": 1000,
+  "n_queries": 1000,
+  "method": "run_all --quick (frozen BM25 a, BM25 c, MiniLM 128, UniXcoder 128) vs earlier quick runs",
+  "params": {
+    "new_run": "20261213_162632",
+    "reference_runs": [
+      "20261210_204621",
+      "20261210_211710"
+    ],
+    "dense_embeddings": "read from the checksum-verified cache in data/embeddings/ (not re-encoded)",
+    "note": "quick-run files are gitignored (results/quick/); their SHA-256 is recorded here"
+  },
+  "metrics": {
+    "20261210_204621": {
+      "bm25_a": {
+        "n_queries": 1000,
+        "ranks_differ": 0,
+        "max_abs_metric_diff": 0.0
+      },
+      "bm25_c": {
+        "n_queries": 1000,
+        "ranks_differ": 0,
+        "max_abs_metric_diff": 0.0
+      },
+      "minilm": {
+        "n_queries": 1000,
+        "ranks_differ": 0,
+        "max_abs_metric_diff": 0.0
+      },
+      "unixcoder": {
+        "n_queries": 1000,
+        "ranks_differ": 0,
+        "max_abs_metric_diff": 0.0
+      }
+    },
+    "20261210_211710": {
+      "bm25_a": {
+        "n_queries": 1000,
+        "ranks_differ": 0,
+        "max_abs_metric_diff": 0.0
+      },
+      "bm25_c": {
+        "n_queries": 1000,
+        "ranks_differ": 0,
+        "max_abs_metric_diff": 0.0
+      },
+      "minilm": {
+        "n_queries": 1000,
+        "ranks_differ": 0,
+        "max_abs_metric_diff": 0.0
+      },
+      "unixcoder": {
+        "n_queries": 1000,
+        "ranks_differ": 0,
+        "max_abs_metric_diff": 0.0
+      }
+    }
+  },
+  "files_sha256": {
+    "20261213_162632_quick_valid_1k_bm25_a.json": "9357c6bcbd4d3188ed536e12e9ed4489e4f3a03a28980edee4e3b081ee6652da",
+    "20261210_204621_quick_valid_1k_bm25_a.json": "c2ca43c6b0f9cc8c21a0f3e0c0eca085fea90f05debd8ad23e15062750c10ca3",
+    "20261213_162632_quick_valid_1k_bm25_c.json": "3f19309e4547d7e91e3830337840d743a25381ba12c3effd5f21be01e94bf1e4",
+    "20261210_204621_quick_valid_1k_bm25_c.json": "d29b6067cf899162001fc3b31e1c0a345db4b611ab5b33d6eedd6c7e9b151e83",
+    "20261213_162632_quick_valid_1k_minilm.json": "7597a3dd7ab8d8b8305bddaf626e93f30c1907e604c475980014cc4ab9c7c5b6",
+    "20261210_204621_quick_valid_1k_minilm.json": "4a34d5d4c6497f373f9cbaf0fe83eb6c6066c390d457d3b63a710088ced392ac",
+    "20261213_162632_quick_valid_1k_unixcoder.json": "78138c529d43c35b89cef7e6df26307cbd3430c98e9c3167754be0819c25ee85",
+    "20261210_204621_quick_valid_1k_unixcoder.json": "078e7d9f1d9f1e9a6661eb41bcf50426404e2eb533996d6ac7d461f831e25462",
+    "20261210_211710_quick_valid_1k_bm25_a.json": "84076e2cd8bb843b925758829421c05673693d871501cfb59875620979ce8f74",
+    "20261210_211710_quick_valid_1k_bm25_c.json": "76cc9bee7dc5cef0de4c0b44b7cbb8a95da6c5d64c201ecc45a16937f71d9045",
+    "20261210_211710_quick_valid_1k_minilm.json": "8d2f530a403ec501bd46656b9ee8fdd3609ffc62032371f284bcec647e5f18d0",
+    "20261210_211710_quick_valid_1k_unixcoder.json": "9004110f0f0ebd2cbe603835aef4eaf55cd044fa1c19a2d10a0f60df3653c5dd"
+  }
+}

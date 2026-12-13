@@ -9,7 +9,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - Geçmiş zaman (tamamlanmış proje), resmî akademik Türkçe, birinci tekil şahıs yok ("…yapılmıştır", "…gözlenmiştir").
 - Her sayı `{{num:id}}` ile yazılır; çıplak rakam yazılmaz. Denetim: `python -m report.check_numbers`.
 - Sayı biçimi: ondalık virgül (0,5277), binlik nokta (19.647), yüzde işareti önde (%53,3), eksi işareti U+2212.
-- Hassasiyet: tam havuz ölçütleri 4 ondalık; gerçek sorgular 3 ondalık; n = 100 deneyleri (Türkçe, çeviri-sonra-arama) MRR@10 3, Recall 2 ondalık.
+- Hassasiyet (ekip kararı, Faz 13b): MRR@10, Recall@k, nDCG@10, farklar ve güven aralıkları her yerde 3 ondalık; p değerleri bilimsel gösterimde 2 anlamlı basamak (ör. 3,9e−1). Kapanan açık, Jaccard, paylar ve süreler kendi kurallarıyla. 3 ondalıkta sıfıra yuvarlanan sınırlar (ör. `cmp.test.unixcoder_vs_minilm.ci` = [+0,000; +0,012]) metinde "0'ın hemen üstünde" diye açıklanmalı; valid'de 4. ondalıkta ayrılan seçimler (k1 1,2 / 1,5 at b 1,0; RRF c 2 / 10) 3 ondalıkta eşit görünür.
 - Şablonun resmî başlıkları değiştirilmez. 2209-A'da sonuç başlığı olmadığı için bölüm 2'nin içine **2.8 Bulgular** ve **2.9 Tartışma ve Sınırlılıklar** eklendi. 2.1–2.7 bölüm 2'nin alt başlıklarıdır (şablonun "2.x Alt bölüm başlığı" yer tutucusu).
 - Hipotez yerine **araştırma soruları** (AR) kullanılır; ana deneyler önceden kaydedilmedi (aşağıdaki not).
 - Tablo açıklaması tablonun altında (şablondaki gibi), şekil açıklaması şeklin altında; ikisi de Small Note stili.
@@ -19,7 +19,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 
 - Biçimsel olarak önceden kaydedilmiş tek protokol Faz 12'ninkidir: `docs/translate_then_search.md` §1–§8, hiçbir çeviri ya da ölçüm yapılmadan tek başına commit edildi ({{num:git.commit.445ccdd}}, {{num:git.commit.445ccdd.date}}).
 - Ana deneyler (Faz 4–7) önceden kaydedilmedi. Ancak her ayar seçiminin kuralı ("en yüksek valid MRR@10") deneyden önce Kararlar günlüğüne yazıldı ve test bölümü seçimde hiç kullanılmadı; rapor bunu "ön kayıt" olarak değil, "önceden sabitlenmiş seçim kuralı" olarak anlatır.
-- **Ekip kararı gerekiyor:** Faz 8b'nin değerlendirme kuralları da ölçümden önce Kararlar günlüğüne yazılmıştı (28 Kasım 2026, commit `2136a3c`, "pre-register 8b rules"). "Yalnız Faz 12 önceden kaydedildi" cümlesi bu kayıtla çelişebilir. Önerilen ifade: "Ayrı bir protokol belgesi olarak önceden kaydedilen tek deney Faz 12'dir; Faz 8b'nin kuralları da ölçümden önce proje kararlar günlüğüne yazılmıştır." (`2136a3c` henüz registry'de değil; karar sonrası eklenecek.)
+- **Ekip kararı gerekiyor (Faz 13b denetimi):** Faz 8b'nin değerlendirme kuralları ölçümden önce Kararlar günlüğüne yazıldı ({{num:git.commit.2136a3c}}, {{num:git.commit.2136a3c.date}}; Faz 8b test koşusu 9 Aralık 2026). Ancak `2136a3c` yalnız değerlendirme kurallarını içermiyor: aynı commit Faz 8a'nın yeniden örneklemesini de içeriyor (`src/turkish_queries.py`, `results/turkish_queries_todo.csv`, yeni örneklem JSON'u, çeviri kılavuzu, testler, günlük; Kararlar günlüğünde 4 madde, bunlardan biri 8b kuralları). Ölçüm içermiyor. Önerilen ifade: "Faz 8b'nin değerlendirme kuralları herhangi bir ölçümden önce, Faz 8a örneklemesiyle aynı commit'te kaydedildi ({{num:git.commit.2136a3c}}); Faz 12'nin protokolü ayrıca tek başına commit edildi ({{num:git.commit.445ccdd}})."
 
 ---
 
@@ -116,7 +116,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 ### 2.7 Tekrarlanabilirlik, Güvenlik ve Etik
 
 - Sabit revizyonlar (veri `data.revision`, modeller `model.*.revision`), SHA-256 manifesti, uzak kod yok (`trust_remote_code` kullanılmadı), pickle yok, safetensors; yalnız pickle ağırlığı olan modellerde Hub'ın safetensors dönüşümü ve doğrulaması (UniXcoder: model kartındaki benzerlikler `model.unixcoder.card_sim_1` / `model.unixcoder.card_sim_2` yeniden üretildi; opus-mt: bayt düzeyinde eşitlik).
-- Makineler arası tekrar üretim: işlenmiş veri özetleri aynı (`repro.processed_test_sha` = `repro.windows.processed_test_sha`); test sıralarının Mac–Windows uyumu `repro.test_minilm_identical_ranks` / `repro.test_minilm_n`, BM25 `repro.test_bm25c_identical_ranks`.
+- Makineler arası tekrar üretim: işlenmiş veri özetleri aynı (`repro.processed_test_sha` = `repro.windows.processed_test_sha`); test sıralarının Mac–Windows uyumu `repro.test_minilm_identical_ranks` / `repro.test_minilm_n`, BM25 `repro.test_bm25c_identical_ranks` (valid uyumu yalnız günlükte olduğundan raporda kullanılmaz; Windows süreleri ve sürümleri de alıntılanmaz). Hızlı koşu tekrarı: `repro.quick.ref{1,2}.*.ranks_differ` / `repro.quick.n_queries` (gömmeler önbellekten okunur; yeniden kodlama değil, arama ve değerlendirme hattının tekrarı).
 - Testler: `repro.tests_collected` test (`pytest`); bağımlılık denetimi: `repro.pip_audit`.
 - Kişisel veri ve lisans: e-posta / anahtar maskeleme (`mask_pii`), veri depoya konmadı; kayıtlı istisnalar (train araması; Faz 8'deki docstring alıntıları kaynak URL'siyle; tam kod içeren hata analizi dosyaları depoya konmadı).
 - Tek komutla yeniden üretim: `python -m src.run_all` (Faz 2–6) ve `--quick`.
@@ -124,7 +124,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 
 ### 2.8 Bulgular
 
-- **AR1 — Ana sonuçlar.** `test.full.{bm25_a,bm25_c,minilm,unixcoder,hybrid}.{mrr10,r1,r5,r10}`; eşleştirilmiş karşılaştırmalar `cmp.test.minilm_vs_bm25c.*`, `cmp.test.unixcoder_vs_bm25c.*`, `cmp.test.unixcoder_vs_minilm.*` (yakın; testte UniXcoder lehine küçük fark; valid'de berabere), `cmp.test.hybrid_vs_*`. nDCG@10 sütunu eksik (bkz. "eksik sayılar").
+- **AR1 — Ana sonuçlar.** `test.full.{bm25_a,bm25_c,minilm,unixcoder,hybrid}.{mrr10,r1,r5,r10}`; eşleştirilmiş karşılaştırmalar `cmp.test.minilm_vs_bm25c.*`, `cmp.test.unixcoder_vs_bm25c.*`, `cmp.test.unixcoder_vs_minilm.*` (yakın; testte UniXcoder lehine küçük fark; valid'de berabere), `cmp.test.hybrid_vs_*`; nDCG@10 `test.full.*.ndcg10` (Faz 13b'de saklanan sıralardan türetildi; tek doğru cevapta nDCG@10 MRR@10'a çok yakın bilgi taşır, yalnız tabloda).
   - **Tablo 4** — Test, tam havuz: beş yöntem (kaynak pack Tablo 3).
   - **Tablo 5** — Eşleştirilmiş karşılaştırmalar (pack Tablo 4).
   - **Şekil 1** — Test ölçütleri (`docs/report_pack/figures/sekil_01_test_yontemler.png`).
@@ -148,7 +148,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - AR'lere kısa cevaplar (sayısız özet + 2.8'e gönderme).
 - **Sızıntı (zorunlu).** all-MiniLM-L6-v2'nin eğitim verisinde CodeSearchNet var; UniXcoder CodeSearchNet verisiyle ön eğitildi (Guo ve ark. 2022, Ek B; bölümler belirtilmemiş → "değerlendirme verisini görmüş olabilir"). Mutlak yoğun skorlar şişkin olabilir; genel – koda özel model farkı yalnız alan eğitimiyle açıklanamaz.
 - Docstring sorgusu ≠ gerçek kullanıcı sorgusu (`real.qlen_median` / `real.docstring_qlen_median`); tek doğru cevap varsayımı (eşdeğer fonksiyon kategorisi); 128 token kesilmesi; dil filtresi Latin alfabeli İngilizce dışı sorguları tutar; düzenli ifade yedeği.
-- Gerçek sorgularda etiket kapsamı (`real.match_rate`), etiketsiz = 0 varsayımı, train kökenli ilgili fonksiyonlar.
+- Gerçek sorgularda etiket kapsamı (`real.match_rate`), etiketsiz = 0 varsayımı, train kökenli ilgili fonksiyonlar; etiketçiler arası tutarsızlık (`real.judg.pairs_multi` / `real.judg.pairs` çift birden çok kez etiketlendi, `real.judg.pairs_disagree`'ünde notlar farklı).
 - Türkçe sorgular yapay zekâ taslağından düzeltildi (`tr.postedit.identical` / `tr.n_queries` taslakla aynı); kod karışık; TR→EN iyimser üst sınır; küçük örneklemler (n = `tr.n_queries`, `ea.subset_n`, `real.n_evaluated`) → eğilim.
 - Hata etiketleri yapay zekâ ön etiketli; uyum bağımsız iki insan arasındaki uyumun üst sınırı gibi okunmalı.
 - Çoklu karşılaştırma düzeltmesi yapılmadı.
@@ -216,7 +216,7 @@ Yalnız gerçekleşen riskler ve nasıl ele alındıkları (kaynak: `PROJE_GUNLU
 
 ## KAYNAKLAR
 
-- `report/references.md`'deki adaylardan metinde atıf yapılanlar; şablon biçiminde, asılı girinti. Ders kitabı: [KÜNYE HOCAYA SORULACAK]. `TO VERIFY` girdileri doğrulanmadan teslim edilmez.
+- Yalnız metinde atıf yapılan eserler (`{{cite:anahtar}}` / `{{citet:anahtar}}`); KAYNAKLAR'da her biri `{{ref:anahtar}}` ile, alfabetik; şablon biçiminde, asılı girinti. Denetim (d): atıf yapılan her eser listede, listedeki her eser metinde; doğrulanmamış (`TO VERIFY` / `PENDING`) atıf uyarı verir. Ders kitabı: [KÜNYE HOCAYA SORULACAK].
 
 ---
 
@@ -248,15 +248,15 @@ Değerler (13 Aralık 2026 itibarıyla `numbers.yaml`): Faz 0 30.10–05.11 (5/0
 | Ana daldaki commit (birleştirme hariç) | {{num:git.commits.yagmur}} | {{num:git.commits.toprak}}: Faz 6 test koşusu ({{num:git.commit.94c73a7}}), Türkçe son düzeltme 51–100 ({{num:git.commit.c430001}}), hata etiketi doğrulaması ({{num:git.commit.bb99861}}) |
 | Açılan PR | #1–#5, #7–#16 (Faz 8 ve 9b PR'ları Toprak'ın commit'lerini de içerir) | #6 |
 | Birleştirilen PR | 16/16 (#6 dahil; diğer 15'i kendi PR'ı) | 0 |
-| GitHub'da PR incelemesi / yorumu | kayıt yok (16 PR'ın hiçbirinde) | kayıt yok |
+| PR incelemesi | her fazın çıktıları ekip tarafından GitHub dışında incelendi; GitHub'ın inceleme özelliği kullanılmadı (16 PR'da inceleme / yorum kaydı yok) | aynı |
 | Günlükteki commit dışı işler | Türkçe son düzeltme 1–50 (okundu, değişiklik yok); 30 hata etiketinin doğrulanması; test koşusu yetkileri (Faz 12), model kontrolü onayı, etiket alt kümesi onayı | Faz 6 koşusu ve makineler arası kontrol (Windows, CPU); 6 Türkçe satırın düzeltilmesi; 30 hata etiketinin doğrulanması |
 | Anlatı | [EKİP DOLDURACAK] | [EKİP DOLDURACAK] |
 
 Anlatının bu tabloyla tutarlı olması gereken yerler:
 
 1. `README.md` "Team and contributions" (ör. "PR merges" Yağmur'da; Toprak'ın üç commit'i).
-2. `docs/report_pack/planned_vs_actual.md` satır 23 ("PR'ları diğer üye inceledi" — GitHub'da inceleme kaydı yok).
-3. `docs/report_pack/report_outline_tr.md` Ek A ("Ortak: … PR incelemeleri").
+2. `docs/report_pack/planned_vs_actual.md` satır 23 (Faz 13b'de düzeltildi: inceleme GitHub dışında).
+3. `docs/report_pack/report_outline_tr.md` Ek A (Faz 13b'de düzeltildi).
 4. `docs/report_pack/ai_disclosure_tr.md` madde 3–4 (son düzeltme ve doğrulama kişileri).
 5. CLAUDE.md Kararlar günlüğü (9 Aralık 2026: iki son düzeltici; 10 Aralık 2026: doğrulayıcılar) ve §9 ("PR'ları diğer üye inceler ve birleştirir; yoksa yazar birleştirir ve günlüğe yazar").
 6. `PROJE_GUNLUGU.md` her girişin "Author" satırı (Faz 6: Toprak; diğerleri Yağmur, çoğu "Claude Code ile").
@@ -266,9 +266,8 @@ Anlatının bu tabloyla tutarlı olması gereken yerler:
 
 ## Açık noktalar (ekip)
 
-1. Faz 8b ön kayıt ifadesi (yukarıdaki not).
+1. Faz 8b ön kayıt ifadesi (yukarıdaki not; `2136a3c` denetimi).
 2. Formüllerdeki rakamlar (ör. "0,5", "2^g − 1", "k1 + 1") için: allowlist'e mi eklensin, yoksa formüller sabit olarak `numbers.yaml`'a mı (kaynak: `src/bm25_search.py` / `src/evaluate.py` regex) alınsın? Öneri: kaynak koddan regex ile kaydetmek.
-3. nDCG@10 sütunu (Tablo 4) için türetme betiği çalıştırılsın mı (bkz. `numbers.yaml` `missing`)?
-4. TR→EN'li yeni Şekil 6 üretilsin mi?
-5. Şekillerin yeri (2.8 mi, "Görseller" mi).
-6. "ilk 10" ifadesindeki 10 (görev tanımındaki kesme noktası) için allowlist kuralı ya da registry kimliği.
+3. TR→EN'li yeni Şekil 6 üretilsin mi?
+4. Şekillerin yeri (2.8 mi, "Görseller" mi).
+5. "ilk 10" ifadesindeki 10 (görev tanımındaki kesme noktası) için allowlist kuralı ya da registry kimliği.

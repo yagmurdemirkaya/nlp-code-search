@@ -16,12 +16,17 @@ from report.check_numbers import (
     GitHistory,
     RegistryError,
     bare_numbers,
+    check_citations,
     check_registry,
+    cited_keys,
     csv_count,
     format_value,
+    listed_keys,
+    load_references,
     load_registry,
     raw_value,
     refs_in,
+    render_citations,
     render_refs,
     unknown_refs,
     walk,
@@ -54,6 +59,12 @@ MINUS = "−"
         ("2026-12-13T12:46:27+03:00", "date", "13.12.2026"),
         ("2026-10-30T16:56:45+03:00", "date_long", "30 Ekim 2026"),
         ("minilm", "str", "minilm"),
+        (0.39, "psci2", "3,9e" + MINUS + "1"),
+        (5.6e-9, "psci2", "5,6e" + MINUS + "9"),
+        (2.045e-154, "psci2", "2,0e" + MINUS + "154"),
+        (0.0, "psci2", "< 1e" + MINUS + "300"),
+        (1.0, "psci2", "1,0e0"),
+        ((0.0003, 0.0118), "ci3", "[+0,000; +0,012]"),
     ],
 )
 def test_format_value(raw, rule, expected):
@@ -65,6 +76,8 @@ def test_format_value_rejects_bad_input():
         format_value(1.5, "int")
     with pytest.raises(RegistryError):
         format_value(1, "dec")
+    with pytest.raises(RegistryError):
+        format_value(1.5, "psci2")
 
 
 # ------------------------------------------------------------------------------- data access
@@ -207,6 +220,170 @@ def test_real_registry_and_report_are_consistent():
     text = (REPO / "report" / "rapor.md").read_text(encoding="utf-8")
     assert unknown_refs(text, reg) == []
     assert bare_numbers(text, reg.get("allowlist", [])) == []
+    problems, _ = check_citations(text, load_references())
+    assert problems == []
+
+
+def test_registry_precision_rules():
+    """Phase 13b: metrics, differences and CIs at 3 decimals; p-values psci2."""
+    reg = load_registry()
+    for e in reg["numbers"]:
+        if e["id"].startswith("cmp.") and e["id"].endswith(".p"):
+            assert e["rule"] == "psci2", e["id"]
+        if e["rule"].startswith(("dec", "sdec", "ci")) and e["id"].split(".")[-1] in {
+            "mrr10", "r1", "r5", "r10", "ndcg10", "dmrr10", "ci"
+        } and not e["id"].startswith("tts.gap_closed."):  # fmt: skip
+            assert e["rule"][-1] == "3", e["id"]
+
+
+# ------------------------------------------------------------------------------- citations
+
+REFS_MD = """# Kaynakça
+### husain2019 | Husain ve ark., 2019 | verified
+Husain, H., Wu, H.-H. 2019. "CodeSearchNet". DOI: x.
+- not satırı
+### cohen1960 | Cohen, 1960 | verified
+Cohen, J. 1960. "Kappa". DOI: y.
+### textbook | [KÜNYE HOCAYA SORULACAK] | PENDING
+[Ders kitabı] [KÜNYE HOCAYA SORULACAK]
+"""
+
+
+def _refs(tmp_path: Path):
+    path = tmp_path / "references.md"
+    path.write_text(REFS_MD, encoding="utf-8")
+    return load_references(path)
+
+
+def test_load_references_parses_entries(tmp_path: Path):
+    refs = _refs(tmp_path)
+    assert list(refs) == ["husain2019", "cohen1960", "textbook"]
+    assert refs["husain2019"].text.startswith("Husain, H.")
+    assert refs["textbook"].status == "PENDING"
+
+
+def test_load_references_rejects_duplicates(tmp_path: Path):
+    path = tmp_path / "r.md"
+    path.write_text(
+        "### a | A, 2000 | verified\nA.\n### a | A, 2000 | verified\nA.\n", encoding="utf-8"
+    )
+    with pytest.raises(RegistryError):
+        load_references(path)
+
+
+def test_check_citations_bijection_order_and_status(tmp_path: Path):
+    refs = _refs(tmp_path)
+    good = (
+        "Metin {{cite:husain2019;cohen1960}}.\n# KAYNAKLAR\n"
+        "{{ref:cohen1960}}\n\n{{ref:husain2019}}\n"
+    )
+    assert cited_keys(good) == ["husain2019", "cohen1960"]
+    assert listed_keys(good) == ["cohen1960", "husain2019"]
+    assert check_citations(good, refs) == ([], [])
+    unordered = good.replace(
+        "{{ref:cohen1960}}\n\n{{ref:husain2019}}", "{{ref:husain2019}}\n\n{{ref:cohen1960}}"
+    )
+    assert any("alphabetical" in p for p in check_citations(unordered, refs)[0])
+    missing = "Metin {{cite:husain2019}} {{citet:cohen1960}}.\n# KAYNAKLAR\n{{ref:husain2019}}\n"
+    assert check_citations(missing, refs)[0] == ["cited but not in KAYNAKLAR: cohen1960"]
+    uncited = "Metin.\n# KAYNAKLAR\n{{ref:husain2019}}\n"
+    assert check_citations(uncited, refs)[0] == ["in KAYNAKLAR but never cited: husain2019"]
+    unknown = "Metin {{cite:nobody}}.\n# KAYNAKLAR\n{{ref:nobody}}\n"
+    assert any("unknown reference key" in p for p in check_citations(unknown, refs)[0])
+    pending = "Metin {{cite:textbook}}.\n# KAYNAKLAR\n{{ref:textbook}}\n"
+    problems, warnings = check_citations(pending, refs)
+    assert problems == [] and warnings == ["cited work not verified (PENDING): textbook"]
+    commented = "<!-- {{cite:cohen1960}} -->Metin.\n# KAYNAKLAR\n"
+    assert check_citations(commented, refs) == ([], [])
+
+
+def test_render_citations(tmp_path: Path):
+    refs = _refs(tmp_path)
+    text = (
+        "A {{cite:husain2019}}; B {{citet:cohen1960}}; "
+        "C {{cite:husain2019; cohen1960}}.\n{{ref:cohen1960}}"
+    )
+    out = render_citations(text, refs)
+    assert "A (Husain ve ark., 2019)" in out
+    assert "B Cohen (1960)" in out
+    assert "C (Husain ve ark., 2019; Cohen, 1960)" in out
+    assert out.endswith('Cohen, J. 1960. "Kappa". DOI: y.')
+    with pytest.raises(RegistryError):
+        render_citations("{{cite:nobody}}", refs)
+
+
+def test_real_references_file_parses():
+    refs = load_references()
+    assert "codexglue" not in " ".join(refs).lower()
+    assert refs["textbook"].status == "PENDING"
+    assert refs["wolf2020"].text.count(".,") >= 21  # full author list
+    assert all(
+        r.status == "verified" for k, r in refs.items() if k[0].isalpha() and k[-4:].isdigit()
+    )
+
+
+# ------------------------------------------------------------------------------- derived results
+
+
+def test_judgment_counts():
+    import pandas as pd
+
+    from report.derive_judgments import judgment_counts
+
+    ann = pd.DataFrame({
+        "language": ["Python"] * 5 + ["Java"],
+        "query": ["q1", "q1", "q1", "q2", "q2", "q1"],
+        "url": ["u1", "u1", "u2", "u1", "u1", "u1"],
+        "relevance": [3, 2, 1, 0, 0, 3],
+    })  # fmt: skip
+    c = judgment_counts(ann)
+    assert (
+        c["rows"],
+        c["pairs"],
+        c["pairs_judged_more_than_once"],
+        c["pairs_with_disagreement"],
+    ) == (5, 3, 2, 1)
+
+
+def _run_file(path: Path, ranks: list[int], split: str = "test") -> None:
+    from src.evaluate import retrieval_metrics
+
+    path.write_text(json.dumps({
+        "split": split, "pool_size": 3, "metrics": retrieval_metrics(ranks),
+        "per_query": {"ids": [f"q{i}" for i in range(len(ranks))], "ranks": ranks},
+    }), encoding="utf-8")  # fmt: skip
+
+
+def test_derive_ndcg_from_ranks(tmp_path: Path):
+    from report.derive_ndcg import derive
+
+    (tmp_path / "results").mkdir()
+    names = ["bm25_a", "b"]
+    for n, ranks in zip(names, [[1, 3, 11], [2, 2, 2]], strict=True):
+        _run_file(tmp_path / "results" / f"{n}.json", ranks)
+    out = derive({n: f"results/{n}.json" for n in names}, repo=tmp_path)
+    assert out["metrics"]["bm25_a"] == pytest.approx((1 + 0.5 + 0) / 3)
+    assert out["metrics"]["b"] == pytest.approx(1 / 1.5849625007211562)
+    bad = json.loads((tmp_path / "results" / "b.json").read_text())
+    bad["metrics"]["MRR@10"] = 0.9
+    (tmp_path / "results" / "b.json").write_text(json.dumps(bad))
+    with pytest.raises(ValueError):
+        derive({n: f"results/{n}.json" for n in names}, repo=tmp_path)
+
+
+def test_quick_agreement_compare(tmp_path: Path):
+    from report.quick_agreement import METHODS, compare, run_prefixes
+
+    for prefix, shift in [("20260101_000000", 0), ("20260102_000000", 0), ("20260103_000000", 1)]:
+        (tmp_path / f"{prefix}_quick_valid_summary.json").write_text("{}")
+        for m in METHODS:
+            ranks = [1, 2, 3] if m != "minilm" else [1, 2, 3 + shift]
+            _run_file(tmp_path / f"{prefix}_quick_valid_1k_{m}.json", ranks, split="valid")
+    assert run_prefixes(tmp_path) == ["20260101_000000", "20260102_000000", "20260103_000000"]
+    res = compare("20260102_000000", ["20260101_000000"], tmp_path)
+    assert all(v["ranks_differ"] == 0 for v in res["by_reference_run"]["20260101_000000"].values())
+    res = compare("20260103_000000", ["20260101_000000"], tmp_path)
+    assert res["by_reference_run"]["20260101_000000"]["minilm"]["ranks_differ"] == 1
 
 
 # ------------------------------------------------------------------------------- git
