@@ -32,6 +32,7 @@ Raporda ilk kullanımda Türkçe terim, parantez içinde İngilizce karşılığ
 | tam ve kaba kuvvet arama | exhaustive (brute-force) search | kaba kuvvet arama | P2.3.2 |
 | yalnız kodlayıcı kipi | encoder-only mode | yalnız kodlayıcı kipi | P2.3.2 |
 | ortalama havuzlama | mean pooling | ortalama havuzlama | P2.3.2 |
+| azami girdi uzunluğu | maximum input length | azami girdi uzunluğu (tabloda "Azami girdi (token)"); "en çok girdi uzunluğu" kullanılmaz | P2.3.2 |
 | token (çevrilmedi) | token | token | P2.3.2 |
 | ön eğitim | pre-training | ön eğitim | P2.3.3 |
 | hibrit erişim | hybrid retrieval | hibrit | P2.3.4 |
@@ -65,4 +66,6 @@ Raporda ilk kullanımda Türkçe terim, parantez içinde İngilizce karşılığ
 
 Kısaltmalar: EN = özgün İngilizce sorgu; TR = kod karışık Türkçe sorgu; TR→EN = Türkçe sorgunun yerel makine çevirisi. Yöntem adları (BM25 (a), BM25 (c), MiniLM, UniXcoder, hibrit) çevrilmez.
 
-Not: AR4'teki terim, Faz 13c isteminde örnek olarak verilen "sıralı karşılıklı sıra füzyonu" yerine "karşılıklı sıra füzyonu" olarak yazıldı ("sıralı" sözcüğü İngilizce adda karşılığı olmayan bir ektir). Ekip isterse tek yerden değiştirilebilir (P2.1.2).
+Not: AR4'teki "karşılıklı sıra füzyonu" terimi ekip tarafından onaylandı (Faz 13c-2).
+
+Üslup (Faz 13c-2): sınırda kalan bir GA için "kıl payı" değil "sınırda"; iki sıralamanın yer değiştirmesi için "sıralama ters yöndeydi" yazılır.

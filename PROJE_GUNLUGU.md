@@ -928,3 +928,11 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 - docs/error_analysis.md §7 is not used; one place is marked `[§7 EKİP ONAYI BEKLİYOR]` (2.8, AR7).
 - RRF term written "karşılıklı sıra füzyonu" (the prompt's example "sıralı karşılıklı sıra füzyonu" was not used); see report/glossary.md.
 - CLAUDE.md and README statements that mention "16 PRs" are now out of date (PR #17 merged); not changed in this phase.
+
+## 2026-12-13 — Phase 13c-2: review fixes for report section 2
+- Author: Yağmur Demirkaya (with Claude Code)
+- What was done: applied the team's 15 review items for PR #18 to report/rapor.md section 2, report/claims.md and report/glossary.md. Smucker et al. (2007) now cited only for paired bootstrap / significance testing in IR; MiniLM described as MiniLM-based and fine-tuned with sentence-transformers; AR4 conclusion states that the hybrid gain appears at Recall@5/@10, not at rank 1; 2.9 notes the non-significant hybrid − MiniLM nDCG@10 on real queries; cross-machine explanation hedged; Phase 12 test sentence rewritten; Tablo 9 caption corrected; Phase 9 / Phase 12 reproducibility recomputations stated; AR2 interpretation sentence added; AR1 reworded; "sınırda", "sıralama ters yöndeydi", "azami girdi uzunluğu", "1,000 (tam örtüşme)".
+- Registry: all `cmp.valid.*` ΔMRR@10 (`sdec4`) and CIs (`ci4`) at 4 decimals (34 entries); header comment and the precision test in tests/test_report_numbers.py updated accordingly.
+- CLAUDE.md: Decisions-log entries on the Phase 8 post-editing arrangement (Toprak rows 51–100, c430001) and on not keeping a hand-written PR count; the only "16 PRs" is in a dated, append-only log entry and was not edited; README has no PR count.
+- Checks: check_numbers OK (1,178 entries, 0 mismatches, 0 bare numbers, 17/17 citations, 1 expected PENDING warning); pytest 496 passed; ruff clean; docx rebuilt. No PDF exported.
+- Deviations: the AR1 sentence keeps the English glosses at first use (lexical retrieval, embedding, dense retrieval); in P2.8.8 the second "sınırda" was replaced by "zayıf bir bulgu" to avoid repeating the word.

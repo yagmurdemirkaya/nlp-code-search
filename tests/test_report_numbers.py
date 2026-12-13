@@ -230,18 +230,24 @@ def test_real_registry_and_report_are_consistent():
 
 def test_registry_precision_rules():
     """Phase 13b: metrics, differences and CIs at 3 decimals (CIs ci3z); p-values psci2;
-    valid tuning metrics at 4 decimals (Phase 13b-2)."""
+    valid tuning metrics at 4 decimals (Phase 13b-2); valid comparisons (cmp.valid.*) at 4
+    decimals: sdec4 / ci4 (Phase 13c-2)."""
     reg = load_registry()
     for e in reg["numbers"]:
         if e["id"].startswith("cmp.") and e["id"].endswith(".p"):
             assert e["rule"] == "psci2", e["id"]
-        if e["id"].startswith("cmp.") and e["rule"].startswith("ci"):
+        if e["id"].startswith("cmp.valid."):
+            if e["id"].endswith(".dmrr10"):
+                assert e["rule"] == "sdec4", e["id"]
+            if e["id"].endswith(".ci"):
+                assert e["rule"] == "ci4", e["id"]
+        elif e["id"].startswith("cmp.") and e["rule"].startswith("ci"):
             assert e["rule"] == "ci3z", e["id"]
         if e["id"].startswith("valid.") and e["id"].split(".")[-1] in {"mrr10", "r1", "r5", "r10"}:
             assert e["rule"] == "dec4", e["id"]
         if e["rule"].startswith(("dec", "sdec", "ci")) and e["id"].split(".")[-1] in {
             "mrr10", "r1", "r5", "r10", "ndcg10", "dmrr10", "ci"
-        } and not e["id"].startswith(("tts.gap_closed.", "valid.")):  # fmt: skip
+        } and not e["id"].startswith(("tts.gap_closed.", "valid.", "cmp.valid.")):  # fmt: skip
             assert e["rule"][-1] in "3z", e["id"]
 
 
