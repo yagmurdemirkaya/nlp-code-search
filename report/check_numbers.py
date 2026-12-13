@@ -594,7 +594,7 @@ def render_refs(text: str, registry: dict[str, Any]) -> str:
 @dataclass(frozen=True)
 class Reference:
     key: str
-    label: str  # in-text label, e.g. "Husain ve ark., 2019"
+    label: str  # in-text label, e.g. "Husain vd., 2019"
     status: str  # verified | TO VERIFY | PENDING
     text: str  # full entry in the template's reference style
 
@@ -688,7 +688,7 @@ def check_citations(text: str, refs: dict[str, Reference]) -> tuple[list[str], l
 
 
 def _citet(label: str) -> str:
-    """``Soyad ve ark., 2019`` → ``Soyad ve ark. (2019)``."""
+    """``Soyad vd., 2019`` → ``Soyad vd. (2019)``."""
     if ", " not in label:
         return label
     who, year = label.rsplit(", ", 1)
