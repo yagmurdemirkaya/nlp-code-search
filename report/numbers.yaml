@@ -19,7 +19,9 @@
 #   note    optional
 #
 # Precision (team decision, Phase 13b): MRR@10, Recall@k, nDCG@10, their differences and CIs
-# 3 decimals everywhere; p-values in scientific notation with 2 significant digits (psci2).
+# 3 decimals; p-values in scientific notation with 2 significant digits (psci2). Exceptions
+# (Phase 13b-2): a CI bound that would round to 0 at 3 decimals is shown with 4 (ci3z); the
+# valid-split tuning metrics (valid.*: tokenization, k1/b, max length, RRF c) keep 4 decimals.
 # Other values (gap closed, Jaccard, overlap, timings, shares) keep their own rule.
 # Dates are author dates in the committer's local time (+03:00).
 #
@@ -583,25 +585,25 @@ numbers:
   key: [depth]
   rule: int
 - id: valid.bm25.tok_a.mrr10
-  value: 0,258
+  value: 0,2585
   source: results/20261106_001239_bm25_valid_full_tok-a_robertson_k1-1.2_b-0.75.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.tok_a.r1
-  value: 0,195
+  value: 0,1953
   source: results/20261106_001239_bm25_valid_full_tok-a_robertson_k1-1.2_b-0.75.json
   key: [metrics, Recall@1]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.tok_a.r5
-  value: 0,341
+  value: 0,3413
   source: results/20261106_001239_bm25_valid_full_tok-a_robertson_k1-1.2_b-0.75.json
   key: [metrics, Recall@5]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.tok_a.r10
-  value: 0,401
+  value: 0,4007
   source: results/20261106_001239_bm25_valid_full_tok-a_robertson_k1-1.2_b-0.75.json
   key: [metrics, Recall@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.tok_a.vocab
   value: '89.554'
   source: results/20261106_001239_bm25_valid_full_tok-a_robertson_k1-1.2_b-0.75.json
@@ -618,25 +620,25 @@ numbers:
   key: [corpus_stats, n_negative_idf_terms]
   rule: int
 - id: valid.bm25.tok_b.mrr10
-  value: 0,401
+  value: 0,4011
   source: results/20261106_001239_bm25_valid_full_tok-b_robertson_k1-1.2_b-0.75.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.tok_b.r1
-  value: 0,301
+  value: 0,3013
   source: results/20261106_001239_bm25_valid_full_tok-b_robertson_k1-1.2_b-0.75.json
   key: [metrics, Recall@1]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.tok_b.r5
-  value: 0,534
+  value: 0,5340
   source: results/20261106_001239_bm25_valid_full_tok-b_robertson_k1-1.2_b-0.75.json
   key: [metrics, Recall@5]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.tok_b.r10
-  value: 0,606
+  value: 0,6061
   source: results/20261106_001239_bm25_valid_full_tok-b_robertson_k1-1.2_b-0.75.json
   key: [metrics, Recall@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.tok_b.vocab
   value: '31.179'
   source: results/20261106_001239_bm25_valid_full_tok-b_robertson_k1-1.2_b-0.75.json
@@ -653,25 +655,25 @@ numbers:
   key: [corpus_stats, n_negative_idf_terms]
   rule: int
 - id: valid.bm25.tok_c.mrr10
-  value: 0,434
+  value: 0,4339
   source: results/20261106_001239_bm25_valid_full_tok-c_robertson_k1-1.2_b-0.75.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.tok_c.r1
-  value: 0,331
+  value: 0,3311
   source: results/20261106_001239_bm25_valid_full_tok-c_robertson_k1-1.2_b-0.75.json
   key: [metrics, Recall@1]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.tok_c.r5
-  value: 0,572
+  value: 0,5717
   source: results/20261106_001239_bm25_valid_full_tok-c_robertson_k1-1.2_b-0.75.json
   key: [metrics, Recall@5]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.tok_c.r10
-  value: 0,648
+  value: 0,6481
   source: results/20261106_001239_bm25_valid_full_tok-c_robertson_k1-1.2_b-0.75.json
   key: [metrics, Recall@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.tok_c.vocab
   value: '31.120'
   source: results/20261106_001239_bm25_valid_full_tok-c_robertson_k1-1.2_b-0.75.json
@@ -693,85 +695,85 @@ numbers:
   key: [n_queries]
   rule: int
 - id: valid.bm25.grid.k1_0.9.b_0.5.mrr10
-  value: 0,405
+  value: 0,4053
   source: results/20261106_001239_bm25_valid_full_grid_tok-c_robertson_k1-0.9_b-0.5.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.grid.k1_0.9.b_0.75.mrr10
-  value: 0,431
+  value: 0,4314
   source: results/20261106_001239_bm25_valid_full_grid_tok-c_robertson_k1-0.9_b-0.75.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.grid.k1_0.9.b_0.9.mrr10
-  value: 0,441
+  value: 0,4405
   source: results/20261106_001239_bm25_valid_full_grid_tok-c_robertson_k1-0.9_b-0.9.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.grid.k1_0.9.b_1.0.mrr10
-  value: 0,444
+  value: 0,4445
   source: results/20261106_001725_bm25_valid_full_grid_tok-c_robertson_k1-0.9_b-1.0.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.grid.k1_1.2.b_0.5.mrr10
-  value: 0,407
+  value: 0,4067
   source: results/20261106_001239_bm25_valid_full_grid_tok-c_robertson_k1-1.2_b-0.5.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.grid.k1_1.2.b_0.75.mrr10
-  value: 0,434
+  value: 0,4339
   source: results/20261106_001239_bm25_valid_full_tok-c_robertson_k1-1.2_b-0.75.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.grid.k1_1.2.b_0.9.mrr10
-  value: 0,443
+  value: 0,4431
   source: results/20261106_001239_bm25_valid_full_grid_tok-c_robertson_k1-1.2_b-0.9.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.grid.k1_1.2.b_1.0.mrr10
-  value: 0,447
+  value: 0,4471
   source: results/20261106_001725_bm25_valid_full_grid_tok-c_robertson_k1-1.2_b-1.0.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.grid.k1_1.5.b_0.5.mrr10
-  value: 0,405
+  value: 0,4046
   source: results/20261106_001239_bm25_valid_full_grid_tok-c_robertson_k1-1.5_b-0.5.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.grid.k1_1.5.b_0.75.mrr10
-  value: 0,434
+  value: 0,4335
   source: results/20261106_001239_bm25_valid_full_grid_tok-c_robertson_k1-1.5_b-0.75.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.grid.k1_1.5.b_0.9.mrr10
-  value: 0,443
+  value: 0,4435
   source: results/20261106_001239_bm25_valid_full_grid_tok-c_robertson_k1-1.5_b-0.9.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.grid.k1_1.5.b_1.0.mrr10
-  value: 0,447
+  value: 0,4472
   source: results/20261106_001725_bm25_valid_full_grid_tok-c_robertson_k1-1.5_b-1.0.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.grid.k1_2.0.b_0.5.mrr10
-  value: 0,399
+  value: 0,3990
   source: results/20261106_001239_bm25_valid_full_grid_tok-c_robertson_k1-2.0_b-0.5.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.grid.k1_2.0.b_0.75.mrr10
-  value: 0,431
+  value: 0,4305
   source: results/20261106_001239_bm25_valid_full_grid_tok-c_robertson_k1-2.0_b-0.75.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.grid.k1_2.0.b_0.9.mrr10
-  value: 0,441
+  value: 0,4414
   source: results/20261106_001239_bm25_valid_full_grid_tok-c_robertson_k1-2.0_b-0.9.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.grid.k1_2.0.b_1.0.mrr10
-  value: 0,445
+  value: 0,4447
   source: results/20261106_001725_bm25_valid_full_grid_tok-c_robertson_k1-2.0_b-1.0.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: param.grid.k1.0.9
   value: 0,9
   source: results/20261106_001725_bm25_valid_full_grid_tok-c_robertson_k1-0.9_b-1.0.json
@@ -813,55 +815,55 @@ numbers:
   key: [params, b]
   rule: dec1
 - id: valid.bm25.selected.mrr10
-  value: 0,447
+  value: 0,4472
   source: results/20261106_001725_bm25_valid_full_grid_tok-c_robertson_k1-1.5_b-1.0.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.selected.r1
-  value: 0,347
+  value: 0,3471
   source: results/20261106_001725_bm25_valid_full_grid_tok-c_robertson_k1-1.5_b-1.0.json
   key: [metrics, Recall@1]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.selected.r5
-  value: 0,581
+  value: 0,5814
   source: results/20261106_001725_bm25_valid_full_grid_tok-c_robertson_k1-1.5_b-1.0.json
   key: [metrics, Recall@5]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.selected.r10
-  value: 0,656
+  value: 0,6556
   source: results/20261106_001725_bm25_valid_full_grid_tok-c_robertson_k1-1.5_b-1.0.json
   key: [metrics, Recall@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.k1_1.5_b_0.9.mrr10
-  value: 0,443
+  value: 0,4435
   source: results/20261106_001239_bm25_valid_full_grid_tok-c_robertson_k1-1.5_b-0.9.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.k1_1.5_b_0.9.r1
-  value: 0,343
+  value: 0,3430
   source: results/20261106_001239_bm25_valid_full_grid_tok-c_robertson_k1-1.5_b-0.9.json
   key: [metrics, Recall@1]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.k1_1.5_b_0.9.r5
-  value: 0,579
+  value: 0,5785
   source: results/20261106_001239_bm25_valid_full_grid_tok-c_robertson_k1-1.5_b-0.9.json
   key: [metrics, Recall@5]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.k1_1.5_b_0.9.r10
-  value: 0,654
+  value: 0,6543
   source: results/20261106_001239_bm25_valid_full_grid_tok-c_robertson_k1-1.5_b-0.9.json
   key: [metrics, Recall@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.idf_lucene.mrr10
-  value: 0,444
+  value: 0,4442
   source: results/20261106_001239_bm25_valid_full_idf_tok-c_lucene_k1-1.5_b-0.9.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.bm25.idf_atire.mrr10
-  value: 0,445
+  value: 0,4446
   source: results/20261106_001239_bm25_valid_full_idf_tok-c_atire_k1-1.5_b-0.9.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: cmp.valid.tok_b_vs_a.dmrr10
   value: +0,143
   source: results/20261106_001239_bm25_valid_phase4_summary.json
@@ -884,7 +886,7 @@ numbers:
     - *id001
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.valid.tok_b_vs_a.mcnemar_b
   value: '4.630'
   source: results/20261106_001239_bm25_valid_phase4_summary.json
@@ -934,7 +936,7 @@ numbers:
     - *id002
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.valid.tok_c_vs_b.mcnemar_b
   value: '1.059'
   source: results/20261106_001239_bm25_valid_phase4_summary.json
@@ -984,7 +986,7 @@ numbers:
     - *id003
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.valid.tok_c_vs_a.mcnemar_b
   value: '5.337'
   source: results/20261106_001239_bm25_valid_phase4_summary.json
@@ -1034,7 +1036,7 @@ numbers:
     - *id004
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.valid.b09_vs_textbook.mcnemar_b
   value: '344'
   source: results/20261106_001239_bm25_valid_phase4_summary.json
@@ -1072,7 +1074,7 @@ numbers:
   - observed_diff
   rule: sdec3
 - id: cmp.valid.lucene_vs_robertson.ci
-  value: '[+0,000; +0,001]'
+  value: '[+0,0002; +0,001]'
   source: results/20261106_001239_bm25_valid_phase4_summary.json
   op: ci
   keys:
@@ -1084,7 +1086,7 @@ numbers:
     - *id005
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.valid.lucene_vs_robertson.mcnemar_b
   value: '54'
   source: results/20261106_001239_bm25_valid_phase4_summary.json
@@ -1134,7 +1136,7 @@ numbers:
     - *id006
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.valid.atire_vs_robertson.mcnemar_b
   value: '66'
   source: results/20261106_001239_bm25_valid_phase4_summary.json
@@ -1184,7 +1186,7 @@ numbers:
     - *id007
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.valid.b10_vs_b09.mcnemar_b
   value: '176'
   source: results/20261106_001725_bm25_valid_b_extension_summary.json
@@ -1223,65 +1225,65 @@ numbers:
   key: [timing_index_build, c, search_single_query, median_ms]
   rule: dec2
 - id: valid.minilm.len128.mrr10
-  value: 0,532
+  value: 0,5317
   source: results/20261106_124240_dense_valid_full_minilm_len-128.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.minilm.len128.r1
-  value: 0,428
+  value: 0,4276
   source: results/20261106_124240_dense_valid_full_minilm_len-128.json
   key: [metrics, Recall@1]
-  rule: dec3
+  rule: dec4
 - id: valid.minilm.len128.r5
-  value: 0,673
+  value: 0,6728
   source: results/20261106_124240_dense_valid_full_minilm_len-128.json
   key: [metrics, Recall@5]
-  rule: dec3
+  rule: dec4
 - id: valid.minilm.len128.r10
-  value: 0,745
+  value: 0,7452
   source: results/20261106_124240_dense_valid_full_minilm_len-128.json
   key: [metrics, Recall@10]
-  rule: dec3
+  rule: dec4
 - id: valid.minilm.len256.mrr10
-  value: 0,515
+  value: 0,5154
   source: results/20261106_003235_dense_valid_full_minilm_len-256.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.minilm.len256.r1
-  value: 0,411
+  value: 0,4107
   source: results/20261106_003235_dense_valid_full_minilm_len-256.json
   key: [metrics, Recall@1]
-  rule: dec3
+  rule: dec4
 - id: valid.minilm.len256.r5
-  value: 0,656
+  value: 0,6565
   source: results/20261106_003235_dense_valid_full_minilm_len-256.json
   key: [metrics, Recall@5]
-  rule: dec3
+  rule: dec4
 - id: valid.minilm.len256.r10
-  value: 0,734
+  value: 0,7335
   source: results/20261106_003235_dense_valid_full_minilm_len-256.json
   key: [metrics, Recall@10]
-  rule: dec3
+  rule: dec4
 - id: valid.minilm.len512.mrr10
-  value: 0,494
+  value: 0,4935
   source: results/20261106_003235_dense_valid_full_minilm_len-512.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.minilm.len512.r1
-  value: 0,391
+  value: 0,3915
   source: results/20261106_003235_dense_valid_full_minilm_len-512.json
   key: [metrics, Recall@1]
-  rule: dec3
+  rule: dec4
 - id: valid.minilm.len512.r5
-  value: 0,631
+  value: 0,6306
   source: results/20261106_003235_dense_valid_full_minilm_len-512.json
   key: [metrics, Recall@5]
-  rule: dec3
+  rule: dec4
 - id: valid.minilm.len512.r10
-  value: 0,709
+  value: 0,7094
   source: results/20261106_003235_dense_valid_full_minilm_len-512.json
   key: [metrics, Recall@10]
-  rule: dec3
+  rule: dec4
 - id: param.max_len.128
   value: '128'
   source: results/20261106_124240_dense_valid_len_extension_table.csv
@@ -1351,65 +1353,65 @@ numbers:
   - single_query_total_mean_ms
   rule: dec1
 - id: valid.unixcoder.len128.mrr10
-  value: 0,526
+  value: 0,5265
   source: results/20261106_124240_dense_valid_full_unixcoder_len-128.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.unixcoder.len128.r1
-  value: 0,423
+  value: 0,4231
   source: results/20261106_124240_dense_valid_full_unixcoder_len-128.json
   key: [metrics, Recall@1]
-  rule: dec3
+  rule: dec4
 - id: valid.unixcoder.len128.r5
-  value: 0,665
+  value: 0,6654
   source: results/20261106_124240_dense_valid_full_unixcoder_len-128.json
   key: [metrics, Recall@5]
-  rule: dec3
+  rule: dec4
 - id: valid.unixcoder.len128.r10
-  value: 0,742
+  value: 0,7424
   source: results/20261106_124240_dense_valid_full_unixcoder_len-128.json
   key: [metrics, Recall@10]
-  rule: dec3
+  rule: dec4
 - id: valid.unixcoder.len256.mrr10
-  value: 0,523
+  value: 0,5231
   source: results/20261106_003235_dense_valid_full_unixcoder_len-256.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.unixcoder.len256.r1
-  value: 0,419
+  value: 0,4188
   source: results/20261106_003235_dense_valid_full_unixcoder_len-256.json
   key: [metrics, Recall@1]
-  rule: dec3
+  rule: dec4
 - id: valid.unixcoder.len256.r5
-  value: 0,662
+  value: 0,6625
   source: results/20261106_003235_dense_valid_full_unixcoder_len-256.json
   key: [metrics, Recall@5]
-  rule: dec3
+  rule: dec4
 - id: valid.unixcoder.len256.r10
-  value: 0,739
+  value: 0,7392
   source: results/20261106_003235_dense_valid_full_unixcoder_len-256.json
   key: [metrics, Recall@10]
-  rule: dec3
+  rule: dec4
 - id: valid.unixcoder.len512.mrr10
-  value: 0,509
+  value: 0,5094
   source: results/20261106_003235_dense_valid_full_unixcoder_len-512.json
   key: [metrics, MRR@10]
-  rule: dec3
+  rule: dec4
 - id: valid.unixcoder.len512.r1
-  value: 0,407
+  value: 0,4065
   source: results/20261106_003235_dense_valid_full_unixcoder_len-512.json
   key: [metrics, Recall@1]
-  rule: dec3
+  rule: dec4
 - id: valid.unixcoder.len512.r5
-  value: 0,648
+  value: 0,6476
   source: results/20261106_003235_dense_valid_full_unixcoder_len-512.json
   key: [metrics, Recall@5]
-  rule: dec3
+  rule: dec4
 - id: valid.unixcoder.len512.r10
-  value: 0,726
+  value: 0,7258
   source: results/20261106_003235_dense_valid_full_unixcoder_len-512.json
   key: [metrics, Recall@10]
-  rule: dec3
+  rule: dec4
 - id: valid.unixcoder.doc_tokens_median
   value: '123'
   source: results/20261106_124240_dense_valid_len_extension_summary.json
@@ -1479,7 +1481,7 @@ numbers:
     - *id008
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.valid.minilm_128_vs_256.mcnemar_b
   value: '721'
   source: results/20261106_124240_dense_valid_len_extension_summary.json
@@ -1517,7 +1519,7 @@ numbers:
   - observed_diff
   rule: sdec3
 - id: cmp.valid.unixcoder_128_vs_256.ci
-  value: '[+0,000; +0,006]'
+  value: '[+0,0002; +0,006]'
   source: results/20261106_124240_dense_valid_len_extension_summary.json
   op: ci
   keys:
@@ -1529,7 +1531,7 @@ numbers:
     - *id009
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.valid.unixcoder_128_vs_256.mcnemar_b
   value: '829'
   source: results/20261106_124240_dense_valid_len_extension_summary.json
@@ -1579,7 +1581,7 @@ numbers:
     - *id010
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.valid.unixcoder_vs_minilm_128.mcnemar_b
   value: '1.972'
   source: results/20261106_124240_dense_valid_len_extension_summary.json
@@ -1629,7 +1631,7 @@ numbers:
     - *id011
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.valid.minilm128_vs_bm25c.mcnemar_b
   value: '3.396'
   source: results/20261106_124240_dense_valid_len_extension_summary.json
@@ -1679,7 +1681,7 @@ numbers:
     - *id012
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.valid.unixcoder128_vs_bm25c.mcnemar_b
   value: '3.342'
   source: results/20261106_124240_dense_valid_len_extension_summary.json
@@ -1729,7 +1731,7 @@ numbers:
     - *id013
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.valid.minilm_512_vs_256.mcnemar_b
   value: '218'
   source: results/20261106_003235_dense_valid_phase5_summary.json
@@ -1779,7 +1781,7 @@ numbers:
     - *id014
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.valid.unixcoder_512_vs_256.mcnemar_b
   value: '287'
   source: results/20261106_003235_dense_valid_phase5_summary.json
@@ -1829,7 +1831,7 @@ numbers:
     - *id015
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.valid.unixcoder_vs_minilm_256.mcnemar_b
   value: '2.105'
   source: results/20261106_003235_dense_valid_phase5_summary.json
@@ -1858,37 +1860,37 @@ numbers:
   - p_value
   rule: psci2
 - id: valid.hybrid.c2.mrr10
-  value: 0,552
+  value: 0,5521
   source: results/20261128_223152_hybrid_valid_summary.json
   key:
   - grid
   - {c: 2}
   - MRR@10
-  rule: dec3
+  rule: dec4
 - id: valid.hybrid.c2.r1
-  value: 0,428
+  value: 0,4282
   source: results/20261128_223152_hybrid_valid_summary.json
   key:
   - grid
   - {c: 2}
   - Recall@1
-  rule: dec3
+  rule: dec4
 - id: valid.hybrid.c2.r5
-  value: 0,715
+  value: 0,7148
   source: results/20261128_223152_hybrid_valid_summary.json
   key:
   - grid
   - {c: 2}
   - Recall@5
-  rule: dec3
+  rule: dec4
 - id: valid.hybrid.c2.r10
-  value: 0,788
+  value: 0,7883
   source: results/20261128_223152_hybrid_valid_summary.json
   key:
   - grid
   - {c: 2}
   - Recall@10
-  rule: dec3
+  rule: dec4
 - id: param.rrf.grid.2
   value: '2'
   source: results/20261128_223152_hybrid_valid_summary.json
@@ -1898,37 +1900,37 @@ numbers:
   - c
   rule: int
 - id: valid.hybrid.c10.mrr10
-  value: 0,552
+  value: 0,5520
   source: results/20261128_223152_hybrid_valid_summary.json
   key:
   - grid
   - {c: 10}
   - MRR@10
-  rule: dec3
+  rule: dec4
 - id: valid.hybrid.c10.r1
-  value: 0,428
+  value: 0,4276
   source: results/20261128_223152_hybrid_valid_summary.json
   key:
   - grid
   - {c: 10}
   - Recall@1
-  rule: dec3
+  rule: dec4
 - id: valid.hybrid.c10.r5
-  value: 0,717
+  value: 0,7173
   source: results/20261128_223152_hybrid_valid_summary.json
   key:
   - grid
   - {c: 10}
   - Recall@5
-  rule: dec3
+  rule: dec4
 - id: valid.hybrid.c10.r10
-  value: 0,793
+  value: 0,7932
   source: results/20261128_223152_hybrid_valid_summary.json
   key:
   - grid
   - {c: 10}
   - Recall@10
-  rule: dec3
+  rule: dec4
 - id: param.rrf.grid.10
   value: '10'
   source: results/20261128_223152_hybrid_valid_summary.json
@@ -1938,37 +1940,37 @@ numbers:
   - c
   rule: int
 - id: valid.hybrid.c60.mrr10
-  value: 0,540
+  value: 0,5398
   source: results/20261128_223152_hybrid_valid_summary.json
   key:
   - grid
   - {c: 60}
   - MRR@10
-  rule: dec3
+  rule: dec4
 - id: valid.hybrid.c60.r1
-  value: 0,424
+  value: 0,4242
   source: results/20261128_223152_hybrid_valid_summary.json
   key:
   - grid
   - {c: 60}
   - Recall@1
-  rule: dec3
+  rule: dec4
 - id: valid.hybrid.c60.r5
-  value: 0,690
+  value: 0,6904
   source: results/20261128_223152_hybrid_valid_summary.json
   key:
   - grid
   - {c: 60}
   - Recall@5
-  rule: dec3
+  rule: dec4
 - id: valid.hybrid.c60.r10
-  value: 0,766
+  value: 0,7665
   source: results/20261128_223152_hybrid_valid_summary.json
   key:
   - grid
   - {c: 60}
   - Recall@10
-  rule: dec3
+  rule: dec4
 - id: param.rrf.grid.60
   value: '60'
   source: results/20261128_223152_hybrid_valid_summary.json
@@ -1999,7 +2001,7 @@ numbers:
     - *id016
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.valid.hybrid_vs_bm25c.mcnemar_b
   value: '2.875'
   source: results/20261128_223152_hybrid_valid_summary.json
@@ -2049,7 +2051,7 @@ numbers:
     - *id017
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.valid.hybrid_vs_minilm.mcnemar_b
   value: '1.392'
   source: results/20261128_223152_hybrid_valid_summary.json
@@ -2505,7 +2507,7 @@ numbers:
   - - comparisons
     - *id018
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.test.minilm_vs_bm25c.mcnemar_b
   value: '3.461'
   source: results/20261117_160327_final_test_summary.json
@@ -2549,7 +2551,7 @@ numbers:
   - - comparisons
     - *id019
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.test.unixcoder_vs_bm25c.mcnemar_b
   value: '3.541'
   source: results/20261117_160327_final_test_summary.json
@@ -2583,7 +2585,7 @@ numbers:
   - dMRR@10 (A-B)
   rule: sdec3
 - id: cmp.test.unixcoder_vs_minilm.ci
-  value: '[+0,000; +0,012]'
+  value: '[+0,0004; +0,012]'
   source: results/20261117_160327_final_test_summary.json
   op: ci
   keys:
@@ -2593,7 +2595,7 @@ numbers:
   - - comparisons
     - *id020
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.test.unixcoder_vs_minilm.mcnemar_b
   value: '2.117'
   source: results/20261117_160327_final_test_summary.json
@@ -2640,7 +2642,7 @@ numbers:
     - *id021
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.test.hybrid_vs_bm25c.mcnemar_b
   value: '2.908'
   source: results/20261128_223226_hybrid_test_summary.json
@@ -2690,7 +2692,7 @@ numbers:
     - *id022
     - mrr10_diff_bootstrap
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.test.hybrid_vs_minilm.mcnemar_b
   value: '1.377'
   source: results/20261128_223226_hybrid_test_summary.json
@@ -3688,7 +3690,7 @@ numbers:
     - *id023
     - nDCG@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.real.minilm_vs_bm25c.r10
   value: +0,168
   source: results/20261128_223614_real_queries_test.json
@@ -3711,7 +3713,7 @@ numbers:
     - *id023
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.real.unixcoder_vs_bm25c.ndcg10
   value: +0,000
   source: results/20261128_223614_real_queries_test.json
@@ -3734,7 +3736,7 @@ numbers:
     - *id024
     - nDCG@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.real.unixcoder_vs_bm25c.r10
   value: +0,031
   source: results/20261128_223614_real_queries_test.json
@@ -3757,7 +3759,7 @@ numbers:
     - *id024
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.real.unixcoder_vs_minilm.ndcg10
   value: −0,122
   source: results/20261128_223614_real_queries_test.json
@@ -3780,7 +3782,7 @@ numbers:
     - *id025
     - nDCG@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.real.unixcoder_vs_minilm.r10
   value: −0,137
   source: results/20261128_223614_real_queries_test.json
@@ -3803,7 +3805,7 @@ numbers:
     - *id025
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.real.hybrid_vs_bm25c.ndcg10
   value: +0,146
   source: results/20261128_223614_real_queries_test.json
@@ -3826,7 +3828,7 @@ numbers:
     - *id026
     - nDCG@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.real.hybrid_vs_bm25c.r10
   value: +0,220
   source: results/20261128_223614_real_queries_test.json
@@ -3849,7 +3851,7 @@ numbers:
     - *id026
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.real.hybrid_vs_minilm.ndcg10
   value: +0,024
   source: results/20261128_223614_real_queries_test.json
@@ -3872,7 +3874,7 @@ numbers:
     - *id027
     - nDCG@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.real.hybrid_vs_minilm.r10
   value: +0,052
   source: results/20261128_223614_real_queries_test.json
@@ -3895,7 +3897,7 @@ numbers:
     - *id027
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: tr.n_queries
   value: '100'
   source: results/20261209_214521_turkish_test_summary.json
@@ -4101,7 +4103,7 @@ numbers:
     - *id028
     - MRR@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tr.bm25c.tr_vs_en.r1
   value: −0,100
   source: results/20261209_214521_turkish_test_summary.json
@@ -4127,7 +4129,7 @@ numbers:
     - *id028
     - Recall@1
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tr.bm25c.tr_vs_en.r10
   value: −0,300
   source: results/20261209_214521_turkish_test_summary.json
@@ -4153,7 +4155,7 @@ numbers:
     - *id028
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tr.minilm.tr_vs_en.mrr10
   value: −0,383
   source: results/20261209_214521_turkish_test_summary.json
@@ -4179,7 +4181,7 @@ numbers:
     - *id029
     - MRR@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tr.minilm.tr_vs_en.r1
   value: −0,360
   source: results/20261209_214521_turkish_test_summary.json
@@ -4205,7 +4207,7 @@ numbers:
     - *id029
     - Recall@1
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tr.minilm.tr_vs_en.r10
   value: −0,400
   source: results/20261209_214521_turkish_test_summary.json
@@ -4231,7 +4233,7 @@ numbers:
     - *id029
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tr.unixcoder.tr_vs_en.mrr10
   value: −0,423
   source: results/20261209_214521_turkish_test_summary.json
@@ -4257,7 +4259,7 @@ numbers:
     - *id030
     - MRR@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tr.unixcoder.tr_vs_en.r1
   value: −0,320
   source: results/20261209_214521_turkish_test_summary.json
@@ -4283,7 +4285,7 @@ numbers:
     - *id030
     - Recall@1
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tr.unixcoder.tr_vs_en.r10
   value: −0,620
   source: results/20261209_214521_turkish_test_summary.json
@@ -4309,7 +4311,7 @@ numbers:
     - *id030
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tr.multilingual.tr_vs_en.mrr10
   value: −0,073
   source: results/20261209_214521_turkish_test_summary.json
@@ -4335,7 +4337,7 @@ numbers:
     - *id031
     - MRR@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tr.multilingual.tr_vs_en.r1
   value: −0,060
   source: results/20261209_214521_turkish_test_summary.json
@@ -4361,7 +4363,7 @@ numbers:
     - *id031
     - Recall@1
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tr.multilingual.tr_vs_en.r10
   value: −0,110
   source: results/20261209_214521_turkish_test_summary.json
@@ -4387,7 +4389,7 @@ numbers:
     - *id031
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tr.multilingual_tr_vs_minilm_en.mrr10
   value: −0,361
   source: results/20261209_214521_turkish_test_summary.json
@@ -4413,7 +4415,7 @@ numbers:
     - *id032
     - MRR@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tr.multilingual_tr_vs_minilm_en.r1
   value: −0,330
   source: results/20261209_214521_turkish_test_summary.json
@@ -4439,7 +4441,7 @@ numbers:
     - *id032
     - Recall@1
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tr.multilingual_tr_vs_minilm_en.r10
   value: −0,420
   source: results/20261209_214521_turkish_test_summary.json
@@ -4465,7 +4467,7 @@ numbers:
     - *id032
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: tr.bm25.zero_term_queries
   value: '14'
   source: results/20261209_214521_turkish_test_summary.json
@@ -4851,7 +4853,7 @@ numbers:
     - *id033
     - MRR@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.bm25c.tr2en_vs_tr.r10
   value: +0,190
   source: results/20261213_130130_translate_then_search_summary.json
@@ -4877,7 +4879,7 @@ numbers:
     - *id033
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.bm25c.tr2en_vs_tr.mcnemar_a_only
   value: '23'
   source: results/20261213_130130_translate_then_search_summary.json
@@ -4933,7 +4935,7 @@ numbers:
     - *id034
     - MRR@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.minilm.tr2en_vs_tr.r10
   value: +0,340
   source: results/20261213_130130_translate_then_search_summary.json
@@ -4959,7 +4961,7 @@ numbers:
     - *id034
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.minilm.tr2en_vs_tr.mcnemar_a_only
   value: '38'
   source: results/20261213_130130_translate_then_search_summary.json
@@ -5015,7 +5017,7 @@ numbers:
     - *id035
     - MRR@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.unixcoder.tr2en_vs_tr.r10
   value: +0,430
   source: results/20261213_130130_translate_then_search_summary.json
@@ -5041,7 +5043,7 @@ numbers:
     - *id035
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.unixcoder.tr2en_vs_tr.mcnemar_a_only
   value: '43'
   source: results/20261213_130130_translate_then_search_summary.json
@@ -5097,7 +5099,7 @@ numbers:
     - *id036
     - MRR@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.hybrid.tr2en_vs_tr.r10
   value: +0,360
   source: results/20261213_130130_translate_then_search_summary.json
@@ -5123,7 +5125,7 @@ numbers:
     - *id036
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.hybrid.tr2en_vs_tr.mcnemar_a_only
   value: '40'
   source: results/20261213_130130_translate_then_search_summary.json
@@ -5179,7 +5181,7 @@ numbers:
     - *id037
     - MRR@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.bm25c.tr2en_vs_en.r10
   value: −0,110
   source: results/20261213_130130_translate_then_search_summary.json
@@ -5205,7 +5207,7 @@ numbers:
     - *id037
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.bm25c.tr2en_vs_en.mcnemar_a_only
   value: '6'
   source: results/20261213_130130_translate_then_search_summary.json
@@ -5261,7 +5263,7 @@ numbers:
     - *id038
     - MRR@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.minilm.tr2en_vs_en.r10
   value: −0,060
   source: results/20261213_130130_translate_then_search_summary.json
@@ -5273,7 +5275,7 @@ numbers:
   - diff
   rule: sdec3
 - id: cmp.tts.minilm.tr2en_vs_en.r10_ci
-  value: '[−0,130; +0,000]'
+  value: '[−0,130; +0,0000]'
   source: results/20261213_130130_translate_then_search_summary.json
   op: ci
   keys:
@@ -5287,7 +5289,7 @@ numbers:
     - *id038
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.minilm.tr2en_vs_en.mcnemar_a_only
   value: '3'
   source: results/20261213_130130_translate_then_search_summary.json
@@ -5343,7 +5345,7 @@ numbers:
     - *id039
     - MRR@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.unixcoder.tr2en_vs_en.r10
   value: −0,190
   source: results/20261213_130130_translate_then_search_summary.json
@@ -5369,7 +5371,7 @@ numbers:
     - *id039
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.unixcoder.tr2en_vs_en.mcnemar_a_only
   value: '2'
   source: results/20261213_130130_translate_then_search_summary.json
@@ -5425,7 +5427,7 @@ numbers:
     - *id040
     - MRR@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.hybrid.tr2en_vs_en.r10
   value: −0,070
   source: results/20261213_130130_translate_then_search_summary.json
@@ -5437,7 +5439,7 @@ numbers:
   - diff
   rule: sdec3
 - id: cmp.tts.hybrid.tr2en_vs_en.r10_ci
-  value: '[−0,140; +0,000]'
+  value: '[−0,140; +0,0002]'
   source: results/20261213_130130_translate_then_search_summary.json
   op: ci
   keys:
@@ -5451,7 +5453,7 @@ numbers:
     - *id040
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.hybrid.tr2en_vs_en.mcnemar_a_only
   value: '4'
   source: results/20261213_130130_translate_then_search_summary.json
@@ -5507,7 +5509,7 @@ numbers:
     - *id041
     - MRR@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.best_tr2en_vs_multilingual_tr.r10
   value: +0,360
   source: results/20261213_130130_translate_then_search_summary.json
@@ -5533,7 +5535,7 @@ numbers:
     - *id041
     - Recall@10
     - ci_high
-  rule: ci3
+  rule: ci3z
 - id: cmp.tts.best_tr2en_vs_multilingual_tr.mcnemar_a_only
   value: '39'
   source: results/20261213_130130_translate_then_search_summary.json
@@ -6304,7 +6306,7 @@ numbers:
   key: [agreement_with_earlier_run, n_identical_ranks]
   rule: int
 - id: repro.tests_collected
-  value: '492'
+  value: '496'
   source: pytest
   key: [collected]
   rule: int

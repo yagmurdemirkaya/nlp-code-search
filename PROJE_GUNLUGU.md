@@ -460,6 +460,8 @@ Queries: only 10 (MiniLM) / 7 (UniXcoder) exceed 256 tokens, none exceeds 512.
 - The report must keep the leakage caveat: both dense models' training data includes CodeSearchNet.
 - The final run used CPU on Windows instead of MPS on the MacBook; this changes timings only (metrics agree on valid, see setup section).
 
+> **Correction (2026-12-13, Phase 13b):** "byte-identical" above holds for the processed parquet files only. The processed parquet files are byte-identical. pools.json is identical in content and differs only in line endings (CRLF on Windows): its SHA-256 equals that of the Mac file after LF→CRLF conversion (Windows SHA-256: valid_pools.json b19c752f…, test_pools.json 0616d517…; Mac: 72aa5d1a…, 689a1b9a…; `Path.write_text` in text mode on Windows).
+
 ## 2026-11-28 — Phase 7: hybrid RRF + 99 real queries (FINAL TEST RUN for Phase 7)
 
 **Author:** Yağmur Demirkaya (code written with Claude Code assistance; decisions by the team)
@@ -890,3 +892,20 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 **Open (waiting for the team)**
 - Translator column (rows 51–100 → Toprak): not changed yet. results/turkish_queries.csv is pinned by SHA-256 (`bb982a4a`) in src/translate_then_search.py and recorded in the Phase 8b/12 result files, so editing it would break that check.
 - README / Phase 6 wording for pools.json.
+
+## 2026-12-13 — Phase 13b-2: decisions on the held items
+
+**Author:** Yağmur Demirkaya (decisions); edits and this entry by Claude Code (to be reviewed by the team)
+
+**What was done**
+- pools.json: README reworded (parquet byte-identical; pools.json identical in content, line endings only); dated correction note appended under the Phase 6 entry.
+- 2136a3c: the agreed sentence is in report/outline.md and report/rapor.md §2.4 (commit hashes as registry refs).
+- Translator column: new docs/turkish_postedit_assignment.csv (rows 1–50 Yağmur, 51–100 Toprak), referenced from docs/turkish_queries.md. The pinned CSVs and src/ were not touched.
+- Precision exceptions in the registry: rule `ci3z` (a CI bound that rounds to 0 at 3 decimals gets 4, e.g. [+0,0004; +0,012]; affected: 5 CIs) and `dec4` kept for the valid tuning metrics (`valid.*`).
+- Commit e-mails: no history rewrite; both authors accept that their commit e-mails become visible when the repository is made public (Decisions log).
+
+**Results**
+- `python -m report.check_numbers`: 1,175 entries, 0 mismatches; rapor.md 23 refs, 0 unknown, 0 bare numbers; citations 1/1, 0 problems. pytest 496 passed; ruff clean.
+
+**Problems**
+- A new test case assumed 0.0006 rounds to 0 at 3 decimals (it rounds to 0.001); the expectation was corrected. The PDF could not be re-exported because Pages does not start from this session (error −600); the docx builds.

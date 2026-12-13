@@ -65,6 +65,10 @@ MINUS = "−"
         (0.0, "psci2", "< 1e" + MINUS + "300"),
         (1.0, "psci2", "1,0e0"),
         ((0.0003, 0.0118), "ci3", "[+0,000; +0,012]"),
+        ((0.0004, 0.0118), "ci3z", "[+0,0004; +0,012]"),
+        ((-0.1302, 0.0), "ci3z", f"[{MINUS}0,130; +0,0000]"),
+        ((-0.0111, 0.0006), "ci3z", f"[{MINUS}0,011; +0,001]"),
+        ((0.0812, 0.0934), "ci3z", "[+0,081; +0,093]"),
     ],
 )
 def test_format_value(raw, rule, expected):
@@ -225,15 +229,20 @@ def test_real_registry_and_report_are_consistent():
 
 
 def test_registry_precision_rules():
-    """Phase 13b: metrics, differences and CIs at 3 decimals; p-values psci2."""
+    """Phase 13b: metrics, differences and CIs at 3 decimals (CIs ci3z); p-values psci2;
+    valid tuning metrics at 4 decimals (Phase 13b-2)."""
     reg = load_registry()
     for e in reg["numbers"]:
         if e["id"].startswith("cmp.") and e["id"].endswith(".p"):
             assert e["rule"] == "psci2", e["id"]
+        if e["id"].startswith("cmp.") and e["rule"].startswith("ci"):
+            assert e["rule"] == "ci3z", e["id"]
+        if e["id"].startswith("valid.") and e["id"].split(".")[-1] in {"mrr10", "r1", "r5", "r10"}:
+            assert e["rule"] == "dec4", e["id"]
         if e["rule"].startswith(("dec", "sdec", "ci")) and e["id"].split(".")[-1] in {
             "mrr10", "r1", "r5", "r10", "ndcg10", "dmrr10", "ci"
-        } and not e["id"].startswith("tts.gap_closed."):  # fmt: skip
-            assert e["rule"][-1] == "3", e["id"]
+        } and not e["id"].startswith(("tts.gap_closed.", "valid.")):  # fmt: skip
+            assert e["rule"][-1] in "3z", e["id"]
 
 
 # ------------------------------------------------------------------------------- citations

@@ -273,7 +273,8 @@ From the project log ([PROJE_GUNLUGU.md](PROJE_GUNLUGU.md)) and the git history:
   real-query evaluation; Turkish-query export, post-editing review of rows 1–50 and the Phase 8b
   run; error-analysis export and verification of 30 cases; repository owner, PR merges.
 - **Toprak Tahir Omaç:** Phase 6 FINAL TEST RUN on a second machine (Windows, CPU), including the
-  cross-machine reproducibility check (byte-identical processed data, valid metrics equal to 4
-  decimals), the pool-size experiment, statistics and figures; post-editing of Turkish rows
+  cross-machine reproducibility check (processed parquet files byte-identical; pools.json
+  identical in content, differing only in line endings — CRLF on Windows: its SHA-256 equals
+  that of the Mac file after LF→CRLF conversion; valid metrics equal to 4 decimals), the pool-size experiment, statistics and figures; post-editing of Turkish rows
   51–100 (6 rows changed); verification of 30 error-analysis cases.
 - Both: design decisions recorded in the CLAUDE.md Decisions log.

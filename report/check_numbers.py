@@ -103,14 +103,20 @@ def p_sci2(p: float) -> str:
     return f"{mant.replace('.', ',')}e{MINUS if e < 0 else ''}{abs(e)}"
 
 
+def _bound3z(x: float) -> str:
+    """CI bound with 3 decimals, or 4 if it would round to zero at 3 (``+0,0004``)."""
+    return tr_signed(x, 4 if round(abs(x), 3) == 0 else 3)
+
+
 def format_value(raw: Any, rule: str) -> str:
     """Format ``raw`` with a registry ``rule``.
 
     Rules: ``decN`` (fixed N decimals), ``sdecN`` (signed), ``int`` (thousands dot), ``pctN``
     (share → %), ``p`` (p-value as in the report pack), ``psci2`` (p-value in scientific
     notation, 2 significant digits: ``3,9e−1``; exact 0 → ``< 1e−300``), ``ciN``
-    ((low, high) → ``[+a; +b]``), ``str``, ``shortN`` (first N characters, e.g. a commit hash),
-    ``date`` (``13.12.2026``), ``date_long`` (``13 Aralık 2026``).
+    ((low, high) → ``[+a; +b]``), ``ci3z`` (like ``ci3``, but a bound that rounds to 0 at 3
+    decimals is shown with 4: ``[+0,0004; +0,012]``), ``str``, ``shortN`` (first N characters,
+    e.g. a commit hash), ``date`` (``13.12.2026``), ``date_long`` (``13 Aralık 2026``).
     """
     m = re.fullmatch(r"(dec|sdec|pct|ci|short)(\d)", rule)
     if m:
@@ -134,6 +140,9 @@ def format_value(raw: Any, rule: str) -> str:
         return tr_p(float(raw))
     if rule == "psci2":
         return p_sci2(float(raw))
+    if rule == "ci3z":
+        lo, hi = raw
+        return f"[{_bound3z(float(lo))}; {_bound3z(float(hi))}]"
     if rule == "str":
         return str(raw)
     if rule == "date":

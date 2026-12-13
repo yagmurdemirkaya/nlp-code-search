@@ -33,7 +33,11 @@ queries (`query_tr_draft`). Two native speakers then post-edited them in
 
 `python -m src.check_translations`: 100/100 `query_tr` filled, 0 empty, 94 identical to the
 draft. The CSV's `translator` column still says "Yağmur" for all rows. It was written when there
-was a single post-editor; the table above is authoritative (Decisions log 2026-12-09).
+was a single post-editor; the table above is authoritative (Decisions log 2026-12-09). The
+row-range assignment is also recorded in machine-readable form in
+[turkish_postedit_assignment.csv](turkish_postedit_assignment.csv) (Phase 13b; the pinned
+results CSVs are not edited, because their SHA-256 is checked by src/translate_then_search.py
+and recorded in the Phase 8b/12 result files).
 
 **Post-editing bias.** 94 of the 100 queries are the unchanged AI draft. So this experiment
 mostly measures Turkish that a language model wrote and a native speaker found acceptable. It

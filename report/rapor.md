@@ -43,7 +43,7 @@ Bölüm planı: report/outline.md. Resmî başlıklar şablondaki gibi kalır; 2
 
 ## 2.4 Deney Düzeni, Ölçütler ve İstatistiksel Karşılaştırma
 
-[Paragraf metni.]
+[Paragraf metni.] Faz 8b'nin değerlendirme kuralları herhangi bir ölçümden önce, Faz 8a örneklemesiyle aynı commit'te kaydedildi ({{num:git.commit.2136a3c}}); Faz 12'nin protokolü ayrıca tek başına commit edildi ({{num:git.commit.445ccdd}}).
 
 ## 2.5 Doğrulama Bölümünde Ayar Seçimi
 

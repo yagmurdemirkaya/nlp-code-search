@@ -9,7 +9,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - Geçmiş zaman (tamamlanmış proje), resmî akademik Türkçe, birinci tekil şahıs yok ("…yapılmıştır", "…gözlenmiştir").
 - Her sayı `{{num:id}}` ile yazılır; çıplak rakam yazılmaz. Denetim: `python -m report.check_numbers`.
 - Sayı biçimi: ondalık virgül (0,5277), binlik nokta (19.647), yüzde işareti önde (%53,3), eksi işareti U+2212.
-- Hassasiyet (ekip kararı, Faz 13b): MRR@10, Recall@k, nDCG@10, farklar ve güven aralıkları her yerde 3 ondalık; p değerleri bilimsel gösterimde 2 anlamlı basamak (ör. 3,9e−1). Kapanan açık, Jaccard, paylar ve süreler kendi kurallarıyla. 3 ondalıkta sıfıra yuvarlanan sınırlar (ör. `cmp.test.unixcoder_vs_minilm.ci` = [+0,000; +0,012]) metinde "0'ın hemen üstünde" diye açıklanmalı; valid'de 4. ondalıkta ayrılan seçimler (k1 1,2 / 1,5 at b 1,0; RRF c 2 / 10) 3 ondalıkta eşit görünür.
+- Hassasiyet (ekip kararı, Faz 13b): MRR@10, Recall@k, nDCG@10, farklar ve güven aralıkları her yerde 3 ondalık; p değerleri bilimsel gösterimde 2 anlamlı basamak (ör. 3,9e−1). Kapanan açık, Jaccard, paylar ve süreler kendi kurallarıyla. İstisnalar (Faz 13b-2): 3 ondalıkta 0'a yuvarlanacak güven aralığı sınırı 4 ondalıkla gösterilir (kural `ci3z`, ör. `cmp.test.unixcoder_vs_minilm.ci`); valid ayar tablosu (sözcükleme, k1/b, girdi uzunluğu, RRF c; `valid.*`) 4 ondalıkla.
 - Şablonun resmî başlıkları değiştirilmez. 2209-A'da sonuç başlığı olmadığı için bölüm 2'nin içine **2.8 Bulgular** ve **2.9 Tartışma ve Sınırlılıklar** eklendi. 2.1–2.7 bölüm 2'nin alt başlıklarıdır (şablonun "2.x Alt bölüm başlığı" yer tutucusu).
 - Hipotez yerine **araştırma soruları** (AR) kullanılır; ana deneyler önceden kaydedilmedi (aşağıdaki not).
 - Tablo açıklaması tablonun altında (şablondaki gibi), şekil açıklaması şeklin altında; ikisi de Small Note stili.
@@ -17,9 +17,9 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 
 ### Ön kayıt notu (raporda açıkça yazılacak)
 
-- Biçimsel olarak önceden kaydedilmiş tek protokol Faz 12'ninkidir: `docs/translate_then_search.md` §1–§8, hiçbir çeviri ya da ölçüm yapılmadan tek başına commit edildi ({{num:git.commit.445ccdd}}, {{num:git.commit.445ccdd.date}}).
+- Tek başına, ayrı bir protokol belgesi olarak commit edilen tek ön kayıt Faz 12'ninkidir: `docs/translate_then_search.md` §1–§8, hiçbir çeviri ya da ölçüm yapılmadan commit edildi ({{num:git.commit.445ccdd}}, {{num:git.commit.445ccdd.date}}).
 - Ana deneyler (Faz 4–7) önceden kaydedilmedi. Ancak her ayar seçiminin kuralı ("en yüksek valid MRR@10") deneyden önce Kararlar günlüğüne yazıldı ve test bölümü seçimde hiç kullanılmadı; rapor bunu "ön kayıt" olarak değil, "önceden sabitlenmiş seçim kuralı" olarak anlatır.
-- **Ekip kararı gerekiyor (Faz 13b denetimi):** Faz 8b'nin değerlendirme kuralları ölçümden önce Kararlar günlüğüne yazıldı ({{num:git.commit.2136a3c}}, {{num:git.commit.2136a3c.date}}; Faz 8b test koşusu 9 Aralık 2026). Ancak `2136a3c` yalnız değerlendirme kurallarını içermiyor: aynı commit Faz 8a'nın yeniden örneklemesini de içeriyor (`src/turkish_queries.py`, `results/turkish_queries_todo.csv`, yeni örneklem JSON'u, çeviri kılavuzu, testler, günlük; Kararlar günlüğünde 4 madde, bunlardan biri 8b kuralları). Ölçüm içermiyor. Önerilen ifade: "Faz 8b'nin değerlendirme kuralları herhangi bir ölçümden önce, Faz 8a örneklemesiyle aynı commit'te kaydedildi ({{num:git.commit.2136a3c}}); Faz 12'nin protokolü ayrıca tek başına commit edildi ({{num:git.commit.445ccdd}})."
+- **Karar (ekip, Faz 13b-2):** raporda şu cümle kullanılır: "Faz 8b'nin değerlendirme kuralları herhangi bir ölçümden önce, Faz 8a örneklemesiyle aynı commit'te kaydedildi ({{num:git.commit.2136a3c}}); Faz 12'nin protokolü ayrıca tek başına commit edildi ({{num:git.commit.445ccdd}})." (Denetim: `2136a3c` Faz 8b kurallarını Faz 8a yeniden örneklemesiyle birlikte içerir; ölçüm içermez.) Rapordaki yeri: 2.4 (`report/rapor.md`).
 
 ---
 
@@ -260,14 +260,13 @@ Anlatının bu tabloyla tutarlı olması gereken yerler:
 4. `docs/report_pack/ai_disclosure_tr.md` madde 3–4 (son düzeltme ve doğrulama kişileri).
 5. CLAUDE.md Kararlar günlüğü (9 Aralık 2026: iki son düzeltici; 10 Aralık 2026: doğrulayıcılar) ve §9 ("PR'ları diğer üye inceler ve birleştirir; yoksa yazar birleştirir ve günlüğe yazar").
 6. `PROJE_GUNLUGU.md` her girişin "Author" satırı (Faz 6: Toprak; diğerleri Yağmur, çoğu "Claude Code ile").
-7. `docs/turkish_queries.md` ve `results/turkish_queries.csv` `translator` sütunu (100 satırda da "Yağmur"; satır aralığı kaydı esas).
+7. `docs/turkish_queries.md`, `docs/turkish_postedit_assignment.csv` (satır aralığı → son düzeltici; esas kayıt) ve `results/turkish_queries.csv` `translator` sütunu (100 satırda da "Yağmur"; SHA-256 ile sabitlendiği için değiştirilmedi).
 8. `docs/error_analysis.md` (doğrulayıcı dağılımı) ve `results/error_verify_{yagmur,toprak}.csv`.
 9. Raporun 5. bölümündeki yapay zekâ beyanı (`git.n_commits_claude_coauthor` / `git.n_commits`).
 
 ## Açık noktalar (ekip)
 
-1. Faz 8b ön kayıt ifadesi (yukarıdaki not; `2136a3c` denetimi).
-2. Formüllerdeki rakamlar (ör. "0,5", "2^g − 1", "k1 + 1") için: allowlist'e mi eklensin, yoksa formüller sabit olarak `numbers.yaml`'a mı (kaynak: `src/bm25_search.py` / `src/evaluate.py` regex) alınsın? Öneri: kaynak koddan regex ile kaydetmek.
-3. TR→EN'li yeni Şekil 6 üretilsin mi?
-4. Şekillerin yeri (2.8 mi, "Görseller" mi).
-5. "ilk 10" ifadesindeki 10 (görev tanımındaki kesme noktası) için allowlist kuralı ya da registry kimliği.
+1. Formüllerdeki rakamlar (ör. "0,5", "2^g − 1", "k1 + 1") için: allowlist'e mi eklensin, yoksa formüller sabit olarak `numbers.yaml`'a mı (kaynak: `src/bm25_search.py` / `src/evaluate.py` regex) alınsın? Öneri: kaynak koddan regex ile kaydetmek.
+2. TR→EN'li yeni Şekil 6 üretilsin mi?
+3. Şekillerin yeri (2.8 mi, "Görseller" mi).
+4. "ilk 10" ifadesindeki 10 (görev tanımındaki kesme noktası) için allowlist kuralı ya da registry kimliği.
