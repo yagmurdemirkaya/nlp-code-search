@@ -1,0 +1,314 @@
+"""Tests for the Phase 13 report tooling: report/check_numbers.py and report/build_report.py."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from report.build_report import TEMPLATE, build_docx, png_size
+from report.check_numbers import (
+    REPO,
+    Context,
+    GitHistory,
+    RegistryError,
+    bare_numbers,
+    check_registry,
+    csv_count,
+    format_value,
+    load_registry,
+    raw_value,
+    refs_in,
+    render_refs,
+    unknown_refs,
+    walk,
+)
+
+MINUS = "−"
+
+
+# ------------------------------------------------------------------------------- formatting
+
+
+@pytest.mark.parametrize(
+    ("raw", "rule", "expected"),
+    [
+        (0.52766, "dec4", "0,5277"),
+        (-0.17508, "dec3", MINUS + "0,175"),
+        (-0.00001, "dec3", "0,000"),
+        (0.0063, "sdec4", "+0,0063"),
+        (-0.0053, "sdec4", MINUS + "0,0053"),
+        (19647, "int", "19.647"),
+        (19647.0, "int", "19.647"),
+        (0.5334, "pct1", "%53,3"),
+        (0.95, "pct0", "%95"),
+        (0.009233, "p", "0,0092"),
+        (2.045e-154, "p", "2,0e" + MINUS + "154"),
+        (0.0, "p", "< 1e" + MINUS + "300"),
+        ((0.0812, 0.0934), "ci4", "[+0,0812; +0,0934]"),
+        ((-0.0111, 0.0006), "ci4", f"[{MINUS}0,0111; +0,0006]"),
+        ("445ccdd2d72125ffa13b2d2f50c5cc8b231ffb26", "short7", "445ccdd"),
+        ("2026-12-13T12:46:27+03:00", "date", "13.12.2026"),
+        ("2026-10-30T16:56:45+03:00", "date_long", "30 Ekim 2026"),
+        ("minilm", "str", "minilm"),
+    ],
+)
+def test_format_value(raw, rule, expected):
+    assert format_value(raw, rule) == expected
+
+
+def test_format_value_rejects_bad_input():
+    with pytest.raises(RegistryError):
+        format_value(1.5, "int")
+    with pytest.raises(RegistryError):
+        format_value(1, "dec")
+
+
+# ------------------------------------------------------------------------------- data access
+
+
+def test_walk_selectors_and_indices():
+    data = {"rows": [{"a": "x", "b": 2, "v": 1}, {"a": "x", "b": 3, "v": 2}]}
+    assert walk(data, ["rows", {"a": "x", "b": 3}, "v"]) == 2
+    assert walk(data, ["rows", 0, "v"]) == 1
+    with pytest.raises(RegistryError):
+        walk(data, ["rows", {"a": "x"}, "v"])  # two matches
+    with pytest.raises(RegistryError):
+        walk(data, ["rows", {"a": "y"}, "v"])  # no match
+    with pytest.raises(RegistryError):
+        walk(data, ["missing"])
+
+
+def test_csv_count_columns_rows_and_numbers():
+    rows = [
+        {"_row": "1", "x": "a  b", "y": "a b", "r": "3"},
+        {"_row": "2", "x": "c", "y": "d", "r": "12"},
+        {"_row": "3", "x": "e", "y": "e", "r": "10"},
+    ]
+    assert csv_count(rows, [["x", "==", "col:y"]]) == 2  # whitespace collapsed
+    assert csv_count(rows, [["x", "!=", "col:y"]]) == 1
+    assert csv_count(rows, [["r", "<=", 10]]) == 2
+    assert csv_count(rows, [["x", "==", "col:y"], ["_row", ">", 1]]) == 1
+
+
+@pytest.fixture()
+def fake_repo(tmp_path: Path) -> Path:
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results" / "s.json").write_text(
+        json.dumps(
+            {
+                "table": [{"m": "bm25", "MRR@10": 0.44038}, {"m": "minilm", "MRR@10": 0.52766}],
+                "cmp": {"lo": -0.0111, "hi": 0.0006},
+                "split": {"test": 74, "valid": 45, "n": 2079},
+                "ids": ["a", "b", "c"],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (tmp_path / "results" / "t.csv").write_text(
+        "feature,bucket,MRR@10\nq,0,0.49288\nq,1,0.51\n", encoding="utf-8"
+    )
+    (tmp_path / "lock.txt").write_text("torch==2.15.0\nnumpy==2.4.6\n", encoding="utf-8")
+    return tmp_path
+
+
+def _entry(**kw):
+    base = {"id": "x", "value": "?", "rule": "str"}
+    base.update(kw)
+    return base
+
+
+def test_raw_value_ops(fake_repo: Path):
+    ctx = Context(fake_repo, {"numbers": []})
+    s, t = "results/s.json", "results/t.csv"
+    assert raw_value(_entry(source=s, key=["table", {"m": "minilm"}, "MRR@10"]), ctx) == 0.52766
+    assert (
+        raw_value(_entry(source=t, key=[{"feature": "q", "bucket": 0}, "MRR@10"]), ctx) == 0.49288
+    )
+    e = _entry(source=s, op="sum", keys=[["split", "test"], ["split", "valid"]])
+    assert raw_value(e, ctx) == 119
+    e = _entry(
+        source=s, op="ratio", num=[["split", "test"], ["split", "valid"]], den=[["split", "n"]]
+    )
+    assert format_value(raw_value(e, ctx), "pct1") == "%5,7"
+    assert raw_value(_entry(source=s, op="len", key=["ids"]), ctx) == 3
+    e = _entry(source=s, op="ci", keys=[["cmp", "lo"], ["cmp", "hi"]])
+    assert format_value(raw_value(e, ctx), "ci4") == f"[{MINUS}0,0111; +0,0006]"
+    e = _entry(source="lock.txt", op="regex", pattern=r"(?m)^torch==(\S+)$")
+    assert raw_value(e, ctx) == "2.15.0"
+    assert raw_value(_entry(source=t, op="exists"), ctx) == t
+    with pytest.raises(RegistryError):
+        raw_value(_entry(source="results/nope.json", key=["a"]), ctx)
+    with pytest.raises(RegistryError):
+        raw_value(_entry(source="../outside.json", key=["a"]), ctx)
+
+
+def test_check_registry_reports_mismatch(fake_repo: Path):
+    reg = {
+        "numbers": [
+            {"id": "ok", "value": "0,5277", "source": "results/s.json",
+             "key": ["table", {"m": "minilm"}, "MRR@10"], "rule": "dec4"},
+            {"id": "wrong", "value": "0,4405", "source": "results/s.json",
+             "key": ["table", {"m": "bm25"}, "MRR@10"], "rule": "dec4"},
+            {"id": "broken", "value": "1", "source": "results/s.json",
+             "key": ["nope"], "rule": "int"},
+            {"id": "slow", "value": "1", "source": "pytest", "key": ["collected"], "rule": "int"},
+        ]
+    }  # fmt: skip
+    problems, checked, skipped = check_registry(reg, fake_repo, skip=["pytest"])
+    assert (checked, skipped) == (3, 1)
+    assert [p.id for p in problems] == ["wrong", "broken"]
+    assert "0,4404" in problems[0].message
+
+
+# ------------------------------------------------------------------------------- report text
+
+
+def test_refs_and_unknown_refs_ignore_comments():
+    reg = {"numbers": [{"id": "a.b", "value": "1"}]}
+    text = "x {{num:a.b}} y {{num:c.d}}\n<!-- {{num:zz}} -->"
+    assert refs_in(text) == ["a.b", "c.d"]
+    assert unknown_refs(text, reg) == ["c.d"]
+    with pytest.raises(RegistryError):
+        render_refs(text, reg)
+    assert render_refs("MRR@10 = {{num:a.b}}", reg) == "MRR@10 = 1"
+
+
+def test_bare_numbers_rules():
+    allow = [{"pattern": r"BM25", "why": "name"}, {"pattern": r"\bFaz \d+\b", "why": "phase"}]
+    text = "\n".join(
+        [
+            "# 2.8 Bulgular",  # section number in a heading: allowed
+            "## 3.1 Çalışma Takvimi",
+            "Proje 2026 yılında yapıldı (bkz. 2.9, Bölüm 16).",  # year, section refs
+            "Tablo 4 ve Şekil 1, MRR@10 ile Recall@1/5/10 değerlerini gösterir.",
+            "BM25 Faz 6'da {{num:test.n_queries}} sorguda koşuldu.",
+            "![Şekil 2. Başlık](docs/report_pack/figures/sekil_02_havuz_buyuklugu.png)",
+            "<!-- 12345 yorum -->",
+            "Havuz 19.647 fonksiyon içerir.",  # bare: flagged
+            "Uyum 0,895 oldu.",  # bare: flagged twice (0 and 895)
+            "# KAYNAKLAR",
+            'Cohen, J. 1960. "Başlık", Dergi, 20(1), 37–46.',  # reference list: not scanned
+        ]
+    )
+    found = bare_numbers(text, allow)
+    assert [(ln, tok) for ln, tok, _ in found] == [(8, "19"), (8, "647"), (9, "0"), (9, "895")]
+
+
+def test_real_registry_and_report_are_consistent():
+    """The committed registry re-derives from its sources and the report uses only known ids."""
+    reg = load_registry()
+    problems, checked, _ = check_registry(reg, REPO, skip=["pytest"])
+    assert checked > 1000
+    assert problems == [], problems[:5]
+    text = (REPO / "report" / "rapor.md").read_text(encoding="utf-8")
+    assert unknown_refs(text, reg) == []
+    assert bare_numbers(text, reg.get("allowlist", [])) == []
+
+
+# ------------------------------------------------------------------------------- git
+
+
+def _git(repo: Path, *args: str, env_name: str = "Ana Yazar") -> None:
+    env = {
+        "GIT_AUTHOR_NAME": env_name,
+        "GIT_AUTHOR_EMAIL": "a@example.invalid",
+        "GIT_COMMITTER_NAME": env_name,
+        "GIT_COMMITTER_EMAIL": "a@example.invalid",
+        "GIT_AUTHOR_DATE": "2026-11-05T10:00:00+03:00",
+        "GIT_COMMITTER_DATE": "2026-11-05T10:00:00+03:00",
+        "HOME": str(repo),
+        "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin",
+    }
+    subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, env=env)
+
+
+def test_git_history_prs_and_phases(tmp_path: Path):
+    _git(tmp_path, "init", "-q", "-b", "main")
+    (tmp_path / "f.txt").write_text("0")
+    _git(tmp_path, "add", "f.txt")
+    _git(tmp_path, "commit", "-q", "-m", "setup")
+    _git(tmp_path, "checkout", "-q", "-b", "phase-1-x")
+    for i, who in enumerate(["Ana Yazar", "İkinci Kişi"], start=1):
+        (tmp_path / "f.txt").write_text(str(i))
+        _git(tmp_path, "commit", "-q", "-am", f"c{i}", env_name=who)
+    _git(tmp_path, "checkout", "-q", "main")
+    _git(tmp_path, "merge", "-q", "--no-ff", "phase-1-x",
+         "-m", "Merge pull request #1 from owner/phase-1-x")  # fmt: skip
+    setup = subprocess.run(
+        ["git", "-C", str(tmp_path), "rev-list", "--max-parents=0", "main"],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()  # fmt: skip
+    g = GitHistory(
+        tmp_path,
+        authors={"Ana Yazar": "Ana Yazar", "İkinci Kişi": "İkinci Kişi"},
+        phases={"0": {"commits": [setup[:7]]}, "1": {"prs": [1]}},
+    )
+    assert g.value(["n_prs_merged"]) == 1
+    assert g.value(["pr", 1, "branch"]) == "phase-1-x"
+    assert g.value(["pr", 1, "merger"]) == "Ana Yazar"
+    assert g.value(["pr", 1, "authors"]) == "Ana Yazar, İkinci Kişi"
+    assert g.value(["pr", 1, "n_commits"]) == 2
+    assert format_value(g.value(["pr", 1, "merged_date"]), "date") == "05.11.2026"
+    assert g.value(["phase", "1", "prs"]) == "#1"
+    assert g.value(["phase", "1", "n_commits_by", "İkinci Kişi"]) == 1
+    assert g.value(["phase", "0", "n_commits"]) == 1
+    assert g.value(["commits_by", "Ana Yazar"]) == 2  # merge commits are not counted
+    with pytest.raises(RegistryError):
+        g.value(["pr", 2, "branch"])
+    with pytest.raises(RegistryError):
+        GitHistory(tmp_path).value(["pr", 1, "merger"])  # author without a mapping
+
+
+# ------------------------------------------------------------------------------- build
+
+
+def test_png_size_reads_dpi():
+    w, h, dpi = png_size(REPO / "docs/report_pack/figures/sekil_01_test_yontemler.png")
+    assert w > 1000 and h > 500
+    assert round(dpi) == 300
+
+
+def test_build_docx_uses_template_styles(tmp_path: Path):
+    md = "\n".join(
+        [
+            "<!-- yorum -->",
+            "# Başlık {.center}",
+            "## 2.1 Alt bölüm",
+            "**Kalın.** Gövde & metni.",
+            "- madde",
+            "",
+            "| A | B |",
+            "|---|---|",
+            "| 1 | 2 |",
+            "",
+            "Tablo 1. Açıklama.",
+            "",
+            "![Şekil 1. Şekil açıklaması.](docs/report_pack/figures/sekil_01_test_yontemler.png)",
+            "",
+            "# KAYNAKLAR",
+            "",
+            'Soyad, A. 2020. "Başlık".',
+        ]
+    )
+    out = build_docx(md, tmp_path / "r.docx", TEMPLATE, REPO)
+    with zipfile.ZipFile(out) as z:
+        names = z.namelist()
+        doc = z.read("word/document.xml").decode("utf-8")
+        header = z.read("word/header1.xml").decode("utf-8")
+        footer = z.read("word/footer1.xml").decode("utf-8")
+        rels = z.read("word/_rels/document.xml.rels").decode("utf-8")
+        styles_same = z.read("word/styles.xml") == zipfile.ZipFile(TEMPLATE).read("word/styles.xml")
+    assert styles_same
+    assert '<w:pStyle w:val="Balk1"/><w:jc w:val="center"/>' in doc
+    assert '<w:pStyle w:val="Balk2"/>' in doc and '<w:pStyle w:val="ListeMaddemi"/>' in doc
+    assert '<w:tblStyle w:val="TabloKlavuzu"/>' in doc and '<w:sz w:val="16"/>' in doc
+    assert doc.count('<w:pStyle w:val="SmallNote"/>') == 2
+    assert '<w:ind w:left="312" w:hanging="312"/>' in doc
+    assert "Gövde &amp; metni." in doc and "yorum" not in doc
+    assert "<w:sectPr" in doc and "word/media/image1.png" in names and "media/image1.png" in rels
+    assert "Doğal Dil İşleme Dersi • Dönem Projesi Raporu" in header
+    assert "Doğal Dille Kod Arama" in footer and "PAGE" in footer and "[Proje adı]" not in footer

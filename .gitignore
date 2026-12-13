@@ -32,3 +32,6 @@ __pycache__/
 # 2026-12-09). Shared outside the repo; verify with `python -m src.error_analysis verify`.
 results/error_analysis.csv
 results/error_analysis_cases.md
+
+# Phase 13 report build output (docx/pdf); the PDF is exported by the team
+report/build/

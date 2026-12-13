@@ -834,3 +834,31 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 - Phase 8b had no hybrid and no Recall@5; both were computed here, as pre-registered.
 - No `run_all` hook: run_all covers Phases 2–6 only, and a test-split run inside it would bypass the one-run rule.
 - The OPUS-MT citation (Tiedemann & Thottingal, 2020) and its page numbers must be checked by the team; the model card cites no paper.
+
+## 2026-12-13 — Phase 13a: Report setup (template, outline, numbers registry; no prose)
+
+**Author:** Yağmur Demirkaya (phase request and decisions; tooling, registry, outline, reference candidates and this entry by Claude Code; to be reviewed by the team)
+
+**What was done**
+- Branch `phase-13-report` from main `416c50a`; the format template report/template_2209a.docx (no content) is committed as-is.
+- Template inspection: body = `Normal` (Aptos 10 pt, justified), Heading 1 = `Balk1`, Heading 2 = `Balk2`, captions = `SmallNote` ("Small Note", 8.5 pt), tables = `TabloKlavuzu` (Table Grid) with 8 pt cells and a bold header row, bullets = `ListeMaddemi`, references = `Normal` + hanging indent 312 twips; header `stBilgi`, footer `AltBilgi` with a PAGE field; Letter page.
+- report/build_report.py: standard-library DOCX builder (copies all template parts, generates word/document.xml from report/rapor.md; header "Doğal Dil İşleme Dersi • Dönem Projesi Raporu", footer "[Ad Soyad] | Doğal Dille Kod Arama | page"); `--pdf` exports through Pages. Chosen because pandoc / python-docx / LibreOffice are not installed (no new dependency) and copying the template keeps its look exactly.
+- report/rapor.md: empty skeleton with every template heading, 2.1–2.9, one sample table and one figure to test the format. Skeleton built to report/build/rapor.docx and rapor.pdf (gitignored).
+- report/numbers.yaml (1,150 entries) + report/check_numbers.py: values re-derived from results/, docs/, git history and pytest; unknown refs and bare digits in rapor.md fail. tests/test_report_numbers.py (29 tests).
+- report/outline.md (Turkish section plan with registry ids, Tablo 1–19, Şekil 1–8, AR1–AR7, git timeline and contribution tables, list of places the contribution narrative must match); report/references.md (candidate list in template style; only OPUS-MT is `verified`, the rest `TO VERIFY`, textbook `[KÜNYE HOCAYA SORULACAK]`); report/README.md.
+
+**Results**
+- `python -m report.check_numbers`: 1,150 checked, 0 mismatches; rapor.md 21 refs, 0 unknown, 0 bare numbers. pytest 477 passed; ruff clean.
+- Git (main): 46 commits (43 Yağmur, 3 Toprak; 42 with the Claude co-author trailer), PRs #1–#16 all merged by Yağmur; no PR has a GitHub review or comment.
+
+**Decisions / open points (for the team)**
+- Missing numbers (registry `missing`, scripts proposed, not run): nDCG@10 of the main test table; Phase 6 cross-machine valid agreement and `run_all --quick` agreement (log only); real-query judgment disagreement counts (log only); Windows timings/environment not fully registered.
+- Repository-consistency list (stale or contradicting items) given to the team in the phase summary; nothing was deleted or rewritten.
+- "Only Phase 12 was pre-registered" vs the Phase 8b rules logged before measurement (2136a3c): wording to be decided.
+- PyYAML is imported directly but pinned only as a transitive package.
+
+**Problems / failed attempts**
+- A float-rounding test case (0.52765) rounded down in binary; replaced with 0.52766. The bare-number check first flagged the template heading "(25–450 kelime)"; allowlisted.
+
+**Deviations from plan**
+- Header/footer are filled in the build output, not in the template file (the template stays content-free and unchanged).
