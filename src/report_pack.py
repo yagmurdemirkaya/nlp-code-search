@@ -91,6 +91,16 @@ for _pool in ("1k", "5k", "full"):
 for _m in ("bm25_c", "minilm", "unixcoder", "multilingual_minilm"):
     for _lang in ("en", "tr"):
         SOURCES[f"tr_{_m}_{_lang}"] = f"20261209_214521_turkish_test_{_m}_{_lang}.json"
+# Phase 12 translate-then-search (tables 17–18)
+P12 = "20261213_130130_translate_then_search"
+SOURCES["tts_summary"] = f"{P12}_summary.json"
+SOURCES["tts_per_query"] = f"{P12}_per_query.csv"
+TTS_METHODS = ("bm25_c", "minilm", "unixcoder", "hybrid")
+TTS_CONDITIONS = ("en", "tr", "tr2en")
+TTS_RUNS = (*((m, c) for m in TTS_METHODS for c in TTS_CONDITIONS), ("multilingual_minilm", "tr"))
+for _m, _c in TTS_RUNS:
+    SOURCES[f"tts_{_m}_{_c}"] = f"{P12}_test_{_m}_{_c}.json"
+TTS_COND_TR = {"en": "EN (özgün)", "tr": "TR (doğrudan)", "tr2en": "TR→EN (çeviri)"}
 
 METHODS_P6 = ("bm25_a", "bm25_c", "minilm", "unixcoder")
 METHODS_TR = ("bm25_c", "minilm", "unixcoder", "multilingual_minilm")
@@ -552,6 +562,29 @@ def build_facts(res: Results) -> Facts:
         "tr_queries_with_shared_term",
     ):
         f.json(f"tr.terms.{k}", "tr_summary", "bm25_query_terms", k)
+    # Phase 12 translate-then-search ------------------------------------------------------------
+    f.json("tts.n_queries", "tts_summary", "n_queries")
+    for m, c in TTS_RUNS:
+        for metric in METRICS:
+            f.json(f"tts.{m}.{c}.{metric}", "tts_summary", "metrics", f"{m}_{c}", metric)
+    for i, c in enumerate(res.get("tts_summary", "comparisons", "results")):  # type: ignore[arg-type]
+        base = f"tts.cmp.{c['a']}-{c['b']}"
+        for metric in ("MRR@10", "Recall@10"):
+            for k in ("diff", "ci_low", "ci_high"):
+                f.json(f"{base}.{metric}.{k}", "tts_summary", "comparisons", "results", i,
+                       metric, k)  # fmt: skip
+        for k in ("a_only", "b_only", "p_value"):
+            f.json(f"{base}.mcnemar.{k}", "tts_summary", "comparisons", "results", i,
+                   "mcnemar_hit@10", k)  # fmt: skip
+    for m in TTS_METHODS:
+        for metric in ("MRR@10", "Recall@10"):
+            f.json(f"tts.gap.{m}.{metric}", "tts_summary", "gap_closed", "results", m, metric)
+    for k in ("n_queries_with_kept_terms", "mean_share_surviving", "n_terms_kept",
+              "n_terms_surviving", "n_queries_with_lost_or_altered_term"):  # fmt: skip
+        f.json(f"tts.terms.{k}", "tts_summary", "diagnostics", "term_preservation", k)
+    for pair in ("tr2en_vs_en", "tr_vs_en"):
+        for k in ("mean", "median", "n_equal_1", "n_ge_0.5"):
+            f.json(f"tts.jaccard.{pair}.{k}", "tts_summary", "diagnostics", f"jaccard_{pair}", k)
     # Error analysis -------------------------------------------------------------------------
     for g in GROUPS:
         f.json(f"ea.eligible.{g}", "ea_export", "eligible_per_group", g)
@@ -1229,6 +1262,100 @@ def build_tables(facts: Facts) -> list[Table]:
         "için test süreleri karşılaştırılabilir değildir."
     )
     tables.append(t)
+
+    # 17. Phase 12: translate-then-search metrics
+    t = Table(
+        17,
+        "ceviri_sonra_arama",
+        "Çeviri-sonra-arama (Faz 12; test, tam havuz 19.647 aday; Faz 8'in aynı 100 sorgusu). "
+        "TR→EN: Türkçe sorgu opus-mt-tr-en ile yerelde İngilizceye çevrildi (açgözlü "
+        "kod çözme), sonra dondurulmuş İngilizce yöntemlerle arandı. Protokol önceden "
+        "kaydedildi; n = 100: eğilim olarak okunmalıdır.",
+        [
+            ("method", "Yöntem"),
+            ("query", "Sorgu"),
+            ("mrr", "MRR@10"),
+            ("r1", "Recall@1"),
+            ("r5", "Recall@5"),
+            ("r10", "Recall@10"),
+        ],
+    )
+    for m, c in TTS_RUNS:
+        t.rows.append(
+            {
+                "method": _t(METHOD_TR[m]),
+                "query": _t(TTS_COND_TR[c]),
+                "mrr": tb.num(t, f"tts.{m}.{c}.MRR@10", "tr_dec", 4),
+                "r1": tb.num(t, f"tts.{m}.{c}.Recall@1", "tr_dec", 2),
+                "r5": tb.num(t, f"tts.{m}.{c}.Recall@5", "tr_dec", 2),
+                "r10": tb.num(t, f"tts.{m}.{c}.Recall@10", "tr_dec", 2),
+            }
+        )
+    t.notes.append(
+        "Çevirinin İngilizce özgün sorguya yüzeysel benzerliği (Jaccard, ortalama): TR→EN "
+        + tb.num(t, "tts.jaccard.tr2en_vs_en.mean", "tr_dec", 2).text
+        + ", doğrudan TR "
+        + tb.num(t, "tts.jaccard.tr_vs_en.mean", "tr_dec", 2).text
+        + "; özgün sözcük kümesini birebir veren çeviri: "
+        + tb.num(t, "tts.jaccard.tr2en_vs_en.n_equal_1", "tr_int").text
+        + ". Türkçe sorgular İngilizce docstring'lerden çevrildiği için geri çeviri özgün "
+        "ifadeye yakın düşer: TR→EN sonuçları gerçek Türkçe kullanıcı sorguları için iyimser "
+        "bir üst sınırdır. İngilizce teknik terim içeren "
+        + tb.num(t, "tts.terms.n_queries_with_kept_terms", "tr_int").text
+        + " sorgudan "
+        + tb.num(t, "tts.terms.n_queries_with_lost_or_altered_term", "tr_int").text
+        + " tanesinde en az bir terim çeviride kayboldu ya da değişti."
+    )
+    tables.append(t)
+
+    # 18. Phase 12: comparisons and gap closed
+    t = Table(
+        18,
+        "ceviri_sonra_arama_karsilastirma",
+        "Çeviri-sonra-arama: önceden kaydedilmiş eşleştirilmiş karşılaştırmalar (A − B; "
+        "bootstrap %95 GA, 1.000 yeniden örnekleme, tohum 42; McNemar tam testi, ilk 10 "
+        "isabeti; n = 100) ve kapanan açık = (TR→EN − TR) / (EN − TR).",
+        [
+            ("pair", "Karşılaştırma (A − B)"),
+            ("mrr", "ΔMRR@10"),
+            ("mrr_ci", "%95 GA"),
+            ("r10", "ΔRecall@10"),
+            ("r10_ci", "%95 GA"),
+            ("mc", "McNemar (yalnız A / yalnız B)"),
+            ("p", "p"),
+            ("gap", "Kapanan açık (MRR@10)"),
+        ],
+    )
+    cmps = [(f"{m}_tr2en", f"{m}_tr", f"{METHOD_SHORT[m]}: TR→EN − TR", m) for m in TTS_METHODS]
+    cmps += [(f"{m}_tr2en", f"{m}_en", f"{METHOD_SHORT[m]}: TR→EN − EN", None)
+             for m in TTS_METHODS]  # fmt: skip
+    best = str(facts.res.get("tts_summary", "best_tr2en_method"))
+    cmps.append((f"{best}_tr2en", "multilingual_minilm_tr",
+                 f"{METHOD_SHORT[best]} TR→EN − Çok dilli MiniLM TR", None))  # fmt: skip
+    for a, b, label, gap_m in cmps:
+        base = f"tts.cmp.{a}-{b}"
+        d1, c1 = tb.ci(t, f"{base}.MRR@10", 3)
+        d2, c2 = tb.ci(t, f"{base}.Recall@10", 2)
+        a_only = tb.num(t, f"{base}.mcnemar.a_only", "tr_int").text
+        b_only = tb.num(t, f"{base}.mcnemar.b_only", "tr_int").text
+        t.rows.append(
+            {
+                "pair": _t(label),
+                "mrr": d1,
+                "mrr_ci": c1,
+                "r10": d2,
+                "r10_ci": c2,
+                "mc": _t(f"{a_only} / {b_only}"),
+                "p": tb.num(t, f"{base}.mcnemar.p_value", "tr_p"),
+                "gap": tb.num(t, f"tts.gap.{gap_m}.MRR@10", "tr_dec", 2) if gap_m else _t("–"),
+            }
+        )
+    t.notes.append(
+        "En iyi TR→EN yöntemi önceden kaydedilen kurala göre (en yüksek TR→EN MRR@10) aynı 100 "
+        "sorguda seçildi; son satırın GA'sı bu yüzden biraz iyimserdir. 9 karşılaştırma, çoklu "
+        "karşılaştırma düzeltmesi yok."
+    )
+    tables.append(t)
     return tables
 
 
@@ -1870,6 +1997,46 @@ def run_consistency_checks(res: Results) -> list[Check]:
         zero,
         zero == res.get("tr_summary", "bm25_query_terms", "tr_queries_with_0_terms"),
     )
+    # Phase 12: run files = summary = per-query CSV ranks; comparisons, McNemar, gap recomputed
+    tpq = res.csv("tts_per_query")
+    tts_ranks = {}
+    for m, c in TTS_RUNS:
+        run = res.json(f"tts_{m}_{c}")
+        r = np.asarray([float(x[f"rank_{m}_{c}"]) for x in tpq])
+        tts_ranks[f"{m}_{c}"] = r
+        same_ids = run["per_query"]["ids"] == [x["id"] for x in tpq]
+        same_ranks = [float(v) for v in run["per_query"]["ranks"]] == r.tolist()
+        rec = {"MRR@10": mrr_at_k(r, 10), **{f"Recall@{k}": recall_at_k(r, k) for k in (1, 5, 10)}}
+        for metric in METRICS:
+            vals = (run["metrics"][metric], res.get("tts_summary", "metrics", f"{m}_{c}", metric),
+                    rec[metric])  # fmt: skip
+            add("Phase 12 translate-then-search",
+                f"{m} {c} {metric}: run = summary = per-query CSV ranks",
+                f"{vals[0]:.6f}", " / ".join(f"{float(v):.6f}" for v in vals[1:]),
+                same_ids and same_ranks and all(_close(vals[0], v) for v in vals[1:]))  # fmt: skip
+    for c in res.get("tts_summary", "comparisons", "results"):  # type: ignore[union-attr]
+        a, b = tts_ranks[c["a"]], tts_ranks[c["b"]]
+        d = float(np.mean(np.where(a <= 10, 1 / a, 0) - np.where(b <= 10, 1 / b, 0)))
+        mc = mcnemar_exact(a <= 10, b <= 10)
+        stored = c["mcnemar_hit@10"]
+        add("Phase 12 translate-then-search",
+            f"{c['a']} − {c['b']}: ΔMRR@10 and McNemar recomputed from ranks",
+            f"{c['MRR@10']['diff']:.6f}; {stored['a_only']}, {stored['b_only']}, "
+            f"{stored['p_value']:.3e}",
+            f"{d:.6f}; {mc.b}, {mc.c}, {mc.p_value:.3e}",
+            _close(c["MRR@10"]["diff"], d) and (mc.b, mc.c) == (stored["a_only"], stored["b_only"])
+            and math.isclose(mc.p_value, stored["p_value"], rel_tol=1e-9))  # fmt: skip
+    for m in TTS_METHODS:
+        for metric in ("MRR@10", "Recall@10"):
+            e, t_, x = (res.get("tts_summary", "metrics", f"{m}_{c}", metric)
+                        for c in TTS_CONDITIONS)  # fmt: skip
+            g = (x - t_) / (e - t_)  # type: ignore[operator]
+            s = res.get("tts_summary", "gap_closed", "results", m, metric)
+            add("Phase 12 translate-then-search", f"{m} gap closed {metric} recomputed",
+                f"{s:.6f}", f"{g:.6f}", _close(s, g))  # type: ignore[arg-type]  # fmt: skip
+    for k, a in res.get("tts_summary", "agreement_with_stored_ranks").items():  # type: ignore[union-attr]
+        add("Phase 12 translate-then-search", f"{k} ranks = stored earlier-phase ranks",
+            a["n_queries"], a["n_identical"], a["n_identical"] == a["n_queries"])  # fmt: skip
     # Error analysis
     final = res.csv("ea_final")
     add("Phase 9b errors", "final label rows", 60, len(final), len(final) == 60)
@@ -2141,12 +2308,13 @@ def write_pack(
 
 def index_markdown(tables: Sequence[Table]) -> str:
     lines = [
-        "# Rapor paketi (Faz 11)",
+        "# Rapor paketi (Faz 11; Faz 12 tabloları 17–18)",
         "",
         f"Rapor başlığı: **{REPORT_TITLE}**",
         "",
-        "Bu klasör, TÜBİTAK 2209-A formatındaki Türkçe raporun hammaddesidir. Yeni deney "
-        "yapılmadı; tüm sayılar `results/` altındaki kayıtlı sonuç dosyalarından okundu.",
+        "Bu klasör, TÜBİTAK 2209-A formatındaki Türkçe raporun hammaddesidir. Faz 11'de yeni "
+        "deney yapılmadı; Tablo 17–18 Faz 12 (çeviri-sonra-arama) deneyinden gelir. Tüm "
+        "sayılar `results/` altındaki kayıtlı sonuç dosyalarından okundu.",
         "",
         "## Dosyalar",
         "",

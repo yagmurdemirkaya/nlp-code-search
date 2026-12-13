@@ -46,10 +46,12 @@ def test_gap_closed_formula() -> None:
 
 
 def test_best_method_ties_go_to_method_order() -> None:
-    assert tts.best_method({"bm25_c": 0.2, "minilm": 0.5, "unixcoder": 0.4, "hybrid": 0.5}) \
-        == "minilm"
-    assert tts.best_method({"bm25_c": 0.1, "minilm": 0.2, "unixcoder": 0.2, "hybrid": 0.6}) \
-        == "hybrid"
+    assert (
+        tts.best_method({"bm25_c": 0.2, "minilm": 0.5, "unixcoder": 0.4, "hybrid": 0.5}) == "minilm"
+    )
+    assert (
+        tts.best_method({"bm25_c": 0.1, "minilm": 0.2, "unixcoder": 0.2, "hybrid": 0.6}) == "hybrid"
+    )
 
 
 def test_select_examples_order_ties_and_short_lists() -> None:

@@ -1,0 +1,61 @@
+{
+  "name": "translate_then_search_test_unixcoder_tr2en",
+  "split": "test",
+  "pool_size": "full",
+  "n_candidates": 19647,
+  "n_queries": 100,
+  "method": "dense",
+  "query_condition": "tr2en",
+  "params": {
+    "method": "dense",
+    "model_key": "unixcoder",
+    "max_len": 128,
+    "tie_rule": "pessimistic (rank = 1 + #other candidates with score >= correct)"
+  },
+  "translation": {
+    "model": "Helsinki-NLP/opus-mt-tr-en",
+    "revision": "a01ed04b0bd6624fb4f699e3a8d8880a7004e00f",
+    "weights_sha256": "3f0a37b902b2930522295359dda8336387d2cc2d6afbb9b117dd2c8b702da3d9",
+    "decoding": {
+      "num_beams": 1,
+      "do_sample": false,
+      "max_new_tokens": 128
+    },
+    "device": "cpu",
+    "batch_size": 1,
+    "preprocessing": "none (query_tr as stored)",
+    "generation_config_other": "from the pinned generation_config.json",
+    "sentencepiece": "0.2.3",
+    "input_tokens_max": 43,
+    "input_tokens_mean": 13.26,
+    "seconds_load": 1.8470412499991653,
+    "seconds_translate": 4.742350958000316,
+    "file": "results/translations_tr_en.csv"
+  },
+  "data": {
+    "file": "data/processed/test.parquet",
+    "sha256": "56ed21f4f757bae13a5104bab7afb5d2de4bf9d16bae7ad930eeabbeaea1af6d",
+    "queries": "results/turkish_queries.csv"
+  },
+  "metrics": {
+    "MRR@10": 0.3765833333333333,
+    "Recall@1": 0.3,
+    "Recall@5": 0.5,
+    "Recall@10": 0.56
+  },
+  "environment": {
+    "python": "3.11.18",
+    "platform": "macOS-26.6-arm64-arm-64bit",
+    "torch": "2.15.0",
+    "transformers": "5.22.1",
+    "sentence_transformers": "6.2.0",
+    "numpy": "2.4.6",
+    "sentencepiece": "0.2.3"
+  },
+  "timestamp": "20261213_130130",
+  "note": "FINAL TEST RUN (Phase 12): pre-registered protocol, no tuning.",
+  "per_query": {
+    "ids": ["test-008670","test-012439","test-006606","test-020655","test-001900","test-007423","test-021262","test-011391","test-019167","test-006761","test-012973","test-018767","test-008426","test-006427","test-000296","test-016779","test-018618","test-010249","test-013141","test-015780","test-016627","test-017873","test-006978","test-007630","test-002119","test-009398","test-016110","test-016045","test-002148","test-016128","test-007155","test-006092","test-008034","test-014874","test-007721","test-008238","test-016262","test-017344","test-013245","test-021620","test-011639","test-021193","test-021470","test-001759","test-003546","test-002804","test-013212","test-007383","test-015634","test-012399","test-000300","test-015340","test-018512","test-008376","test-017028","test-009469","test-004102","test-002568","test-002374","test-005266","test-012164","test-000512","test-004502","test-015174","test-000998","test-002721","test-010172","test-001596","test-006995","test-005615","test-006862","test-020698","test-002065","test-016934","test-018723","test-007828","test-009720","test-002452","test-002451","test-016705","test-009456","test-007239","test-005915","test-007513","test-000730","test-002872","test-003244","test-004420","test-014181","test-010645","test-006392","test-004751","test-005859","test-014411","test-010601","test-011497","test-005314","test-009943","test-009869","test-000221"],
+    "ranks": [31,12,1,445,31,1,315,17,2,1,19,1,2,8,2,1,1,5,1,16,1,1,33,4,5,6895,26,1,5568,94,3642,17,3029,2,932,1,8,1,50,1,753,1,368,18,4,66,6,229,377,1,164,274,2,2,1,6,1,10,3,222,2274,4,43,17,27,25,288,55,1,1,1,12,4,28,46,990,4,1,1,36,1,3,10144,4,1,3,55,1,61,1,5,3183,2,1,1,4,1,251,1,8]
+  }
+}

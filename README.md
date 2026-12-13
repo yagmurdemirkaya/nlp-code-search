@@ -53,8 +53,9 @@ Model weights are downloaded the same way, safetensors only, at pinned revisions
   We use the data for non-commercial academic research only and do not redistribute it. Code
   excerpts in docs and the demo are short, passed through `mask_pii`, and always name their
   source repository. Details: [docs/sources.md](docs/sources.md).
-- Logged exceptions: `results/turkish_queries*.csv` and `results/turkish_postedit.md` contain
-  the 100 English docstring queries used for the Turkish check, with their source URLs.
+- Logged exceptions: `results/turkish_queries*.csv`, `results/turkish_postedit.md` and
+  `results/translations_tr_en.csv` (Phase 12) contain the 100 English docstring queries used for
+  the Turkish check (the first two with their source URLs).
 - Real-query check only: the 99 CodeSearchNet queries and relevance annotations come from
   github/CodeSearchNet (MIT) at a pinned commit. The 461 annotated train functions are looked up
   in the train split; nothing is trained on them (Decisions log 2026-11-28).
@@ -74,7 +75,8 @@ Model weights are downloaded the same way, safetensors only, at pinned revisions
   with cached embeddings and a few minutes without.
 - Later phases have their own runners. Each refuses the test split without `--final-test-run`:
   `src.hybrid_experiments` (Phase 7 RRF), `src.real_queries` (99 real queries),
-  `src.turkish_experiments` (Phase 8b) and `src.error_analysis` (Phase 9).
+  `src.turkish_experiments` (Phase 8b), `src.error_analysis` (Phase 9) and
+  `src.translate_then_search` (Phase 12; translator weights: `python -m src.translate`).
 
 ## Demo
 
@@ -83,7 +85,11 @@ Model weights are downloaded the same way, safetensors only, at pinned revisions
 ```
 
 The demo has one query box (at most 200 characters) and three result columns: the top 10 from
-BM25 (tokenization c), MiniLM, and their hybrid (RRF, c = 2).
+BM25 (tokenization c), MiniLM, and their hybrid (RRF, c = 2). A query-language option offers
+"English" (search the query as typed) and "Türkçe (çeviriyle)": the query is translated to
+English locally with the pinned opus-mt-tr-en model (Phase 12 settings), the translation is shown
+("Aranan çeviri: …"), and the translation is searched. The translator is loaded only when Turkish
+is first chosen; it needs its weights (`python -m src.translate`).
 
 **The demo searches the valid pool (19,791 functions), so the test split stays untouched.** The
 test split is used only in FINAL TEST RUNs, and the demo never loads it.
@@ -174,6 +180,25 @@ multilingual model loses least, but its Turkish score is still far below English
 [−0.457, −0.264]). 26 of BM25's 27 Turkish top-10 hits share a term with the English query,
 because the Turkish queries keep English technical terms. With n = 100, these are tendencies only.
 
+### Translate-then-search for the Turkish queries (Phase 12)
+
+The same 100 Turkish queries, translated to English locally with opus-mt-tr-en (greedy decoding)
+and then searched with the frozen English methods (pre-registered protocol, MRR@10):
+
+| Method | EN | TR | TR→EN | Δ TR→EN − TR [95% CI] | Gap closed |
+|---|---|---|---|---|---|
+| BM25 (c) | 0.341 | 0.166 | 0.261 | +0.095 [+0.030, +0.165] | 0.54 |
+| MiniLM | 0.535 | 0.153 | 0.448 | +0.295 [+0.211, +0.378] | 0.77 |
+| UniXcoder | 0.507 | 0.084 | 0.377 | +0.292 [+0.224, +0.370] | 0.69 |
+| Hybrid (RRF) | 0.507 | 0.193 | 0.383 | +0.191 [+0.111, +0.263] | 0.61 |
+
+Source: `results/20261213_130130_translate_then_search_summary.json`,
+[docs/translate_then_search.md](docs/translate_then_search.md). Translation helps every method,
+but none reaches its English score. MiniLM on translated queries beats the multilingual model on
+Turkish by +0.273 MRR@10 [+0.187, +0.357]. This is an optimistic upper bound: the Turkish queries
+were translated from the English docstrings, so the round trip lands close to the original
+wording (mean Jaccard with the English query 0.46, vs 0.12 for the Turkish text). n = 100.
+
 ### Error analysis (Phase 9, 60 test failures)
 
 Failures (rank > 10) were sampled in three groups of 20: BM25 fails while MiniLM succeeds, MiniLM
@@ -229,7 +254,8 @@ package licenses are listed in [docs/sources.md](docs/sources.md). Model details
   quoted third-party code.
 - CodeSearchNet: card license `other`; each function keeps its source repository's license.
 - github/CodeSearchNet queries and annotations: MIT.
-- all-MiniLM-L6-v2, unixcoder-base, paraphrase-multilingual-MiniLM-L12-v2: Apache-2.0.
+- all-MiniLM-L6-v2, unixcoder-base, paraphrase-multilingual-MiniLM-L12-v2, opus-mt-tr-en:
+  Apache-2.0.
 
 ## Generative-AI disclosure
 

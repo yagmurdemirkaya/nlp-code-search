@@ -29,6 +29,7 @@ Karşılaştırmanın kaynakları: proje planı ("Doğal Dille Kod Arama — Pro
 | 21 | Depo yapısı | Plandaki klasör ve modüller | Aynı yapı; ek modüller: `download_data.py`, `privacy.py`, `data_stats.py`, faz koşucuları, `real_queries.py`, Türkçe sorgu modülleri, `demo_search.py`, `report_pack.py` | CLAUDE.md §7 |
 | 22 | Güvenlik kuralları | Planda yok (yalnız "veri depoya yüklenmeyecek") | 13 maddelik güvenlik kuralları (uzak kod yok, sabit revizyonlar, pickle yok, kişisel veri maskeleme, demo yalnız localhost); bağımlılık denetimi (`pip-audit`) | 5 Kasım yeniden başlangıç; Faz 10 denetimi (`docs/audit.md`) |
 | 23 | İş bölümü | Kişi A: veri, BM25; Kişi B: vektör modelleri, değerlendirme, grafikler; ortak: hata analizi, README, arayüz, rapor | Günlüğe göre çoğu faz Yağmur Demirkaya tarafından yürütüldü; Toprak Tahir Omaç Faz 6 FINAL TEST RUN'ı (ikinci makine), istatistikleri ve şekilleri yaptı; Türkçe son düzeltme ve hata doğrulaması ikiye bölündü; PR'ları diğer üye inceledi | `PROJE_GUNLUGU.md` "Author" alanları; Ek A |
+| 24 | Türkçe sorgular için çeviri-sonra-arama | Planda yok | Faz 12 (ek deney): aynı 100 Türkçe sorgu yerel opus-mt-tr-en modeliyle İngilizceye çevrildi, dondurulmuş yöntemlerle arandı; protokol önceden kaydedildi (commit `445ccdd`); demoya "Türkçe (çeviriyle)" seçeneği eklendi | Faz 8'in açık sorusu; `docs/translate_then_search.md`, Tablo 17–18 |
 
 ## 2. Takvim: planlanan ve gerçekleşen
 
@@ -41,7 +42,7 @@ Karşılaştırmanın kaynakları: proje planı ("Doğal Dille Kod Arama — Pro
 | 5 · 23–29 Kas | Havuz deneyi, grafikler, istatistik, (isteğe bağlı) 99 sorgu ve hibrit | 17 Kasım: havuz deneyi, istatistik, şekiller. 28 Kasım: Faz 7 (hibrit, 99 gerçek sorgu), Faz 8a (Türkçe sorgu dışa aktarımı). Ara hedef "29 Kasım'a kadar tüm sayısal sonuçlar" ana deneyler için tutturuldu |
 | 6 · 30 Kas–6 Ara | Hata analizi | 7–9 Aralık: Faz 8 (Türkçe taslaklar, son düzeltme, 8b test koşusu). 9–10 Aralık: Faz 9 (hata analizi) — planın 6. haftasından sonra |
 | 7 · 7–13 Ara | Arayüz, README, kod temizliği | 10 Aralık: Faz 10 (README, demo, güvenlik ve tekrar üretim denetimi), Faz 11 (bu rapor paketi) |
-| 8 · 14–22 Ara | Rapor yazımı, PDF, teslim | Yapılacak (son tarih 22 Aralık 2026, 23.59) |
+| 8 · 14–22 Ara | Rapor yazımı, PDF, teslim | 13 Aralık: Faz 12 (çeviri-sonra-arama; kod dondurulmadan önceki son kod değişikliği). Rapor yazımı yapılacak (son tarih 22 Aralık 2026, 23.59) |
 
 ## 3. Başarısız denemeler ve düzeltilen hatalar
 
@@ -77,6 +78,7 @@ Karşılaştırmanın kaynakları: proje planı ("Doğal Dille Kod Arama — Pro
 | Docstring alıntıları (Faz 8) | §2: veri yeniden dağıtılmaz | Türkçe deneyin 100 sorgusu (kısa docstring alıntıları) depoya eklendi; her satırda fonksiyonun GitHub URL'si | 28 Kasım, ekip kararı | Tekrarlanabilirlik için kayıtlı istisna; alıntılar kaynak deponun lisansını korur |
 | Türkçe çeviri yöntemi (Faz 8) | Faz 8a rehberi: yalnız elle çeviri, makine çevirisi / büyük dil modeli yok | Claude 100 taslak yazdı; Yağmur 1–50 (değişiklik yok), Toprak 51–100 (6 satır değişti) son düzeltmeyi yaptı | 7 Aralık (yöntem), 9 Aralık (iki kişi); hiçbir Faz 8 ölçütü yokken | "Yapay zekâ taslağı, insan son düzeltmesi"; 100 satırın 94'ü taslakla aynı (düzeltme yanlılığı); sorgular kod karışık |
 | Hata analizi etiketleme (Faz 9) | Plan: iki üye bağımsız, elle; 9 Aralık tasarımı: kör iki etiketleyici ve kappa | Claude 60 örneğin hepsini ön etiketledi; Yağmur 30, Toprak 30 örneği doğruladı | 10 Aralık, zaman nedeniyle, hiçbir insan etiketi yokken | "Yapay zekâ ön etiketli, insan doğrulamalı"; uyum 55/60, kappa 0,895; çapalama yanlılığı |
+| Test bölümü (Faz 12) | §2: test bölümü yalnız istemi "FINAL TEST RUN" içeren fazda | Faz 12 istemi bu ifadeyi içermiyordu; ön kayıt commit'inden sonra, koşmadan önce soruldu, Yağmur tek bir FINAL TEST RUN'a izin verdi | 13 Aralık, Yağmur | Ön kayıtlı tek test koşusu; hiçbir ayar seçilmedi |
 | Hata analizi örneklemi (Faz 9) | Plan: 40'ar örnek | 120 dışa aktarıldı, 60'ı etiketlendi (grup başına tohumlu çekiliş sırasındaki ilk 20) | 9–10 Aralık, etiketlemeden önce | Sonuçlar eğilim olarak |
 | Hata analizi dosyaları | — | Tam üçüncü taraf kodu içeren `results/error_analysis.csv` ve `_cases.md` depoya eklenmedi; yalnız SHA-256 kayıtlı | 9 Aralık, ekip kararı | Depo herkese açılacağı için |
 | Test bölümüne erişim | §2: test yalnız "FINAL TEST RUN" fazında | Faz 6 (ana sonuçlar), Faz 7 (hibrit + gerçek sorgular) ve Faz 8b (Türkçe) yetkili FINAL TEST RUN'lardı; Faz 9 kayıtlı test sıralarını yalnız okudu | Her fazın isteminde | Test sonuçları hiçbir ayarı değiştirmedi |

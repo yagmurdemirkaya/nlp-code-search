@@ -181,7 +181,7 @@ def test_turkish_path_errors() -> None:
 def test_app_offers_both_languages_and_loads_translator_lazily() -> None:
     assert LANGUAGES == {"en": "English", "tr": "Türkçe (çeviriyle)"}
     text = APP.read_text(encoding="utf-8")
-    assert "get_translator() if language == \"tr\" else None" in text
+    assert 'get_translator() if language == "tr" else None' in text
     assert "Aranan çeviri" in text
     tree = ast.parse(text)
     cached = {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)

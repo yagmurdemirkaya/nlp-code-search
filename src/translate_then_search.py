@@ -109,8 +109,9 @@ def best_method(tr2en_mrr: dict[str, float], order: Sequence[str] = METHODS) -> 
     return next(m for m in order if tr2en_mrr[m] == best)
 
 
-def select_examples(ids: Sequence[str], rank_tr: np.ndarray, rank_tr2en: np.ndarray,
-                    k: int = N_EXAMPLES) -> tuple[list[int], list[int]]:
+def select_examples(
+    ids: Sequence[str], rank_tr: np.ndarray, rank_tr2en: np.ndarray, k: int = N_EXAMPLES
+) -> tuple[list[int], list[int]]:
     """Row positions of the k largest improvements (Δ = tr − tr2en > 0) and k largest drops
     (Δ < 0); ties → lower id first."""
     delta = np.asarray(rank_tr, dtype=np.int64) - np.asarray(rank_tr2en, dtype=np.int64)
@@ -145,7 +146,8 @@ def diagnostics(qdf: pd.DataFrame) -> tuple[dict, pd.DataFrame]:
         "term_preservation": {
             "n_queries_with_kept_terms": int(len(with_terms)),
             "mean_share_surviving": float(with_terms["term_share_surviving"].mean())
-            if len(with_terms) else None,
+            if len(with_terms)
+            else None,
             "n_terms_kept": int(d["n_kept_terms"].sum()),
             "n_terms_surviving": int(d["n_kept_terms"].sum() - d["n_lost_terms"].sum()),
             "n_queries_with_lost_or_altered_term": int((d["n_lost_terms"] > 0).sum()),
@@ -229,8 +231,9 @@ def translate_queries(qdf: pd.DataFrame) -> tuple[list[str], dict]:
     return out, info
 
 
-def compute_ranks(pool: pd.DataFrame, data_sha: str, ids: list[str], texts: dict[str, list[str]]
-                  ) -> tuple[dict[tuple[str, str], np.ndarray], dict]:
+def compute_ranks(
+    pool: pd.DataFrame, data_sha: str, ids: list[str], texts: dict[str, list[str]]
+) -> tuple[dict[tuple[str, str], np.ndarray], dict]:
     """Ranks of every (method, condition) plus the multilingual tr reference."""
     from src.dense_search import check_normalized, embed_cached, load_encoder
     from src.hybrid_experiments import CHOSEN_C, DEPTH, bm25_index, hybrid_ranks, input_lists
@@ -363,13 +366,24 @@ def run(final_test_run: bool) -> dict:
     agree = agreement(ids, ranks)
 
     files = {}
-    configs = {**{m: FROZEN[m] for m in ("bm25_c", "minilm", "unixcoder")},
-               "multilingual_minilm": CONFIGS["multilingual_minilm"]}
-    for (m, c), r in [*(((m, c), ranks[m, c]) for m in METHODS for c in CONDITIONS),
-                      (REFERENCE, ranks[REFERENCE])]:
+    configs = {
+        **{m: FROZEN[m] for m in ("bm25_c", "minilm", "unixcoder")},
+        "multilingual_minilm": CONFIGS["multilingual_minilm"],
+    }
+    for (m, c), r in [
+        *(((m, c), ranks[m, c]) for m in METHODS for c in CONDITIONS),
+        (REFERENCE, ranks[REFERENCE]),
+    ]:
         name = f"translate_then_search_test_{m}_{c}"
-        cfg = configs.get(m, {"method": "hybrid", "inputs": ["bm25_c", "minilm"],
-                              "c": info["hybrid"]["c"], "depth": info["hybrid"]["depth"]})
+        cfg = configs.get(
+            m,
+            {
+                "method": "hybrid",
+                "inputs": ["bm25_c", "minilm"],
+                "c": info["hybrid"]["c"],
+                "depth": info["hybrid"]["depth"],
+            },
+        )
         files[f"{m}_{c}"] = write_result(name, {
             "name": name, "split": "test", "pool_size": "full", "n_candidates": len(pool),
             "n_queries": len(ids), "method": cfg.get("method"), "query_condition": c,
@@ -440,4 +454,3 @@ def main(argv: Sequence[str] | None = None) -> None:
 
 if __name__ == "__main__":
     main()
-

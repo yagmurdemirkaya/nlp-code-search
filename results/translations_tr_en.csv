@@ -1,0 +1,101 @@
+id,query_en_original,query_tr,query_tr2en
+test-008670,Print a phone application friendly contact table.,telefon uygulamasına uygun kişi tablosu yazdır,Print a person table that fits the phone application
+test-012439,This is a decorator that retries a function.,fonksiyonu tekrar deneyen decorator,Decorator trying to retrial the function
+test-006606,Create Elasticsearch indexes,Elasticsearch index oluştur,Create Elasticsearch index
+test-020655,Split a command line's arguments in a shell-like manner.,komut satırı argümanlarını shell gibi ayır,Unmount command line arguments like shell
+test-001900,Returns json compatible state of the Button instance.,Button nesnesinin json uyumlu durumunu döndür,Rotate the json compatible state of the Button object
+test-007423,Gets the guild count from the Client/Bot object,Client/Bot nesnesinden guild sayısını al,Get the number of guitars from the Client/Bot object
+test-021262,Flush notifications of engine registrations waiting in ZMQ queue.,ZMQ kuyruğunda bekleyen engine kayıt bildirimlerini flush et,Flush the recordings of the engine waiting in ZMQ queue
+test-011391,Returns two datetimes: first day and last day of given year&month,verilen yıl ve ayın ilk ve son gününü iki datetime olarak döndür,Return the year and the first and last day of the month as two datetimes
+test-019167,Returns all potential loop fusion options for the psy object provided,verilen psy nesnesi için olası tüm loop fusion seçeneklerini döndür,Return all possible loop Fusion options for given psy object
+test-006761,Get a spotify artist by their ID.,ID ile spotify sanatçısı getir,Bring a spotty artist with ID
+test-012973,Register a U2F device,U2F cihazı kaydet,Save U2F device
+test-018767,Changes a keybind of a specific keybindname.,belirli bir keybind adının tuş atamasını değiştir,Change keybind name keymark
+test-008426,Update an existing device,mevcut cihazı güncelle,Update current device
+test-006427,Formats object count.,nesne sayısını formatla,Format object number
+test-000296,Create a pool.,pool oluştur,Create pool
+test-016779,Forcing to run cmake,cmake'i zorla çalıştır,Force-run cmake
+test-018618,Create a Grammar from a string,string'den Grammar oluştur,Create Grammar from string
+test-010249,Return the super parent of a given molecule.,verilen molekülün en üst parent'ını döndür,Return the top parent of the given molecule
+test-013141,Setup logging for the application and aiohttp.,uygulama ve aiohttp için logging ayarla,Set logging for application and aiohttp
+test-015780,Generates the next population from a previously evaluated generation,önceden değerlendirilmiş nesilden sonraki popülasyonu üret,Create the population after the pre-reviewed generation
+test-016627,Prints each item from an iterable.,iterable'daki her elemanı yazdır,Print every employee in iterable
+test-017873,Convert a dictionary (or list of items thereof) of OM objects into an OM object,OM nesnelerinden oluşan dictionary'yi (veya öğe listesini) OM nesnesine dönüştür,Convert the dictionary (or list of items) of OM objects into OM object
+test-006978,Add the currently tested element into the database.,şu an test edilen elemanı veritabanına ekle,Add the currently tested element to the database
+test-007630,Sign inputs in a finalized bundle.,tamamlanmış bundle'daki input'ları imzala,Sign the inputs in the completed bundle
+test-002119,"For each element in an H2OFrame, determine if it is NA or not.",H2OFrame'deki her elemanın NA olup olmadığını bul,Find out if every member of H2OFrame is NA.
+test-009398,Takes a spectrogram and returns a 2D array of the form:,spektrogram alıp şu biçimde 2D dizi döndür:,Take a spectrogram and rotate 2D sequences like this:
+test-016110,"Yield unique values in iterable, preserving order.",iterable'daki tekil değerleri sırayı koruyarak yield et,Kill the singular values in iterable by maintaining the order
+test-016045,The text representation of an end tag for a tag. Includes trailing whitespace when appropriate.,bir tag'in kapanış tag'inin metin hali. Gerektiğinde sondaki boşlukları da içerir.,"Text version of a tag's closing tag, which includes the gaps at the end when needed."
+test-002148,Import SQL table to H2OFrame in memory.,SQL tablosunu bellekteki H2OFrame'e aktar,Export the SWL table to memory H2OFrame
+test-016128,Inject default arguments for dump functions.,dump fonksiyonlarına varsayılan argümanları ekle,Add default arguments to the dump functions
+test-007155,Prepare the server to start serving connections.,sunucuyu bağlantı kabul etmeye hazırla,Prepare server to accept connection
+test-006092,Dump a certificate revocation list to a buffer.,sertifika iptal listesini buffer'a dump et,dump certificate cancel list on Buffer
+test-008034,Save a non-notebook file.,notebook olmayan dosyayı kaydet,Save non-notebook file
+test-014874,Get a Flask blueprint for the named provider that handles incoming messages & status reports,"gelen mesajları ve durum raporlarını işleyen, adı verilen provider için Flask blueprint al",Get a flat blueprint for the provider that performs incoming messages and status reports
+test-007721,"Take a log-like stream of numbers or strings, and return two arrays: one of the tops (changes), and one of the values from the stream.","log benzeri sayı ya da string akışını alıp iki dizi döndür: biri tepeler (değişimler), biri akıştaki değerler.","Take log-like number or string flow and rotate two sequences: one is hills (changes), one is values in flow."
+test-008238,Check to see if string is an validly-formatted web url.,string geçerli formatta bir web url mi kontrol et,Check if string is a web url in current format
+test-016262,Send a request. Use the request information to see if it exists in the cache and cache the response if we need to and can.,"istek gönder. İstek bilgisiyle cache'te var mı bak, gerekiyorsa ve mümkünse yanıtı cache'le.","Send a request, see if you can find it in the cache with the request information, if necessary, and if possible, with the answer to the cache."
+test-017344,Get an SMTP session with SSL.,SSL ile SMTP oturumu al,Import SMTP session with SSL
+test-013245,Replace characters which are not valid in Python symbols with valid replacement strings.,Python sembollerinde geçersiz karakterleri geçerli karşılıklarıyla değiştir,Replace invalid characters in Python symbols with valid responses
+test-021620,Convenience method that returns a cursor for the prompt position.,prompt konumu için cursor döndüren yardımcı metot,Help method to rotate cursor for prompt position
+test-011639,Construct the necessary ids for a variant,bir variant için gerekli id'leri oluştur,Create the ids needed for a varicant
+test-021193,Retrieve the extension classes in priority order.,extension sınıflarını öncelik sırasıyla getir,Bring the extension classes in priority order
+test-021470,Process a reply for an execution request that resulted in an error.,hatayla sonuçlanan execution isteğinin yanıtını işle,Process the answer to the error-indicated application request
+test-001759,Logs single dialog utterance to current dialog log file.,tek bir diyalog ifadesini mevcut diyalog log dosyasına yaz,Write a single dialog statement to the current dialog log file
+test-003546,Scatter with support for kwargs dictionary,kwargs dictionary destekli scatter,kwargs dictionary-supported scatter
+test-002804,Create message from response.,yanıttan mesaj oluştur,Create message from response
+test-013212,Swap the methods atom to include method with key.,methods atom'unu key'li metodu içerecek şekilde swap et,Swap the method to contain key method
+test-007383,Create a zipkin Endpoint object.,zipkin Endpoint nesnesi oluştur,Create zipkin Endpoint object
+test-015634,Refresh reloads data from the server. It raises an error if it fails to get the object's metadata,refresh veriyi sunucudan yeniden yükler. Nesnenin metadata'sı alınamazsa hata fırlatır.,"Refreesh reboots data from the server. If the object's metata cannot be retrieved, it will launch a error."
+test-012399,Parse numeric string to int. Supports oct formatted string.,sayısal string'i int'e çevir. Oct formatlı string'i de destekler.,Turn the digital string into int. It supports the oct format string.
+test-000300,Get the messages of a container group,container group mesajlarını al,Import contacter group messages
+test-015340,"Given an ordered dictionary of items and a key in that dict, return an ordered dict of items before, the keyed item, and an ordered dict of items after.","sıralı dict ve bir key verildiğinde, key'den önceki öğeleri, key'in öğesini ve sonraki öğeleri ayrı ayrı döndür","When given a sequenced digt and a key, rotate items before key, the element of key and the elements after"
+test-018512,Attach a method to a class.,sınıfa metot ekle,Add method to class
+test-008376,Unpauses the connection.,duraklatılmış bağlantıyı devam ettir,Continue paused connection
+test-017028,The set of mechanisms supported by the credential.,credential'ın desteklediği mekanizmalar kümesi,The set of mechanisms supported by the creditial
+test-009469,Set the element's name. Returns False if the node is empty.,elemanın adını ayarla. Node boşsa False döndürür.,Set the name of the guy.
+test-004102,Gets the unique backends that are available.,kullanılabilir benzersiz backend'leri al,Import available unique backends
+test-002568,List subscription operations.,subscription işlemlerini listele,List subscription operations
+test-002374,Writes content to the given file. The file's directory will be created if needed.,içeriği verilen dosyaya yaz. Gerekirse dosyanın klasörü oluşturulur.,Write content to the given file. The folder of the file will be created if necessary.
+test-005266,Search for movies by title.,başlığa göre film ara,Search for film based on title
+test-012164,Serialize this object as dictionary usable for conversion to JSON.,nesneyi JSON'a çevrilebilir dictionary olarak serialize et,Serialize object as transversable dictionary to JSON
+test-000512,"Creates a new bucket. Google Cloud Storage uses a flat namespace, so you can't create a bucket with a name that is already in use.","yeni bucket oluştur. Google Cloud Storage düz bir namespace kullanır, bu yüzden kullanımda olan bir isimle bucket oluşturulamaz.","Create a new bucket. Google Cloud Storage uses a straight namespace, so it cannot be built with a name that is in use."
+test-004502,Add widget string to right panel of the screen,ekranın sağ paneline widget string'i ekle,Add the widget string to the right panel of the screen
+test-015174,Move data from raw tuple into scaled and conveted values.,ham tuple'daki veriyi ölçeklenmiş ve dönüştürülmüş değerlere aktar,Export data from the raw tube to scaled and converted values
+test-000998,Applies the Owen (2017) randomization to the coefficients.,katsayılara Owen (2017) randomizasyonunu uygula,Apply Owen (17) randomism to coefficients
+test-002721,Gets an existing subscription.,mevcut subscription'ı al,Import current subscription
+test-010172,"List local images in the database, optionally with a query.","veritabanındaki yerel image'ları listele, isteğe bağlı olarak sorguyla filtrele","List local images in the database, cross-reference them with optional"
+test-001596,Generate the slices for building an autoregressive mask.,autoregressive mask oluşturmak için slice'ları üret,Create slices to create autoregressive mask
+test-006995,Yield line numbers of unused variables.,kullanılmayan değişkenlerin satır numaralarını yield et,Destroy row numbers of non-usable variables
+test-005615,"return the visit name for the mixed class. When calling 'accept', the method <'visit_' + name returned by this method> will be called on the visitor",mixed sınıf için visit adını döndür. 'accept' çağrılınca visitor üzerinde <'visit_' + bu metodun döndürdüğü ad> metodu çağrılır.,"Return the visit name for the mixed class. When called 'accept', the name's called on the visit_'+' + which is the method of the method."
+test-006862,Manage the case that we want to test only a given url.,sadece belirli bir URL'yi test etmek istediğimiz durumu yönet,Manage the situation we want to test only a specific URL
+test-020698,Check for presence of mutually exclusive keys in a dict.,dict'te birbirini dışlayan key'ler var mı kontrol et,Check if the digt has keys that are exclusing each other.
+test-002065,A method to set all column values to one of the levels.,tüm sütun değerlerini level'lardan birine ayarlayan metot,The method that sets all column values to one of the levels
+test-016934,Chunks records of a distributed array.,dağıtık dizinin kayıtlarını chunk'lara böl,Split the distribution of the folder into chunks
+test-018723,Sets the length of this bone on the given entity.,verilen entity'de bu bone'un uzunluğunu ayarla,Set this length of the cap in the given institution
+test-007828,Retrieve any pending contact requests.,bekleyen kişi isteklerini getir,Bring in the request of the waiting person
+test-009720,Create operator with result signal,sonuç sinyalli operator oluştur,Create result signaled operator
+test-002452,Sets up the timeout for the request.,istek için timeout ayarla,Set timeout for request
+test-002451,Opens the request.,isteği aç,Open request
+test-016705,The names of the work tables used for loading.,yükleme için kullanılan çalışma tablolarının adları,Names of the work tables used for loading
+test-009456,Wait until some consumer shows up (without wasting resources).,kaynak harcamadan bir consumer gelene kadar bekle,Wait till a consumer comes in without spending resources
+test-007239,Find a group of entry points with unique names.,benzersiz isimli entry point grubunu bul,Find the unique entry point group
+test-005915,Handles authorization response smartly.,authorization yanıtını akıllıca işle,Do wisely with the answer to autolysis
+test-007513,**Description** Update the alert with the given id,verilen id'li alert'i güncelle,Update given id-alert
+test-000730,Respond to executor events.,executor olaylarına yanıt ver,Answer the executor events
+test-002872,Wait until all pending messages have been sent.,bekleyen tüm mesajlar gönderilene kadar bekle,Wait till all messages are sent waiting
+test-003244,Viz data in a 2d histogram/heatmap.,veriyi 2d histogram/heatmap ile görselleştir,Visualize data with 2d histogram/heatmap
+test-004420,translate exception str to http code,exception str'ini http koduna çevir,Convert exception str to http code
+test-014181,Compute class posterior probabilities for the given set of data.,verilen veri kümesi için sınıf posterior olasılıklarını hesapla,calculate class posterior possibilities for given dataset
+test-010645,Returns the valid encodings for a given encoding range.,verilen encoding aralığı için geçerli encoding'leri döndür,Return valid encodings for given encoding range
+test-006392,Color function using muparser lib to generate new RGBA color for every vertex,muparser kütüphanesiyle her vertex için yeni RGBA rengi üreten renk fonksiyonu,Color function producing new RGBA color for each vertex with the muparser library
+test-004751,Get the event description.,olay açıklamasını al,Get incident statement
+test-005859,check whether or not the lambda is suspicious,lambda şüpheli mi kontrol et,Check if lambda is a suspect.
+test-014411,Password reset email handler.,şifre sıfırlama e-postası handler'ı,Password reset email handler
+test-010601,Searches the process tree backwards in search of a provided process,verilen process'i bulmak için process ağacında geriye doğru ara,Search backwards in the process tree to find the given process
+test-011497,Load the omim phenotypes into the database,omim fenotiplerini veritabanına yükle,Load omim phenotypes into database
+test-005314,Add the whole list of API parameters into optparse.,tüm API parametre listesini optparse'a ekle,Add all API parameters to optparse
+test-009943,Return child state with name part as its ast tree,name kısmı ast ağacı olan child state'i döndür,"Turn child state, which is the name part of the ast tree"
+test-009869,"Builds all indices, listed in model's Meta class.",modelin Meta sınıfında listelenen tüm indeksleri oluştur,Create all indexes listed in the model's Meta class
+test-000221,Runs command and returns stdout,komutu çalıştırıp stdout'u döndür,Run command and rotate stdout
