@@ -1,5 +1,7 @@
 # Rapor Planı (TÜBİTAK 2209-A Sonuç Raporu formatı)
 
+> **Yerini aldı (Faz 13b, 13 Aralık 2026):** Bu dosyanın yerini `report/outline.md` aldı. Faz 11 kaydı olarak tutulur; rapor için yeni dosya esas alınır.
+
 **Rapor başlığı:** Doğal Dille Kod Arama: BM25 ve Hazır Vektör Modellerinin CodeSearchNet Python Verisinde Karşılaştırılması
 
 Bu dosya yalnız madde işaretlerinden oluşur; rapor metni daha sonra ekip tarafından yazılacak. Her bölümde üç şey var: oraya ne yazılacağı, hangi sonuç dosyası / tablo / şekil / belgeden besleneceği ve ders kitabının ilgili bölümü. Tablo ve şekil numaraları bu paketteki numaralardır (`tables/`, `figures/`, dizin: `README.md`). Rapordaki her sayı bu tablolardan ya da `numbers_check.md`'de kaynağı gösterilen sonuç dosyalarından alınmalıdır (CLAUDE.md §3 kural 12).
@@ -186,7 +188,7 @@ Sayı biçimi: Türkçe metinde ondalık virgül (0,5277), binlik nokta (19.647)
   - Kişi bazında katkılar, günlük ve git geçmişine dayanarak (`README.md` "Team and contributions" ile tutarlı):
     - Yağmur Demirkaya: kurulum ve güvenlik temeli; değerlendirme modülü; veri indirme, hazırlama, sızıntı kontrolleri; valid üzerinde BM25 ve vektör deneyleri; Faz 7 hibrit ve gerçek sorgular; Türkçe sorgu dışa aktarımı, 1–50. satırların son düzeltme incelemesi, Faz 8b koşusu; hata analizi dışa aktarımı ve 30 örneğin doğrulanması; depo sahibi, PR birleştirmeleri.
     - Toprak Tahir Omaç: Faz 6 FINAL TEST RUN (ikinci makine, Windows CPU) ve makineler arası tekrar üretim kontrolü, havuz büyüklüğü deneyi, istatistikler, şekiller; Türkçe sorgularda 51–100. satırların son düzeltmesi (6 satır değişti); 30 hata örneğinin doğrulanması.
-    - Ortak: tüm tasarım kararları (CLAUDE.md Kararlar günlüğü); PR incelemeleri.
+    - Ortak: tüm tasarım kararları (CLAUDE.md Kararlar günlüğü); her fazın çıktılarının GitHub dışında incelenmesi (GitHub'ın PR inceleme özelliği kullanılmadı).
   - Planda Kişi A / Kişi B olarak önerilen iş bölümü ile gerçekleşen arasındaki fark (`planned_vs_actual.md`).
 - **Kaynak**: `PROJE_GUNLUGU.md` (her girişte "Author"); `git log`; `README.md`.
 

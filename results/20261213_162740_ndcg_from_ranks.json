@@ -1,0 +1,87 @@
+{
+  "name": "ndcg_from_ranks",
+  "split": "test",
+  "pool_size": "full",
+  "n_queries": 19647,
+  "method": "derived from stored per-query ranks (no search, no model, no test re-run)",
+  "params": {
+    "k": 10,
+    "formula": "1/log2(rank+1) if rank <= k else 0; one relevant document per query",
+    "ranks": "pessimistic tie rule, as stored by the source runs"
+  },
+  "metrics": {
+    "bm25_a": 0.2789994377037637,
+    "bm25_c": 0.49006491985808925,
+    "minilm": 0.5791902716510257,
+    "unixcoder": 0.5859416389669929,
+    "hybrid": 0.6036698308502334
+  },
+  "methods": {
+    "bm25_a": {
+      "source": "results/20261117_160327_final_test_full_bm25_a.json",
+      "source_sha256": "18709798760146368ec4d8ae366709c73bf56dd23cd7da3f1c0f7bc2d0c63050",
+      "n_queries": 19647,
+      "pool_size": "full",
+      "nDCG@10": 0.2789994377037637,
+      "stored_metrics_recomputed": {
+        "MRR@10": 0.24615283160480897,
+        "Recall@1": 0.18527001577849037,
+        "Recall@5": 0.3288033796508373,
+        "Recall@10": 0.38362090904463786
+      }
+    },
+    "bm25_c": {
+      "source": "results/20261117_160327_final_test_full_bm25_c.json",
+      "source_sha256": "f6a9d3ec3911fa0d8ca8419d924302844f75457c21dc6746a5e586d949e78052",
+      "n_queries": 19647,
+      "pool_size": "full",
+      "nDCG@10": 0.49006491985808925,
+      "stored_metrics_recomputed": {
+        "MRR@10": 0.44038582569656015,
+        "Recall@1": 0.34203695220644376,
+        "Recall@5": 0.5732681834376749,
+        "Recall@10": 0.6467654094772739
+      }
+    },
+    "minilm": {
+      "source": "results/20261117_160327_final_test_full_minilm.json",
+      "source_sha256": "78361fc61446f654c157bdfef93a59657d91a41ee4a85fcb3cbcfa05844650d2",
+      "n_queries": 19647,
+      "pool_size": "full",
+      "nDCG@10": 0.5791902716510257,
+      "stored_metrics_recomputed": {
+        "MRR@10": 0.5276555005368564,
+        "Recall@1": 0.424695882323001,
+        "Recall@5": 0.6652924110551229,
+        "Recall@10": 0.7415381483178093
+      }
+    },
+    "unixcoder": {
+      "source": "results/20261117_160327_final_test_full_unixcoder.json",
+      "source_sha256": "2159a5560205d84639dc5a04524dfbd8f8a2b73335bf6edc5e23bb96d4ab9d09",
+      "n_queries": 19647,
+      "pool_size": "full",
+      "nDCG@10": 0.5859416389669929,
+      "stored_metrics_recomputed": {
+        "MRR@10": 0.5339366606315759,
+        "Recall@1": 0.43075278668499006,
+        "Recall@5": 0.6716038071970275,
+        "Recall@10": 0.7500381737669873
+      }
+    },
+    "hybrid": {
+      "source": "results/20261128_223226_hybrid_test_full_rrf_c-2.json",
+      "source_sha256": "dbc737e91c38bc35b36719c848ed943154dd2b245130876a22b8cbfd6d0f2837",
+      "n_queries": 19647,
+      "pool_size": "full",
+      "nDCG@10": 0.6036698308502334,
+      "stored_metrics_recomputed": {
+        "MRR@10": 0.5461922778306959,
+        "Recall@1": 0.4226090497276938,
+        "Recall@5": 0.7080470300809284,
+        "Recall@10": 0.7828676133760879
+      }
+    }
+  },
+  "per_query_source": "not repeated here: per-query ranks are in each source file (per_query.ranks)"
+}

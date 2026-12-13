@@ -1,5 +1,7 @@
 # Kaynakça
 
+> **Yerini aldı (Faz 13b, 13 Aralık 2026):** Bu dosyanın yerini `report/references.md` (doğrulanmış künyeler, şablon biçimi) aldı. Faz 11 kaydı olarak tutulur; rapor için yeni dosya esas alınır.
+
 Biçim: **APA 7** (Türkçe metin içi atıf: tek yazar "(Robertson, 2009)", iki yazar "(Robertson & Zaragoza, 2009)", üç ve daha çok yazar "(Husain ve ark., 2019)"). Liste yazar soyadına göre alfabetiktir; veri kümeleri, modeller, yazılım ve yeniden kullanılan kod ayrı alt başlıklardadır. Kaynaklar `docs/sources.md` ve `docs/model_notes.md` dosyalarından alındı. Sabitlenmiş revizyonlar ve erişim tarihleri proje günlüğündeki indirme tarihleridir.
 
 > **Doğrulanacak:** `docs/sources.md` makaleler için DOI ve sayfa numarası vermiyor. Aşağıdaki DOI, sayfa ve cilt bilgileri bu paket hazırlanırken eklendi ve henüz yayıncı sayfalarıyla karşılaştırılmadı. Ekip, rapora koymadan önce her birini yayıncı sayfasından kontrol etmeli.

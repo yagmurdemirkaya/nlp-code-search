@@ -153,3 +153,5 @@ timestamped results file. Nothing else changed.
 The team approved deleting the temporary clone (with its venv, data and models). Claude did not
 delete it, because `rm -rf` is blocked by the project's permission rules. It is deleted by hand
 (see the Phase 10 follow-up entry in PROJE_GUNLUGU.md).
+
+> Note (2026-12-13, Phase 13b): the test counts above are as of the audit date (2026-12-10). Current suite: 496 tests collected (report/numbers.yaml `repro.tests_collected`, re-derived by `python -m report.check_numbers`).
