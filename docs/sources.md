@@ -15,7 +15,7 @@ Every dataset, pretrained model, code source and paper used in this project is l
 | 6 | *Doğal Dil İşleme: Temeller, Modeller ve Yöntemler* (2026). Course textbook. | Ch. 3, 4, 5, 8, §11.6, Ch. 16 |
 | 7 | Lù, X. H. (2024). *BM25S: Orders of magnitude faster lexical search via eager sparse scoring.* arXiv:2407.03618. | BM25 cross-check library |
 | 8 | Kamphuis, C., de Vries, A. P., Boytsov, L., & Lin, J. (2020). *Which BM25 Do You Mean? A Large-Scale Reproducibility Study of Scoring Variants.* ECIR 2020. | BM25 IDF variants (robertson, lucene, atire) |
-| 9 | Tiedemann, J., & Thottingal, S. (2020). *OPUS-MT – Building open translation services for the World.* Proceedings of the 22nd Annual Conference of the European Association for Machine Translation (EAMT 2020), 479–480. | opus-mt-tr-en (Phase 12). The model card does not cite a paper; this is the OPUS-MT project's own citation (Helsinki-NLP/OPUS-MT-train) — to be verified by the team before the report |
+| 9 | Tiedemann, J., & Thottingal, S. (2020). OPUS-MT – Building open translation services for the World. In Proceedings of the 22nd Annual Conference of the European Association for Machine Translation (pp. 479–480). Lisboa, Portugal: European Association for Machine Translation. https://aclanthology.org/2020.eamt-1.61 | opus-mt-tr-en (Phase 12). The model card cites no paper; this is the OPUS-MT project's own citation. No DOI exists. **Human-verified against ACL Anthology on 2026-12-13.** |
 
 ## Datasets
 

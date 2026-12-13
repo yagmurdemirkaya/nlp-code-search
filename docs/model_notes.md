@@ -130,6 +130,8 @@ and is verified before loading; the weights are also checked against the Hub's L
   original model's outputs. The `.bin` was deleted after the check. (No reference translations
   exist on the card, which reports only BLEU/chrF, so an output-level comparison with the original
   would have required loading the pickle, which CLAUDE.md §5 rule 4 forbids without approval.)
+  **Approved** by the team (Yağmur) as satisfying CLAUDE.md §5 rule 4 for this model: CLAUDE.md
+  Decisions log, 2026-12-13, "Model-check approval (opus-mt-tr-en)".
 - **Architecture:** MarianMTModel (transformer-align), 6 encoder + 6 decoder layers, d_model 512,
   8 heads, FFN 2,048, shared source/target vocabulary of 62,389 SentencePiece pieces, static
   sinusoidal positions, 512 position embeddings (`config.json`).

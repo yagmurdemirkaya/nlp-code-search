@@ -295,7 +295,8 @@ Turkish query is mistranslated (`authorization`, `dict`, `SQL`, `aktar` → "Exp
    trip vs 0.12 for the Turkish text; 5 exact token-set matches). The English pipelines, and
    dense models that may have seen CodeSearchNet, reward exactly that wording. Real Turkish user
    queries would likely gain less; treat the `tr2en` numbers as an upper bound.
-6. **Other limitations.** n = 100 (wide CIs; 9 comparisons, no correction); leakage of MiniLM and
+6. **Hybrid below MiniLM on this sample.** On these 100 queries the hybrid is below MiniLM (MRR@10 en 0.5070 vs 0.5353, tr2en 0.3835 vs 0.4475; not tested), likely because code-shaped queries, where BM25 is strongest, were excluded when the sample was drawn (Phase 8a).
+7. **Other limitations.** n = 100 (wide CIs; 9 comparisons, no correction); leakage of MiniLM and
    UniXcoder (Decisions log 2026-11-06) inflates every English-query score, `tr2en` included;
    one MT model, one decoding setting, one Turkish wording per query; plain-language,
    code-mixed sample (Phase 8a); the comparison (c) winner was picked on the same queries.

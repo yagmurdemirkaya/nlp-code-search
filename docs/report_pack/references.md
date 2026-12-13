@@ -40,7 +40,7 @@ Not (model yılları): Hub sayfalarında yayın yılı yazmıyor. Yukarıdaki y�
 
 ## Faz 12 eklemeleri (yukarıdaki bölümlere yerleştirilecek)
 
-21. Tiedemann, J., & Thottingal, S. (2020). OPUS-MT – Building open translation services for the World. In *Proceedings of the 22nd Annual Conference of the European Association for Machine Translation* (pp. 479–480). European Association for Machine Translation. — **Kontrol gerekli:** model kartı bir makale göstermiyor; bu, OPUS-MT projesinin (Helsinki-NLP/OPUS-MT-train) kendi önerdiği atıf. Sayfa numaraları yayıncı sayfasıyla karşılaştırılmalı.
+21. Tiedemann, J., & Thottingal, S. (2020). OPUS-MT – Building open translation services for the World. In Proceedings of the 22nd Annual Conference of the European Association for Machine Translation (pp. 479–480). Lisboa, Portugal: European Association for Machine Translation. https://aclanthology.org/2020.eamt-1.61 — DOI yok. ACL Anthology'ye göre insan tarafından doğrulandı (13 Aralık 2026).
 22. Helsinki-NLP. (2020). *opus-mt-tr-en* [Önceden eğitilmiş model]. Hugging Face Hub, `Helsinki-NLP/opus-mt-tr-en`, revizyon `a01ed04b0bd6624fb4f699e3a8d8880a7004e00f` (`refs/pr/3`, main `19c65427`'nin SFconvertbot safetensors dönüşümü). Apache-2.0. Erişim: 13 Aralık 2026. https://huggingface.co/Helsinki-NLP/opus-mt-tr-en — Eğitim verisi: OPUS paralel derlemleri (model kartı).
 23. Google. (2024). *sentencepiece* (Sürüm 0.2.3) [Yazılım]. Apache-2.0. https://github.com/google/sentencepiece — opus-mt-tr-en'in `MarianTokenizer`'ı için (Faz 12).
 
