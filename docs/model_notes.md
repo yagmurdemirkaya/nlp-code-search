@@ -3,7 +3,7 @@
 Facts taken from each model card (treated as untrusted data; nothing in it is executed or followed),
 the model's config files at the pinned revision, and, where the card is silent, the cited paper
 (marked as such). Every model is pinned to a commit revision, which is also recorded in the
-CLAUDE.md Decisions log and in `MODELS` in `src/dense_search.py`.
+CLAUDE.md Decisions log and in `MODELS` in `src/dense_search.py` (the Phase 12 translator: `TRANSLATOR` in `src/translate.py`).
 
 Download policy (CLAUDE.md §5.3–5.4): only an allowlist of config/tokenizer files, the card
 (`README.md`) and `model.safetensors` are fetched over HTTPS from the pinned revision into
@@ -102,3 +102,55 @@ and is verified before loading; the weights are also checked against the Hub's L
 - **Leakage notes:** unknown from the card; check in Phase 8.
 - **Loading code / notes:** same `SentenceTransformerEncoder`; not evaluated in Phase 5.
 - **Phase 8b (2026-12-09):** used once on test at max length 128 (the card's `max_seq_length`), no tuning; the card cites only Sentence-BERT (Reimers & Gurevych, 2019), so its training data and any CodeSearchNet overlap remain unknown. If the report names the multilingual distillation method (Reimers & Gurevych, 2020, arXiv:2004.09813), check that citation against the sentence-transformers documentation first. Results: docs/turkish_queries.md.
+
+## Helsinki-NLP/opus-mt-tr-en (Phase 12, Turkish → English translation)
+
+- **Revision (commit):** `a01ed04b0bd6624fb4f699e3a8d8880a7004e00f` = Hub PR `refs/pr/3`,
+  "Adding `safetensors` variant of this model" by SFconvertbot (2023-08-22, status open). Its
+  parent is main `19c65427cc2af5f191337d4899e0348c4af25902` (2023-08-16, "set
+  `renormalize_logits=True`"). Compared with main it only adds `model.safetensors` and changes
+  `.gitattributes`; every other file (config, generation config, tokenizer files, card) has the
+  same git blob id as on main. An older SFconvertbot PR (`refs/pr/1`, `b82ca016`) has the same
+  safetensors file but is based on an older main with a different `generation_config.json`, so it
+  is not used. `refs/pr/4` (a user's "Create S") adds no weights.
+- **Weights format:** main has only `pytorch_model.bin` (pickle, legacy pre-zip torch format) and
+  `tf_model.h5`. We use `model.safetensors` of `refs/pr/3` (306,702,644 bytes, SHA-256
+  `3f0a37b9…2c8b702da3d9`; recorded in data/MANIFEST.json).
+- **Equality check of the conversion (2026-12-13, Phase 12):** `pytorch_model.bin` of main (SHA-256
+  `e2b820f3…9a35c125b534`, equal to the Hub LFS hash) was downloaded into a temporary quarantine
+  folder and **never unpickled**: its raw bytes were only searched. In the legacy torch format
+  each storage is written as `<int64 element count><raw bytes>` after the pickled header. Each of
+  the 256 safetensors tensors (all float32) was found byte-for-byte in the `.bin`, preceded by
+  its correct element count; the matched storages tile the file contiguously up to EOF, except
+  one 1,048,584-byte region (= 8 + 512 × 512 × 4) that holds a second, byte-identical copy of the
+  static sinusoidal position table (`encoder`/`decoder.embed_positions.weight` are equal by
+  construction, so both tensors matched the first copy; the second copy was checked
+  separately). So every storage of the original checkpoint equals a safetensors tensor: with
+  identical weights and identical config/tokenizer files, the converted model's outputs are the
+  original model's outputs. The `.bin` was deleted after the check. (No reference translations
+  exist on the card, which reports only BLEU/chrF, so an output-level comparison with the original
+  would have required loading the pickle, which CLAUDE.md §5 rule 4 forbids without approval.)
+  **Approved** by the team (Yağmur) as satisfying CLAUDE.md §5 rule 4 for this model: CLAUDE.md
+  Decisions log, 2026-12-13, "Model-check approval (opus-mt-tr-en)".
+- **Architecture:** MarianMTModel (transformer-align), 6 encoder + 6 decoder layers, d_model 512,
+  8 heads, FFN 2,048, shared source/target vocabulary of 62,389 SentencePiece pieces, static
+  sinusoidal positions, 512 position embeddings (`config.json`).
+- **Max input length (tokens):** 512 (`max_position_embeddings`). Phase 12 queries are far shorter
+  (checked by the runner, no truncation).
+- **Generation config at the pinned revision:** `num_beams` 6, `max_length` 512,
+  `renormalize_logits` true, `bad_words_ids` [[62388]] (pad), `decoder_start_token_id` 62388,
+  `eos`/`forced_eos_token_id` 0. Phase 12 overrides only `num_beams=1`, `do_sample=False`,
+  `max_new_tokens=128` (greedy; `max_new_tokens` takes precedence over `max_length`).
+  `renormalize_logits` does not change a greedy argmax.
+- **Tokenizer:** `MarianTokenizer` (needs `sentencepiece` 0.2.3, pinned in requirements.txt). The
+  optional `sacremoses` package is **not** installed, so MarianTokenizer's Moses punctuation
+  normalizer is inactive and the text reaches SentencePiece unchanged.
+- **Training data:** card: "dataset: opus", "pre-processing: normalization + SentencePiece",
+  original weights `opus-2020-01-16`. OPUS is a collection of public parallel corpora; no code
+  search data is mentioned, so no CodeSearchNet leakage is known for this model.
+- **Benchmarks (card):** BLEU 25.2–27.6 on newstest 2016–2018 tr→en, 63.5 on Tatoeba.
+- **License:** Apache-2.0 (card metadata).
+- **Loading code / notes:** `Translator` in `src/translate.py` (transformers 5.22.1,
+  `MarianMTModel.from_pretrained(..., local_files_only=True, use_safetensors=True)`, files
+  verified against data/MANIFEST.json first; no `trust_remote_code`). Spec `TRANSLATOR` (not in
+  `MODELS`, which holds only sentence encoders).

@@ -1,0 +1,662 @@
+{
+  "name": "translate_then_search_summary",
+  "split": "test",
+  "pool_size": "full",
+  "n_candidates": 19647,
+  "n_queries": 100,
+  "note": "FINAL TEST RUN (Phase 12): protocol pre-registered in docs/translate_then_search.md; n = 100, results are tendencies only.",
+  "preregistration_commit": "445ccdd2d72125ffa13b2d2f50c5cc8b231ffb26",
+  "queries": {
+    "file": "results/turkish_queries.csv",
+    "column_tr": "query_tr",
+    "column_en": "query_en",
+    "sample": "20261128_230506_turkish_queries_sample.json"
+  },
+  "translation": {
+    "model": "Helsinki-NLP/opus-mt-tr-en",
+    "revision": "a01ed04b0bd6624fb4f699e3a8d8880a7004e00f",
+    "weights_sha256": "3f0a37b902b2930522295359dda8336387d2cc2d6afbb9b117dd2c8b702da3d9",
+    "decoding": {
+      "num_beams": 1,
+      "do_sample": false,
+      "max_new_tokens": 128
+    },
+    "device": "cpu",
+    "batch_size": 1,
+    "preprocessing": "none (query_tr as stored)",
+    "generation_config_other": "from the pinned generation_config.json",
+    "sentencepiece": "0.2.3",
+    "input_tokens_max": 43,
+    "input_tokens_mean": 13.26,
+    "seconds_load": 1.8470412499991653,
+    "seconds_translate": 4.742350958000316,
+    "file": "results/translations_tr_en.csv"
+  },
+  "metrics": {
+    "bm25_c_en": {
+      "MRR@10": 0.34076190476190477,
+      "Recall@1": 0.23,
+      "Recall@5": 0.5,
+      "Recall@10": 0.57
+    },
+    "bm25_c_tr": {
+      "MRR@10": 0.1656746031746032,
+      "Recall@1": 0.13,
+      "Recall@5": 0.19,
+      "Recall@10": 0.27
+    },
+    "bm25_c_tr2en": {
+      "MRR@10": 0.26078968253968254,
+      "Recall@1": 0.19,
+      "Recall@5": 0.36,
+      "Recall@10": 0.46
+    },
+    "minilm_en": {
+      "MRR@10": 0.5352896825396826,
+      "Recall@1": 0.45,
+      "Recall@5": 0.67,
+      "Recall@10": 0.72
+    },
+    "minilm_tr": {
+      "MRR@10": 0.15251984126984128,
+      "Recall@1": 0.09,
+      "Recall@5": 0.23,
+      "Recall@10": 0.32
+    },
+    "minilm_tr2en": {
+      "MRR@10": 0.4475396825396826,
+      "Recall@1": 0.35,
+      "Recall@5": 0.57,
+      "Recall@10": 0.66
+    },
+    "unixcoder_en": {
+      "MRR@10": 0.5070238095238095,
+      "Recall@1": 0.38,
+      "Recall@5": 0.69,
+      "Recall@10": 0.75
+    },
+    "unixcoder_tr": {
+      "MRR@10": 0.08409523809523808,
+      "Recall@1": 0.06,
+      "Recall@5": 0.11,
+      "Recall@10": 0.13
+    },
+    "unixcoder_tr2en": {
+      "MRR@10": 0.3765833333333333,
+      "Recall@1": 0.3,
+      "Recall@5": 0.5,
+      "Recall@10": 0.56
+    },
+    "hybrid_en": {
+      "MRR@10": 0.5070119047619047,
+      "Recall@1": 0.36,
+      "Recall@5": 0.7,
+      "Recall@10": 0.76
+    },
+    "hybrid_tr": {
+      "MRR@10": 0.19288888888888892,
+      "Recall@1": 0.15,
+      "Recall@5": 0.24,
+      "Recall@10": 0.33
+    },
+    "hybrid_tr2en": {
+      "MRR@10": 0.3834801587301587,
+      "Recall@1": 0.25,
+      "Recall@5": 0.57,
+      "Recall@10": 0.69
+    },
+    "multilingual_minilm_tr": {
+      "MRR@10": 0.1745515873015873,
+      "Recall@1": 0.12,
+      "Recall@5": 0.23,
+      "Recall@10": 0.3
+    }
+  },
+  "best_tr2en_method": "minilm",
+  "comparisons": {
+    "orientation": "A - B",
+    "bootstrap": "percentile 95% CI of the mean per-query difference",
+    "n_resamples": 1000,
+    "seed": 42,
+    "mcnemar": "exact binomial on hit@10 discordant pairs (a_only, b_only)",
+    "results": [
+      {
+        "a": "bm25_c_tr2en",
+        "b": "bm25_c_tr",
+        "MRR@10": {
+          "diff": 0.09511507936507937,
+          "ci_low": 0.030214285714285714,
+          "ci_high": 0.16547757936507937
+        },
+        "Recall@1": {
+          "diff": 0.06,
+          "ci_low": -0.01,
+          "ci_high": 0.14
+        },
+        "Recall@5": {
+          "diff": 0.17,
+          "ci_low": 0.08,
+          "ci_high": 0.26
+        },
+        "Recall@10": {
+          "diff": 0.19,
+          "ci_low": 0.09,
+          "ci_high": 0.28
+        },
+        "mcnemar_hit@10": {
+          "a_only": 23,
+          "b_only": 4,
+          "p_value": 0.000310748815536499
+        }
+      },
+      {
+        "a": "minilm_tr2en",
+        "b": "minilm_tr",
+        "MRR@10": {
+          "diff": 0.29501984126984127,
+          "ci_low": 0.2109125,
+          "ci_high": 0.3777138888888889
+        },
+        "Recall@1": {
+          "diff": 0.26,
+          "ci_low": 0.17,
+          "ci_high": 0.35
+        },
+        "Recall@5": {
+          "diff": 0.34,
+          "ci_low": 0.22,
+          "ci_high": 0.44
+        },
+        "Recall@10": {
+          "diff": 0.34,
+          "ci_low": 0.23,
+          "ci_high": 0.45
+        },
+        "mcnemar_hit@10": {
+          "a_only": 38,
+          "b_only": 4,
+          "p_value": 5.65314621780999e-08
+        }
+      },
+      {
+        "a": "unixcoder_tr2en",
+        "b": "unixcoder_tr",
+        "MRR@10": {
+          "diff": 0.2924880952380952,
+          "ci_low": 0.2236247023809524,
+          "ci_high": 0.3698934523809524
+        },
+        "Recall@1": {
+          "diff": 0.24,
+          "ci_low": 0.16,
+          "ci_high": 0.33
+        },
+        "Recall@5": {
+          "diff": 0.39,
+          "ci_low": 0.3,
+          "ci_high": 0.49
+        },
+        "Recall@10": {
+          "diff": 0.43,
+          "ci_low": 0.34,
+          "ci_high": 0.53
+        },
+        "mcnemar_hit@10": {
+          "a_only": 43,
+          "b_only": 0,
+          "p_value": 2.2737367544323206e-13
+        }
+      },
+      {
+        "a": "hybrid_tr2en",
+        "b": "hybrid_tr",
+        "MRR@10": {
+          "diff": 0.19059126984126984,
+          "ci_low": 0.11119910714285713,
+          "ci_high": 0.2625482142857143
+        },
+        "Recall@1": {
+          "diff": 0.1,
+          "ci_low": 0.02,
+          "ci_high": 0.18
+        },
+        "Recall@5": {
+          "diff": 0.33,
+          "ci_low": 0.22,
+          "ci_high": 0.43
+        },
+        "Recall@10": {
+          "diff": 0.36,
+          "ci_low": 0.25,
+          "ci_high": 0.47
+        },
+        "mcnemar_hit@10": {
+          "a_only": 40,
+          "b_only": 4,
+          "p_value": 1.7051434042514302e-08
+        }
+      },
+      {
+        "a": "bm25_c_tr2en",
+        "b": "bm25_c_en",
+        "MRR@10": {
+          "diff": -0.07997222222222224,
+          "ci_low": -0.13947996031746032,
+          "ci_high": -0.01381011904761907
+        },
+        "Recall@1": {
+          "diff": -0.04,
+          "ci_low": -0.1,
+          "ci_high": 0.03
+        },
+        "Recall@5": {
+          "diff": -0.14,
+          "ci_low": -0.22,
+          "ci_high": -0.06
+        },
+        "Recall@10": {
+          "diff": -0.11,
+          "ci_low": -0.2,
+          "ci_high": -0.02
+        },
+        "mcnemar_hit@10": {
+          "a_only": 6,
+          "b_only": 17,
+          "p_value": 0.03468966484069824
+        }
+      },
+      {
+        "a": "minilm_tr2en",
+        "b": "minilm_en",
+        "MRR@10": {
+          "diff": -0.08775000000000001,
+          "ci_low": -0.1557261904761905,
+          "ci_high": -0.01909841269841273
+        },
+        "Recall@1": {
+          "diff": -0.1,
+          "ci_low": -0.19,
+          "ci_high": -0.02
+        },
+        "Recall@5": {
+          "diff": -0.1,
+          "ci_low": -0.17,
+          "ci_high": -0.03
+        },
+        "Recall@10": {
+          "diff": -0.06,
+          "ci_low": -0.13,
+          "ci_high": 0.0
+        },
+        "mcnemar_hit@10": {
+          "a_only": 3,
+          "b_only": 9,
+          "p_value": 0.14599609375
+        }
+      },
+      {
+        "a": "unixcoder_tr2en",
+        "b": "unixcoder_en",
+        "MRR@10": {
+          "diff": -0.13044047619047616,
+          "ci_low": -0.20056875,
+          "ci_high": -0.06116458333333335
+        },
+        "Recall@1": {
+          "diff": -0.08,
+          "ci_low": -0.17,
+          "ci_high": 0.00024999999999977265
+        },
+        "Recall@5": {
+          "diff": -0.19,
+          "ci_low": -0.27,
+          "ci_high": -0.11975000000000022
+        },
+        "Recall@10": {
+          "diff": -0.19,
+          "ci_low": -0.27,
+          "ci_high": -0.11
+        },
+        "mcnemar_hit@10": {
+          "a_only": 2,
+          "b_only": 21,
+          "p_value": 6.604194641113281e-05
+        }
+      },
+      {
+        "a": "hybrid_tr2en",
+        "b": "hybrid_en",
+        "MRR@10": {
+          "diff": -0.12353174603174605,
+          "ci_low": -0.1925595238095238,
+          "ci_high": -0.053719047619047666
+        },
+        "Recall@1": {
+          "diff": -0.11,
+          "ci_low": -0.19,
+          "ci_high": -0.03
+        },
+        "Recall@5": {
+          "diff": -0.13,
+          "ci_low": -0.22,
+          "ci_high": -0.05
+        },
+        "Recall@10": {
+          "diff": -0.07,
+          "ci_low": -0.14,
+          "ci_high": 0.00024999999999977265
+        },
+        "mcnemar_hit@10": {
+          "a_only": 4,
+          "b_only": 11,
+          "p_value": 0.11846923828124999
+        }
+      },
+      {
+        "a": "minilm_tr2en",
+        "b": "multilingual_minilm_tr",
+        "MRR@10": {
+          "diff": 0.27298809523809525,
+          "ci_low": 0.1870190476190476,
+          "ci_high": 0.3572063492063492
+        },
+        "Recall@1": {
+          "diff": 0.23,
+          "ci_low": 0.14,
+          "ci_high": 0.32
+        },
+        "Recall@5": {
+          "diff": 0.34,
+          "ci_low": 0.23,
+          "ci_high": 0.45
+        },
+        "Recall@10": {
+          "diff": 0.36,
+          "ci_low": 0.25,
+          "ci_high": 0.47
+        },
+        "mcnemar_hit@10": {
+          "a_only": 39,
+          "b_only": 3,
+          "p_value": 5.631591193377972e-09
+        }
+      }
+    ]
+  },
+  "gap_closed": {
+    "formula": "(tr2en - tr) / (en - tr); null if en - tr <= 0",
+    "results": {
+      "bm25_c": {
+        "MRR@10": 0.5432437332849825,
+        "Recall@10": 0.6333333333333335
+      },
+      "minilm": {
+        "MRR@10": 0.7707499637147777,
+        "Recall@10": 0.8500000000000001
+      },
+      "unixcoder": {
+        "MRR@10": 0.6915779992118449,
+        "Recall@10": 0.6935483870967742
+      },
+      "hybrid": {
+        "MRR@10": 0.6067408633257115,
+        "Recall@10": 0.8372093023255812
+      }
+    }
+  },
+  "diagnostics": {
+    "term_preservation": {
+      "n_queries_with_kept_terms": 79,
+      "mean_share_surviving": 0.8181434599156118,
+      "n_terms_kept": 138,
+      "n_terms_surviving": 114,
+      "n_queries_with_lost_or_altered_term": 20
+    },
+    "jaccard_tr2en_vs_en": {
+      "n": 100,
+      "mean": 0.45846826001132773,
+      "median": 0.4226190476190476,
+      "q1": 0.3057692307692308,
+      "q3": 0.5785714285714285,
+      "min": 0.0,
+      "max": 1.0,
+      "n_equal_1": 5,
+      "n_ge_0.5": 42
+    },
+    "jaccard_tr_vs_en": {
+      "n": 100,
+      "mean": 0.116407767527114,
+      "median": 0.10818713450292397,
+      "q1": 0.05800653594771242,
+      "q3": 0.16666666666666666,
+      "min": 0.0,
+      "max": 0.42857142857142855,
+      "n_equal_1": 0,
+      "n_ge_0.5": 0
+    }
+  },
+  "examples": {
+    "improved": [
+      {
+        "row": 13,
+        "id": "test-008426",
+        "source": "https://github.com/ibm-watson-iot/iot-python/blob/195f05adce3fba4ec997017e41e02ebd85c0c4cc/src/wiotp/sdk/api/registry/devices.py#L464-L480",
+        "query_en": "Update an existing device",
+        "query_tr": "mevcut cihazı güncelle",
+        "query_tr2en": "Update current device",
+        "minilm_rank_en": 1,
+        "minilm_rank_tr": 18537,
+        "minilm_rank_tr2en": 1
+      },
+      {
+        "row": 46,
+        "id": "test-002804",
+        "source": "https://github.com/Azure/azure-sdk-for-python/blob/d7306fde32f60a293a7567678692bdad31e4b667/azure-servicebus/azure/servicebus/control_client/_serialization.py#L41-L104",
+        "query_en": "Create message from response.",
+        "query_tr": "yanıttan mesaj oluştur",
+        "query_tr2en": "Create message from response",
+        "minilm_rank_en": 4,
+        "minilm_rank_tr": 14824,
+        "minilm_rank_tr2en": 2
+      },
+      {
+        "row": 53,
+        "id": "test-018512",
+        "source": "https://github.com/LionelAuroux/pyrser/blob/f153a97ef2b6bf915a1ed468c0252a9a59b754d5/pyrser/meta.py#L124-L132",
+        "query_en": "Attach a method to a class.",
+        "query_tr": "sınıfa metot ekle",
+        "query_tr2en": "Add method to class",
+        "minilm_rank_en": 3,
+        "minilm_rank_tr": 14213,
+        "minilm_rank_tr2en": 7
+      },
+      {
+        "row": 76,
+        "id": "test-007828",
+        "source": "https://github.com/Terrance/SkPy/blob/0f9489c94e8ec4d3effab4314497428872a80ad1/skpy/user.py#L470-L485",
+        "query_en": "Retrieve any pending contact requests.",
+        "query_tr": "bekleyen kişi isteklerini getir",
+        "query_tr2en": "Bring in the request of the waiting person",
+        "minilm_rank_en": 272,
+        "minilm_rank_tr": 14436,
+        "minilm_rank_tr2en": 1498
+      },
+      {
+        "row": 92,
+        "id": "test-004751",
+        "source": "https://github.com/mozilla-iot/webthing-python/blob/65d467c89ed79d0bbc42b8b3c8f9e5a320edd237/webthing/event.py#L22-L37",
+        "query_en": "Get the event description.",
+        "query_tr": "olay açıklamasını al",
+        "query_tr2en": "Get incident statement",
+        "minilm_rank_en": 3,
+        "minilm_rank_tr": 10904,
+        "minilm_rank_tr2en": 644
+      }
+    ],
+    "dropped": [
+      {
+        "row": 83,
+        "id": "test-005915",
+        "source": "https://github.com/lepture/flask-oauthlib/blob/9e6f152a5bb360e7496210da21561c3e6d41b0e1/flask_oauthlib/client.py#L700-L714",
+        "query_en": "Handles authorization response smartly.",
+        "query_tr": "authorization yanıtını akıllıca işle",
+        "query_tr2en": "Do wisely with the answer to autolysis",
+        "minilm_rank_en": 1,
+        "minilm_rank_tr": 222,
+        "minilm_rank_tr2en": 15930
+      },
+      {
+        "row": 4,
+        "id": "test-020655",
+        "source": "https://github.com/cloud9ers/gurumate/blob/075dc74d1ee62a8c6b7a8bf2b271364f01629d1e/environment/lib/python2.7/site-packages/IPython/utils/_process_common.py#L149-L195",
+        "query_en": "Split a command line's arguments in a shell-like manner.",
+        "query_tr": "komut satırı argümanlarını shell gibi ayır",
+        "query_tr2en": "Unmount command line arguments like shell",
+        "minilm_rank_en": 85,
+        "minilm_rank_tr": 150,
+        "minilm_rank_tr2en": 2967
+      },
+      {
+        "row": 72,
+        "id": "test-020698",
+        "source": "https://github.com/cloud9ers/gurumate/blob/075dc74d1ee62a8c6b7a8bf2b271364f01629d1e/environment/lib/python2.7/site-packages/IPython/utils/attic.py#L30-L37",
+        "query_en": "Check for presence of mutually exclusive keys in a dict.",
+        "query_tr": "dict'te birbirini dışlayan key'ler var mı kontrol et",
+        "query_tr2en": "Check if the digt has keys that are exclusing each other.",
+        "minilm_rank_en": 74,
+        "minilm_rank_tr": 1232,
+        "minilm_rank_tr2en": 2673
+      },
+      {
+        "row": 29,
+        "id": "test-002148",
+        "source": "https://github.com/h2oai/h2o-3/blob/dd62aaa1e7f680a8b16ee14bc66b0fb5195c2ad8/h2o-py/h2o/h2o.py#L464-L508",
+        "query_en": "Import SQL table to H2OFrame in memory.",
+        "query_tr": "SQL tablosunu bellekteki H2OFrame'e aktar",
+        "query_tr2en": "Export the SWL table to memory H2OFrame",
+        "minilm_rank_en": 12,
+        "minilm_rank_tr": 4,
+        "minilm_rank_tr2en": 719
+      },
+      {
+        "row": 98,
+        "id": "test-009943",
+        "source": "https://github.com/datacamp/pythonwhat/blob/ffbf7f8436a51f77c22f3bed75ba3bc37a5c666f/pythonwhat/checks/check_funcs.py#L52-L71",
+        "query_en": "Return child state with name part as its ast tree",
+        "query_tr": "name kısmı ast ağacı olan child state'i döndür",
+        "query_tr2en": "Turn child state, which is the name part of the ast tree",
+        "minilm_rank_en": 408,
+        "minilm_rank_tr": 863,
+        "minilm_rank_tr2en": 1408
+      }
+    ]
+  },
+  "agreement_with_stored_ranks": {
+    "bm25_c_en": {
+      "file": "20261209_214521_turkish_test_bm25_c_en.json",
+      "n_identical": 100,
+      "n_queries": 100,
+      "max_abs_rank_diff": 0
+    },
+    "bm25_c_tr": {
+      "file": "20261209_214521_turkish_test_bm25_c_tr.json",
+      "n_identical": 100,
+      "n_queries": 100,
+      "max_abs_rank_diff": 0
+    },
+    "minilm_en": {
+      "file": "20261209_214521_turkish_test_minilm_en.json",
+      "n_identical": 100,
+      "n_queries": 100,
+      "max_abs_rank_diff": 0
+    },
+    "minilm_tr": {
+      "file": "20261209_214521_turkish_test_minilm_tr.json",
+      "n_identical": 100,
+      "n_queries": 100,
+      "max_abs_rank_diff": 0
+    },
+    "unixcoder_en": {
+      "file": "20261209_214521_turkish_test_unixcoder_en.json",
+      "n_identical": 100,
+      "n_queries": 100,
+      "max_abs_rank_diff": 0
+    },
+    "unixcoder_tr": {
+      "file": "20261209_214521_turkish_test_unixcoder_tr.json",
+      "n_identical": 100,
+      "n_queries": 100,
+      "max_abs_rank_diff": 0
+    },
+    "multilingual_minilm_tr": {
+      "file": "20261209_214521_turkish_test_multilingual_minilm_tr.json",
+      "n_identical": 100,
+      "n_queries": 100,
+      "max_abs_rank_diff": 0
+    },
+    "hybrid_en": {
+      "file": "20261128_223226_hybrid_test_full_rrf_c-2.json",
+      "n_identical": 100,
+      "n_queries": 100,
+      "max_abs_rank_diff": 0
+    }
+  },
+  "timing": {
+    "bm25_c": {
+      "seconds": 0.5932785419990978,
+      "queries_without_bm25_terms": {
+        "en": 0,
+        "tr": 14,
+        "tr2en": 0
+      }
+    },
+    "minilm": {
+      "device": "mps",
+      "docs_from_cache": true,
+      "seconds": 1.055983374999414
+    },
+    "unixcoder": {
+      "device": "mps",
+      "docs_from_cache": true,
+      "seconds": 1.1034234580001794
+    },
+    "multilingual_minilm": {
+      "device": "mps",
+      "docs_from_cache": true,
+      "seconds": 0.8163972499987722
+    },
+    "hybrid": {
+      "c": 2,
+      "depth": 100,
+      "seconds": 0.004329708999648574
+    },
+    "total_seconds": 10.942393458000879
+  },
+  "environment": {
+    "python": "3.11.18",
+    "platform": "macOS-26.6-arm64-arm-64bit",
+    "torch": "2.15.0",
+    "transformers": "5.22.1",
+    "sentence_transformers": "6.2.0",
+    "numpy": "2.4.6",
+    "sentencepiece": "0.2.3"
+  },
+  "files": {
+    "bm25_c_en": "20261213_130130_translate_then_search_test_bm25_c_en.json",
+    "bm25_c_tr": "20261213_130130_translate_then_search_test_bm25_c_tr.json",
+    "bm25_c_tr2en": "20261213_130130_translate_then_search_test_bm25_c_tr2en.json",
+    "minilm_en": "20261213_130130_translate_then_search_test_minilm_en.json",
+    "minilm_tr": "20261213_130130_translate_then_search_test_minilm_tr.json",
+    "minilm_tr2en": "20261213_130130_translate_then_search_test_minilm_tr2en.json",
+    "unixcoder_en": "20261213_130130_translate_then_search_test_unixcoder_en.json",
+    "unixcoder_tr": "20261213_130130_translate_then_search_test_unixcoder_tr.json",
+    "unixcoder_tr2en": "20261213_130130_translate_then_search_test_unixcoder_tr2en.json",
+    "hybrid_en": "20261213_130130_translate_then_search_test_hybrid_en.json",
+    "hybrid_tr": "20261213_130130_translate_then_search_test_hybrid_tr.json",
+    "hybrid_tr2en": "20261213_130130_translate_then_search_test_hybrid_tr2en.json",
+    "multilingual_minilm_tr": "20261213_130130_translate_then_search_test_multilingual_minilm_tr.json"
+  },
+  "per_query_csv": "20261213_130130_translate_then_search_per_query.csv",
+  "table_md": "20261213_130130_translate_then_search_table.md",
+  "timestamp": "20261213_130130"
+}

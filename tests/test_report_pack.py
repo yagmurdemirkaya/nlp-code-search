@@ -129,7 +129,7 @@ def test_write_pack_to_temp_dir(tmp_path: Path) -> None:
     assert summary["consistency_failed"] == 0
     tables = sorted((tmp_path / "tables").glob("*.csv"))
     figures = sorted((tmp_path / "figures").glob("*.png"))
-    assert len(tables) == summary["tables"] == 16
+    assert len(tables) == summary["tables"] == 18
     assert len(figures) == summary["figures"] == len(rp.FIGURES)
     for png in figures:
         assert png.stat().st_size < 5 * 1024 * 1024

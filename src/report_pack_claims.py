@@ -673,6 +673,107 @@ CLAIMS += [
 ]
 
 
+# Phase 12 translate-then-search (README, CLAUDE.md, PROJE_GUNLUGU.md)
+_P12_ROWS = [  # (method, README row prefix, tr2en MRR@10 3 dp, diff, ci_low, ci_high, gap)
+    ("bm25_c", "| BM25 (c) | 0.341 | 0.166 | ", "0.261", "+0.095", "+0.030", "+0.165", "0.54"),
+    ("minilm", "| MiniLM | 0.535 | 0.153 | ", "0.448", "+0.295", "+0.211", "+0.378", "0.77"),
+    ("unixcoder", "| UniXcoder | 0.507 | 0.084 | ", "0.377", "+0.292", "+0.224", "+0.370", "0.69"),
+    ("hybrid", "| Hybrid (RRF) | 0.507 | 0.193 | ", "0.383", "+0.191", "+0.111", "+0.263", "0.61"),
+]
+for _m, _pre, _x, _d, _lo, _hi, _g in _P12_ROWS:
+    _row = f"{_pre}{_x} | {_d} [{_lo}, {_hi}] | {_g} |"
+    _cmp = f"tts.cmp.{_m}_tr2en-{_m}_tr.MRR@10"
+    CLAIMS += [
+        _c(R, _row, _x, f"tts.{_m}.tr2en.MRR@10", "en_dec", 3),
+        _c(R, _row, _d, f"{_cmp}.diff", "en_signed", 3),
+        _c(R, _row, _lo, f"{_cmp}.ci_low", "en_signed", 3),
+        _c(R, _row, _hi, f"{_cmp}.ci_high", "en_signed", 3),
+        _c(R, _row, _g, f"tts.gap.{_m}.MRR@10", "en_dec", 2),
+    ]
+    for _doc in (C, L):
+        _q = f"{_d} [{_lo}, {_hi}]"
+        CLAIMS.append(_c(_doc, _q, _d, f"{_cmp}.diff", "en_signed", 3))
+_BEST = "tts.cmp.minilm_tr2en-multilingual_minilm_tr.MRR@10"
+CLAIMS += [
+    _c(R, "Turkish by +0.273 MRR@10 [+0.187, +0.357]", "+0.273", f"{_BEST}.diff", "en_signed", 3),
+    _c(
+        R, "Turkish by +0.273 MRR@10 [+0.187, +0.357]", "+0.187", f"{_BEST}.ci_low", "en_signed", 3
+    ),  # fmt: skip
+    _c(
+        R, "Turkish by +0.273 MRR@10 [+0.187, +0.357]", "+0.357", f"{_BEST}.ci_high", "en_signed", 3
+    ),  # fmt: skip
+    _c(
+        R,
+        "(mean Jaccard with the English query 0.46, vs 0.12",
+        "0.46",
+        "tts.jaccard.tr2en_vs_en.mean",
+        "en_dec",
+        2,
+    ),  # fmt: skip
+    _c(
+        R,
+        "(mean Jaccard with the English query 0.46, vs 0.12",
+        "0.12",
+        "tts.jaccard.tr_vs_en.mean",
+        "en_dec",
+        2,
+    ),  # fmt: skip
+    *[
+        _c(_doc, q, n, fact, "en_dec", 4)
+        for _doc in (C, L)
+        for q, n, fact in [
+            ("BM25c 0.3408 / 0.1657 / 0.2608", "0.2608", "tts.bm25_c.tr2en.MRR@10"),
+            ("MiniLM 0.5353 / 0.1525 / 0.4475", "0.4475", "tts.minilm.tr2en.MRR@10"),
+            ("UniXcoder 0.5070 / 0.0841 / 0.3766", "0.3766", "tts.unixcoder.tr2en.MRR@10"),
+            ("hybrid 0.5070 / 0.1929 / 0.3835", "0.3835", "tts.hybrid.tr2en.MRR@10"),
+            ("hybrid 0.5070 / 0.1929 / 0.3835", "0.1929", "tts.hybrid.tr.MRR@10"),
+        ]
+        if not (_doc == L and q.startswith("BM25c"))
+    ],
+    _c(L, "BM25 c 0.3408 / 0.1657 / 0.2608", "0.2608", "tts.bm25_c.tr2en.MRR@10", "en_dec", 4),
+    _c(
+        C,
+        "Gap closed (MRR@10): 0.54 / 0.77 / 0.69 / 0.61",
+        "0.77",
+        "tts.gap.minilm.MRR@10",
+        "en_dec",
+        2,
+    ),  # fmt: skip
+    _c(
+        L,
+        "Gap closed (MRR@10): 0.54, 0.77, 0.69, 0.61",
+        "0.61",
+        "tts.gap.hybrid.MRR@10",
+        "en_dec",
+        2,
+    ),  # fmt: skip
+    _c(
+        L, "+0.273 [+0.187, +0.357], McNemar p = 5.6e-9", "+0.273", f"{_BEST}.diff", "en_signed", 3
+    ),  # fmt: skip
+    _c(
+        L,
+        "79 queries keep English terms (138 terms); 114 survive; 20 queries",
+        "20",
+        "tts.terms.n_queries_with_lost_or_altered_term",
+        "en_int",
+    ),  # fmt: skip
+    _c(
+        L,
+        "79 queries keep English terms (138 terms); 114 survive; 20 queries",
+        "114",
+        "tts.terms.n_terms_surviving",
+        "en_int",
+    ),  # fmt: skip
+    _c(
+        L,
+        "mean Jaccard with `query_en` 0.46 after translation vs 0.12",
+        "0.46",
+        "tts.jaccard.tr2en_vs_en.mean",
+        "en_dec",
+        2,
+    ),  # fmt: skip
+]
+
 LOG_ONLY: list[tuple[str, str, str]] = [
     (
         "docs/report_pack/planned_vs_actual.md",

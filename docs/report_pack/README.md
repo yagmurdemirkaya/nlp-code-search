@@ -1,8 +1,8 @@
-# Rapor paketi (Faz 11)
+# Rapor paketi (Faz 11; Faz 12 tabloları 17–18)
 
 Rapor başlığı: **Doğal Dille Kod Arama: BM25 ve Hazır Vektör Modellerinin CodeSearchNet Python Verisinde Karşılaştırılması**
 
-Bu klasör, TÜBİTAK 2209-A formatındaki Türkçe raporun hammaddesidir. Yeni deney yapılmadı; tüm sayılar `results/` altındaki kayıtlı sonuç dosyalarından okundu.
+Bu klasör, TÜBİTAK 2209-A formatındaki Türkçe raporun hammaddesidir. Faz 11'de yeni deney yapılmadı; Tablo 17–18 Faz 12 (çeviri-sonra-arama) deneyinden gelir. Tüm sayılar `results/` altındaki kayıtlı sonuç dosyalarından okundu.
 
 ## Dosyalar
 
@@ -36,6 +36,8 @@ Sayı biçimi: Markdown tablolarda ve şekillerde Türkçe biçim kullanıldı (
 - **Tablo 14** (`tables/tablo_14_hata_etiket_uyumu.md`, `.csv`): Hata analizi: Claude ön etiketleri ile insan doğrulamasından sonraki son etiketlerin uyumu. Doğrulayıcılar yapay zekâ etiketini önce gördü (çapalama yanlılığı); bu oranlar bağımsız iki insan arasındaki uyumun üst sınırı gibi okunmalıdır.
 - **Tablo 15** (`tables/tablo_15_hata_karisiklik_matrisi.md`, `.csv`): Hata analizi: Claude ön etiketi (satır) ile son etiket (sütun) karışıklık matrisi, 60 örnek. Köşegen dışı 5 hücre doğrulayıcıların değiştirdiği etiketlerdir.
 - **Tablo 16** (`tables/tablo_16_sureler.md`, `.csv`): Süreler (valid, tam havuz 19.791 fonksiyon; MacBook Air, Apple Silicon; BM25 CPU, vektör modelleri torch MPS). Tek sorgu = 1.000 rastgele sorgunun ortalaması.
+- **Tablo 17** (`tables/tablo_17_ceviri_sonra_arama.md`, `.csv`): Çeviri-sonra-arama (Faz 12; test, tam havuz 19.647 aday; Faz 8'in aynı 100 sorgusu). TR→EN: Türkçe sorgu opus-mt-tr-en ile yerelde İngilizceye çevrildi (açgözlü kod çözme), sonra dondurulmuş İngilizce yöntemlerle arandı. Protokol önceden kaydedildi; n = 100: eğilim olarak okunmalıdır.
+- **Tablo 18** (`tables/tablo_18_ceviri_sonra_arama_karsilastirma.md`, `.csv`): Çeviri-sonra-arama: önceden kaydedilmiş eşleştirilmiş karşılaştırmalar (A − B; bootstrap %95 GA, 1.000 yeniden örnekleme, tohum 42; McNemar tam testi, ilk 10 isabeti; n = 100) ve kapanan açık = (TR→EN − TR) / (EN − TR).
 
 ## Şekiller (taslak başlıklar)
 

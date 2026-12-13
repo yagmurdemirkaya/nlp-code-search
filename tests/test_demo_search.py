@@ -11,10 +11,12 @@ import pytest
 
 from src.bm25_search import BM25Index
 from src.demo_search import (
+    LANGUAGES,
     MAX_QUERY_CHARS,
     DemoSearcher,
     QueryError,
     clean_query,
+    resolve_query,
     shorten_code,
 )
 from src.hybrid import depth_lists, fuse_query
@@ -138,3 +140,50 @@ def test_app_caps_query_and_requires_localhost() -> None:
     config = (APP.parent.parent / ".streamlit" / "config.toml").read_text(encoding="utf-8")
     assert 'address = "localhost"' in config
     assert "gatherUsageStats = false" in config
+
+
+# --------------------------------------------------------------------------------------------
+# Phase 12: query language (translation mocked)
+# --------------------------------------------------------------------------------------------
+
+
+def test_english_path_never_translates() -> None:
+    def boom(_: str) -> str:
+        raise AssertionError("translate must not be called for English")
+
+    assert resolve_query("  read a  json file ", "en", boom) == ("read a json file", None)
+    assert resolve_query("read a json file", "en") == ("read a json file", None)
+
+
+def test_turkish_path_translates_once_and_searches_the_translation() -> None:
+    calls: list[str] = []
+
+    def fake(q: str) -> str:
+        calls.append(q)
+        return "  Read a JSON file. "
+
+    query, shown = resolve_query(" JSON dosyasını  oku ", "tr", fake)
+    assert calls == ["JSON dosyasını oku"]  # cleaned query, otherwise unchanged
+    assert query == shown == "Read a JSON file."
+
+
+def test_turkish_path_errors() -> None:
+    with pytest.raises(ValueError, match="translate function"):
+        resolve_query("dosya oku", "tr", None)
+    with pytest.raises(ValueError, match="unknown"):
+        resolve_query("dosya oku", "de", lambda q: q)
+    with pytest.raises(QueryError):
+        resolve_query("dosya oku", "tr", lambda q: "x" * (MAX_QUERY_CHARS + 1))
+    with pytest.raises(QueryError):
+        resolve_query("   ", "tr", lambda q: q)
+
+
+def test_app_offers_both_languages_and_loads_translator_lazily() -> None:
+    assert LANGUAGES == {"en": "English", "tr": "Türkçe (çeviriyle)"}
+    text = APP.read_text(encoding="utf-8")
+    assert 'get_translator() if language == "tr" else None' in text
+    assert "Aranan çeviri" in text
+    tree = ast.parse(text)
+    cached = {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)
+              and any("cache_resource" in ast.unparse(d) for d in n.decorator_list)}  # fmt: skip
+    assert {"get_searcher", "get_translator"} <= cached

@@ -796,3 +796,41 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 - The original plan (Proje_Plani, 26 Oct 2026) is not in the repo; planned_vs_actual.md was written from the team's copy.
 - references.md: DOIs, page and volume numbers were added in this phase (docs/sources.md has none) and must be checked against the publishers' pages. The textbook's author/publisher is missing. The Reimers & Gurevych (2020) link to the multilingual model needs the check that docs/model_notes.md asks for. Model years are to be confirmed.
 - New decisions taken in this phase and open for team review: Turkish number format in Markdown tables and figures; figures redrawn in Turkish; a color per method (validated categorical palette, value labels on every bar); timing table from the valid runs.
+
+## 2026-12-13 — Phase 12: Translate-then-search for Turkish queries
+
+**Author:** Yağmur Demirkaya (decisions and FINAL TEST RUN authorization; model check, code, run, docs and log entry by Claude Code; to be reviewed by the team)
+
+**Why**
+- Phase 8b left an open question: Turkish queries lose a lot (best Turkish MRR@10 0.1746, multilingual MiniLM, vs 0.5353 for English MiniLM on the same 100 queries). This add-on measures one simple fix: translate the Turkish query to English with a local MT model, then search with the frozen English pipelines. It is the last code change before code freeze. No earlier result, data file or decision was changed.
+
+**What was done**
+- Branch `phase-12-translate-then-search`.
+- **Model check (Step 1).** Helsinki-NLP/opus-mt-tr-en (MarianMT, Apache-2.0): main (`19c65427`) has only `pytorch_model.bin` (pickle, legacy torch format) and `tf_model.h5`. Two SFconvertbot PRs add `model.safetensors` (same SHA-256). `refs/pr/3` (`a01ed04b`) has main as parent and changes only `.gitattributes` + adds the safetensors file; `refs/pr/1` is based on an older main, so `refs/pr/3` is pinned. Equality check without unpickling: main's `.bin` was downloaded into a temporary quarantine folder and only searched as raw bytes. All 256 safetensors tensors (float32) occur byte-for-byte in it with the correct element-count header, and the matched storages tile the file to EOF (the one gap is a second, identical copy of the sinusoidal position table, checked separately). Weights and config/tokenizer files are identical, so outputs are identical. The `.bin` was deleted. Details in docs/model_notes.md.
+- New dependency `sentencepiece==0.2.3` (needed by MarianTokenizer; authorized in the Phase 12 prompt). requirements-lock.txt regenerated (only that line added). pip-audit: no known vulnerabilities. `sacremoses` is not installed.
+- `src/translate.py` (new): pinned spec `TRANSLATOR`, allowlisted download with SHA-256 in data/MANIFEST.json, `Translator` (safetensors only, no `trust_remote_code`, greedy `num_beams=1`, `do_sample=False`, `max_new_tokens=128`, batch 1, CPU).
+- **Pre-registration (Step 2):** docs/translate_then_search.md §1–§8 + Decisions log entry, committed alone as `445ccdd` ("Phase 12: pre-register translate-then-search protocol") and pushed before any translation of the 100 queries or any metric.
+- `src/translate_then_search.py` (new): runner (refuses without `--final-test-run`), diagnostics (`diag_tokens`, `jaccard`, `term_preservation`, `gap_closed`, `select_examples`, `best_method`), paired bootstrap + exact McNemar. It reuses the Phase 7/8b code paths (`load_queries`, `bm25_index`, `input_lists`, `hybrid_ranks`, `embed_cached`, frozen configs).
+- **FINAL TEST RUN** (after the authorization below): 100 queries translated in 4.7 s on CPU (input at most 43 tokens; nothing truncated). 13 rank sets computed in one run (4 methods × en/tr/tr2en + multilingual tr); total 10.9 s with cached document embeddings. Results: results/20261213_130130_translate_then_search_*, results/translations_tr_en.csv.
+- Demo: query-language option "English" / "Türkçe (çeviriyle)" in app/demo.py (`resolve_query`, `load_translator` in src/demo_search.py); the translation is shown with `st.text` ("Aranan çeviri: …") and then searched; translator loaded lazily and cached; code still only via `st.code`; localhost only.
+- Report pack: tables 17 (metrics) and 18 (comparisons + gap closed) generated from the results files; consistency checks 181 → 258 (run file = summary = per-query CSV ranks; ΔMRR@10, McNemar and gap closed recomputed; agreement counts), all ok; references.md and planned_vs_actual.md extended. README: demo option, Phase 12 results, reproduce command, license line. docs/sources.md, docs/model_notes.md updated.
+- Tests: tests/test_translate.py, tests/test_translate_then_search.py (new), tests/test_demo_search.py (language branch with translation mocked), tests/test_report_pack.py (18 tables).
+
+**Results** (full test pool, 100 queries; n = 100, tendencies only; docs/translate_then_search.md §10–§14)
+- MRR@10 EN / TR / TR→EN: BM25 c 0.3408 / 0.1657 / 0.2608; MiniLM 0.5353 / 0.1525 / 0.4475; UniXcoder 0.5070 / 0.0841 / 0.3766; hybrid 0.5070 / 0.1929 / 0.3835. Multilingual MiniLM on TR: 0.1746.
+- Translation helps every method (TR→EN − TR, ΔMRR@10: +0.095 [+0.030, +0.165], +0.295 [+0.211, +0.378], +0.292 [+0.224, +0.370], +0.191 [+0.111, +0.263]; McNemar on hit@10 all p < 0.001) but stays below English (TR→EN − EN: −0.080, −0.088, −0.130, −0.124; all MRR@10 CIs below 0). Gap closed (MRR@10): 0.54, 0.77, 0.69, 0.61.
+- Best TR→EN method (pre-registered rule): MiniLM; − multilingual MiniLM TR: +0.273 [+0.187, +0.357], McNemar p = 5.6e-9.
+- Round trip: mean Jaccard with `query_en` 0.46 after translation vs 0.12 for the Turkish text; 5 translations reproduce the English token set exactly. So TR→EN is an optimistic upper bound for real Turkish user queries.
+- 79 queries keep English terms (138 terms); 114 survive; 20 queries lose or alter at least one (e.g. authorization → "autolysis", dict → "digt", SQL → "SWL"). Most of the largest MiniLM drops come from these MT errors on code-mixed input.
+- Check: recomputed EN/TR ranks of BM25 c, MiniLM, UniXcoder, multilingual TR (Phase 8b) and hybrid EN (Phase 7) are identical for 100/100 queries each.
+
+**Problems / failed attempts**
+- The first byte-comparison script assumed the zip-based torch format and failed ("not a zip file"): the `.bin` uses the legacy format. It was rewritten as a raw byte search (still no unpickling).
+- Three numbers in the first draft of docs/translate_then_search.md §11 were typed with a rounding slip (e.g. +0.166 instead of +0.165); they were regenerated from the summary JSON before commit. A note about CIs ending at "0.00" was also corrected (one upper end is exactly 0, two are +0.0002).
+
+**Deviations from plan / open points**
+- CLAUDE.md §2: the Phase 12 prompt did not contain "FINAL TEST RUN". Claude asked after the pre-registration commit and before running; Yağmur authorized one FINAL TEST RUN for Phase 12 (Decisions log).
+- The prompt asked for an output-level reproduction check of the converted weights; that would need loading the pickle `.bin` (§5 rule 4). A byte-level weight-equality check was done instead (see above).
+- Phase 8b had no hybrid and no Recall@5; both were computed here, as pre-registered.
+- No `run_all` hook: run_all covers Phases 2–6 only, and a test-split run inside it would bypass the one-run rule.
+- The OPUS-MT citation (Tiedemann & Thottingal, 2020) and its page numbers must be checked by the team; the model card cites no paper.

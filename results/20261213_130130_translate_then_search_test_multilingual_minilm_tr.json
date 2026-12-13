@@ -1,0 +1,42 @@
+{
+  "name": "translate_then_search_test_multilingual_minilm_tr",
+  "split": "test",
+  "pool_size": "full",
+  "n_candidates": 19647,
+  "n_queries": 100,
+  "method": "dense",
+  "query_condition": "tr",
+  "params": {
+    "method": "dense",
+    "model_key": "multilingual-minilm",
+    "max_len": 128,
+    "tie_rule": "pessimistic (rank = 1 + #other candidates with score >= correct)"
+  },
+  "translation": null,
+  "data": {
+    "file": "data/processed/test.parquet",
+    "sha256": "56ed21f4f757bae13a5104bab7afb5d2de4bf9d16bae7ad930eeabbeaea1af6d",
+    "queries": "results/turkish_queries.csv"
+  },
+  "metrics": {
+    "MRR@10": 0.1745515873015873,
+    "Recall@1": 0.12,
+    "Recall@5": 0.23,
+    "Recall@10": 0.3
+  },
+  "environment": {
+    "python": "3.11.18",
+    "platform": "macOS-26.6-arm64-arm-64bit",
+    "torch": "2.15.0",
+    "transformers": "5.22.1",
+    "sentence_transformers": "6.2.0",
+    "numpy": "2.4.6",
+    "sentencepiece": "0.2.3"
+  },
+  "timestamp": "20261213_130130",
+  "note": "FINAL TEST RUN (Phase 12): pre-registered protocol, no tuning.",
+  "per_query": {
+    "ids": ["test-008670","test-012439","test-006606","test-020655","test-001900","test-007423","test-021262","test-011391","test-019167","test-006761","test-012973","test-018767","test-008426","test-006427","test-000296","test-016779","test-018618","test-010249","test-013141","test-015780","test-016627","test-017873","test-006978","test-007630","test-002119","test-009398","test-016110","test-016045","test-002148","test-016128","test-007155","test-006092","test-008034","test-014874","test-007721","test-008238","test-016262","test-017344","test-013245","test-021620","test-011639","test-021193","test-021470","test-001759","test-003546","test-002804","test-013212","test-007383","test-015634","test-012399","test-000300","test-015340","test-018512","test-008376","test-017028","test-009469","test-004102","test-002568","test-002374","test-005266","test-012164","test-000512","test-004502","test-015174","test-000998","test-002721","test-010172","test-001596","test-006995","test-005615","test-006862","test-020698","test-002065","test-016934","test-018723","test-007828","test-009720","test-002452","test-002451","test-016705","test-009456","test-007239","test-005915","test-007513","test-000730","test-002872","test-003244","test-004420","test-014181","test-010645","test-006392","test-004751","test-005859","test-014411","test-010601","test-011497","test-005314","test-009943","test-009869","test-000221"],
+    "ranks": [481,3313,1,6040,252,1,3378,10,1,2,90,2,1,584,24,3,34,138,81,8,3,1,1723,959,315,111,1427,30,717,13837,4054,10164,25,1,212,12,11,9,207,8,3,1,554,32,2,1060,13,5758,67,183,348,38,15474,157,9585,5599,1,127,2306,1,69,3,36,147,278,8,20,28,722,189,1,1630,416,161,1,280,24,2,1864,7948,1,1020,2,17,39,4,898,391,920,64,63,1304,210,7,31,7,31,7861,2,1414]
+  }
+}

@@ -15,6 +15,7 @@ Every dataset, pretrained model, code source and paper used in this project is l
 | 6 | *Doğal Dil İşleme: Temeller, Modeller ve Yöntemler* (2026). Course textbook. | Ch. 3, 4, 5, 8, §11.6, Ch. 16 |
 | 7 | Lù, X. H. (2024). *BM25S: Orders of magnitude faster lexical search via eager sparse scoring.* arXiv:2407.03618. | BM25 cross-check library |
 | 8 | Kamphuis, C., de Vries, A. P., Boytsov, L., & Lin, J. (2020). *Which BM25 Do You Mean? A Large-Scale Reproducibility Study of Scoring Variants.* ECIR 2020. | BM25 IDF variants (robertson, lucene, atire) |
+| 9 | Tiedemann, J., & Thottingal, S. (2020). OPUS-MT – Building open translation services for the World. In Proceedings of the 22nd Annual Conference of the European Association for Machine Translation (pp. 479–480). Lisboa, Portugal: European Association for Machine Translation. https://aclanthology.org/2020.eamt-1.61 | opus-mt-tr-en (Phase 12). The model card cites no paper; this is the OPUS-MT project's own citation. No DOI exists. **Human-verified against ACL Anthology on 2026-12-13.** |
 
 ## Datasets
 
@@ -48,6 +49,7 @@ Every dataset, pretrained model, code source and paper used in this project is l
 | sentence-transformers/all-MiniLM-L6-v2 | `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (main) | Apache-2.0 (card) | Training data includes CodeSearchNet (1,151,414 pairs per card; splits not stated, may have seen evaluation data); safetensors on main |
 | microsoft/unixcoder-base | `558aa506226b13a7e83f66cb38c53e61b9603eac` (`refs/pr/8`, SFconvertbot safetensors conversion of main `5604afdc`) | Apache-2.0 (card) | Pre-trained on C4 + CodeSearchNet (2.3M functions with comments, 4.1M unimodal code; Guo et al., 2022, Appendix B) — splits not stated, so it may have seen evaluation data; main has only pickle `.bin` |
 | sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 | `e8f8c211226b894fcb81acc59f3b34ba3efd5f42` (main) | Apache-2.0 (card) | Turkish queries (Phase 8b); safetensors weights downloaded 2026-12-09, SHA-256 verified; training data not stated on the card |
+| Helsinki-NLP/opus-mt-tr-en (MarianMT; Tiedemann & Thottingal, 2020) | `a01ed04b0bd6624fb4f699e3a8d8880a7004e00f` (`refs/pr/3`, SFconvertbot safetensors conversion of main `19c65427`) | Apache-2.0 (card) | Phase 12 translate-then-search (Turkish → English). Trained on OPUS parallel data (card: "dataset: opus"); main has only pickle `.bin` / `tf_model.h5`; converted tensors checked byte-identical to main's `.bin` storages (docs/model_notes.md) |
 
 Details (architecture, max length, pooling, training data) are in `docs/model_notes.md`.
 
@@ -63,6 +65,7 @@ Details (architecture, max length, pooling, training data) are in `docs/model_no
 | torch | 2.15.0 | Package metadata: Apache-2.0 AND BSD-2/3-Clause AND MIT AND others (bundled components) | Model inference |
 | transformers | 5.22.1 | Apache-2.0 | UniXcoder (RobertaModel), tokenizers |
 | safetensors | 0.8.0 | Apache-2.0 | Weight loading (no pickle) |
+| sentencepiece | 0.2.3 | Apache-2.0 | MarianTokenizer of opus-mt-tr-en (Phase 12) |
 | matplotlib | 3.11.2 | Matplotlib license (PSF-based) | Figures |
 | tqdm | 4.70.1 | MPL-2.0 AND MIT | Progress bars |
 | streamlit | 1.66.1 | Apache-2.0 | Demo app (app/demo.py) |

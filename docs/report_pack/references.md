@@ -38,6 +38,12 @@ Not (model yılları): Hub sayfalarında yayın yılı yazmıyor. Yukarıdaki y�
 19. Reimers, N., & Gurevych, I. (2019). *sentence-transformers* (Sürüm 6.2.0) [Yazılım]. Apache-2.0. https://github.com/UKPLab/sentence-transformers
 20. Diğer Python paketleri (sürümler `requirements-lock.txt`'te, lisanslar `docs/sources.md`'de): numpy 2.4.6 (BSD-3-Clause), scipy 1.17.1 (BSD-3-Clause), pandas 3.1.1 (BSD-3-Clause), pyarrow 26.0.1 (Apache-2.0), huggingface_hub 2.4.0 (Apache-2.0), torch 2.15.0 (BSD tarzı, bileşenlerle), transformers 5.22.1 (Apache-2.0), safetensors 0.8.0 (Apache-2.0), matplotlib 3.11.2 (Matplotlib lisansı), tqdm 4.70.1 (MPL-2.0 ve MIT), streamlit 1.66.1 (Apache-2.0); geliştirme: pytest 9.2.0, ruff 0.17.4 (MIT), pip-audit 2.10.1 (Apache-2.0). Raporda tek tek kaynakça girdisi yerine bir yazılım tablosu olarak verilebilir.
 
+## Faz 12 eklemeleri (yukarıdaki bölümlere yerleştirilecek)
+
+21. Tiedemann, J., & Thottingal, S. (2020). OPUS-MT – Building open translation services for the World. In Proceedings of the 22nd Annual Conference of the European Association for Machine Translation (pp. 479–480). Lisboa, Portugal: European Association for Machine Translation. https://aclanthology.org/2020.eamt-1.61 — DOI yok. ACL Anthology'ye göre insan tarafından doğrulandı (13 Aralık 2026).
+22. Helsinki-NLP. (2020). *opus-mt-tr-en* [Önceden eğitilmiş model]. Hugging Face Hub, `Helsinki-NLP/opus-mt-tr-en`, revizyon `a01ed04b0bd6624fb4f699e3a8d8880a7004e00f` (`refs/pr/3`, main `19c65427`'nin SFconvertbot safetensors dönüşümü). Apache-2.0. Erişim: 13 Aralık 2026. https://huggingface.co/Helsinki-NLP/opus-mt-tr-en — Eğitim verisi: OPUS paralel derlemleri (model kartı).
+23. Google. (2024). *sentencepiece* (Sürüm 0.2.3) [Yazılım]. Apache-2.0. https://github.com/google/sentencepiece — opus-mt-tr-en'in `MarianTokenizer`'ı için (Faz 12).
+
 ## Eklenmesi önerilen (sources.md'de yok; ekip karar verecek)
 
 - Wang, W., Wei, F., Dong, L., Bao, H., Yang, N., & Zhou, M. (2020). MiniLM: Deep self-attention distillation for task-agnostic compression of pre-trained transformers. In *Advances in Neural Information Processing Systems 33 (NeurIPS 2020)* (pp. 5776–5788). — all-MiniLM-L6-v2'nin temel modeli (`nreimers/MiniLM-L6-H384-uncased`) bu çalışmaya dayanır. Raporda MiniLM mimarisinden söz edilecekse eklenmeli.
