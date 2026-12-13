@@ -74,6 +74,9 @@ allowlist:
 - {pattern: \bAR\d+\b, why: 'research-question label (AR1, AR2, ...)'}
 - {pattern: '\b(?:a|b|c)\)', why: list markers a) b) c)}
 - {pattern: \(25–450 kelime\), why: official template heading ÖZET (25–450 kelime)}
+- {pattern: Apache-2\.0, why: license name}
+- {pattern: 'Δ[A-Za-z]+@\d+', why: 'difference of a metric with cut-off (ΔMRR@10, ΔnDCG@10)'}
+- {pattern: \bC4\b, why: 'corpus name (Colossal Clean Crawled Corpus, UniXcoder pre-training data)'}
 numbers:
 - id: data.revision
   value: bd0cf261
@@ -584,6 +587,26 @@ numbers:
   source: results/20261128_223152_hybrid_valid_summary.json
   key: [depth]
   rule: int
+- id: param.top_k
+  value: '10'
+  source: CLAUDE.md
+  op: regex
+  pattern: the output is the top (\d+) Python functions
+  rule: int
+  note: 'Phase 13c: task cut-off (top 10) from the task definition in CLAUDE.md §1'
+- id: param.max_len.multilingual
+  value: '128'
+  source: results/20261209_214521_turkish_test_summary.json
+  key: [methods, multilingual_minilm, max_len]
+  rule: int
+  note: 'Phase 13c: max input length of the multilingual MiniLM (Phase 8b)'
+- id: real.recall_min_grade
+  value: '2'
+  source: results/20261128_223614_real_queries_test.json
+  op: regex
+  pattern: '"recall_relevant": "g >= (\d+)"'
+  rule: int
+  note: 'Phase 13c: minimum mean grade of a relevant function for Recall@10 (real queries)'
 - id: valid.bm25.tok_a.mrr10
   value: 0,2585
   source: results/20261106_001239_bm25_valid_full_tok-a_robertson_k1-1.2_b-0.75.json
@@ -6430,18 +6453,18 @@ numbers:
 - {id: file.src_translate_py, value: src/translate.py, source: src/translate.py, op: exists, rule: str}
 - {id: file.src_privacy_py, value: src/privacy.py, source: src/privacy.py, op: exists, rule: str}
 - id: git.n_prs_merged
-  value: '16'
+  value: '17'
   source: git
   key: [n_prs_merged]
   rule: int
 - id: git.n_commits
-  value: '46'
+  value: '49'
   source: git
   key: [n_commits]
   rule: int
   note: non-merge commits on main
 - id: git.n_commits_claude_coauthor
-  value: '42'
+  value: '45'
   source: git
   key: [n_commits_with_coauthor, Claude]
   rule: int
@@ -7477,7 +7500,7 @@ numbers:
   key: [phase, '12', n_commits_by, Toprak Tahir Omaç]
   rule: int
 - id: git.commits.yagmur
-  value: '43'
+  value: '46'
   source: git
   key: [commits_by, Yağmur Demirkaya]
   rule: int

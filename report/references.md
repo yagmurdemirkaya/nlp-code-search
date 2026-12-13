@@ -9,7 +9,7 @@ Biçim: şablondaki kaynak biçimi — `Soyad, A., Soyad, B. Yıl. "Başlık", Y
 <künye, tek satır>
 ```
 
-- `rapor.md`'de atıf `{{cite:anahtar}}` → "(Etiket)", birden çok atıf `{{cite:a;b}}` → "(Etiket A; Etiket B)", anlatı içinde `{{citet:anahtar}}` → "Soyad ve ark. (Yıl)". KAYNAKLAR bölümünde her girdi ayrı paragrafta `{{ref:anahtar}}` olarak yazılır ve künye satırıyla değiştirilir.
+- `rapor.md`'de atıf `{{cite:anahtar}}` → "(Etiket)", birden çok atıf `{{cite:a;b}}` → "(Etiket A; Etiket B)", anlatı içinde `{{citet:anahtar}}` → "Soyad vd. (Yıl)". KAYNAKLAR bölümünde her girdi ayrı paragrafta `{{ref:anahtar}}` olarak yazılır ve künye satırıyla değiştirilir.
 - `python -m report.check_numbers` denetler: metinde atıf yapılan her anahtar bu dosyada var; KAYNAKLAR'daki girdiler ile metinde atıf yapılanlar birebir aynı; KAYNAKLAR künyeye göre alfabetik; atıf yapılan her girdinin durumu `verified`.
 - Durum: `verified` = ekip tarafından 13 Aralık 2026'da ACL Anthology, yayıncı sayfaları, DOI kayıtları ve arXiv ile karşılaştırıldı (OPUS-MT: aynı gün ACL Anthology). `TO VERIFY` = henüz doğrulanmadı; atıf yapılırsa denetim başarısız olur. `PENDING` = bilgi bekleniyor.
 - `- ` ile başlayan satırlar nottur (raporda kullanılmaz).
@@ -20,7 +20,7 @@ Biçim: şablondaki kaynak biçimi — `Soyad, A., Soyad, B. Yıl. "Başlık", Y
 Cohen, J. 1960. "A coefficient of agreement for nominal scales", Educational and Psychological Measurement, 20(1), 37–46. DOI: 10.1177/001316446002000104.
 - Raporda: 2.6, 2.8 (kappa).
 
-### cormack2009 | Cormack ve ark., 2009 | verified
+### cormack2009 | Cormack vd., 2009 | verified
 Cormack, G. V., Clarke, C. L. A., Büttcher, S. 2009. "Reciprocal rank fusion outperforms Condorcet and individual rank learning methods", Proceedings of the 32nd International ACM SIGIR Conference on Research and Development in Information Retrieval, 758–759. DOI: 10.1145/1571941.1572114.
 - Raporda: 2.3 (RRF).
 
@@ -32,15 +32,15 @@ Cormack, G. V., Clarke, C. L. A., Büttcher, S. 2009. "Reciprocal rank fusion ou
 Efron, B., Tibshirani, R. J. 1993. An Introduction to the Bootstrap. Chapman & Hall, New York. DOI: 10.1201/9780429246593.
 - Raporda: 2.4 (bootstrap güven aralığı).
 
-### feng2020 | Feng ve ark., 2020 | verified
+### feng2020 | Feng vd., 2020 | verified
 Feng, Z., Guo, D., Tang, D., Duan, N., Feng, X., Gong, M., Shou, L., Qin, B., Liu, T., Jiang, D., Zhou, M. 2020. "CodeBERT: A pre-trained model for programming and natural languages", Findings of the Association for Computational Linguistics: EMNLP 2020, 1536–1547. DOI: 10.18653/v1/2020.findings-emnlp.139.
 - Raporda: 1.1 (ilgili çalışmalar).
 
-### guo2022 | Guo ve ark., 2022 | verified
+### guo2022 | Guo vd., 2022 | verified
 Guo, D., Lu, S., Duan, N., Wang, Y., Zhou, M., Yin, J. 2022. "UniXcoder: Unified cross-modal pre-training for code representation", Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), 7212–7225. DOI: 10.18653/v1/2022.acl-long.499.
 - Raporda: 2.3, 2.9 (Ek B: ön eğitim verisi C4 + CodeSearchNet).
 
-### husain2019 | Husain ve ark., 2019 | verified
+### husain2019 | Husain vd., 2019 | verified
 Husain, H., Wu, H.-H., Gazit, T., Allamanis, M., Brockschmidt, M. 2019. "CodeSearchNet Challenge: Evaluating the state of semantic code search", arXiv:1909.09436. DOI: 10.48550/arXiv.1909.09436.
 - Raporda: 1.1, 2.2, 2.6.
 
@@ -48,7 +48,7 @@ Husain, H., Wu, H.-H., Gazit, T., Allamanis, M., Brockschmidt, M. 2019. "CodeSea
 Järvelin, K., Kekäläinen, J. 2002. "Cumulated gain-based evaluation of IR techniques", ACM Transactions on Information Systems, 20(4), 422–446. DOI: 10.1145/582415.582418.
 - Raporda: 2.4 (nDCG@10).
 
-### kamphuis2020 | Kamphuis ve ark., 2020 | verified
+### kamphuis2020 | Kamphuis vd., 2020 | verified
 Kamphuis, C., de Vries, A. P., Boytsov, L., Lin, J. 2020. "Which BM25 do you mean? A large-scale reproducibility study of scoring variants", Advances in Information Retrieval (ECIR 2020), LNCS 12036, 28–34. DOI: 10.1007/978-3-030-45442-5_4.
 - Raporda: 2.3, 2.5 (IDF türleri).
 
@@ -72,7 +72,7 @@ Reimers, N., Gurevych, I. 2020. "Making monolingual sentence embeddings multilin
 Robertson, S., Zaragoza, H. 2009. "The probabilistic relevance framework: BM25 and beyond", Foundations and Trends in Information Retrieval, 3(4), 333–389. DOI: 10.1561/1500000019.
 - Raporda: 1.1, 2.3.
 
-### smucker2007 | Smucker ve ark., 2007 | verified
+### smucker2007 | Smucker vd., 2007 | verified
 Smucker, M. D., Allan, J., Carterette, B. 2007. "A comparison of statistical significance tests for information retrieval evaluation", Proceedings of the 16th ACM Conference on Information and Knowledge Management (CIKM), 623–632. DOI: 10.1145/1321440.1321528.
 - Raporda: 2.4.
 
@@ -80,17 +80,17 @@ Smucker, M. D., Allan, J., Carterette, B. 2007. "A comparison of statistical sig
 Tiedemann, J., Thottingal, S. 2020. "OPUS-MT – Building open translation services for the World", Proceedings of the 22nd Annual Conference of the European Association for Machine Translation, 479–480. https://aclanthology.org/2020.eamt-1.61 (DOI yok).
 - Raporda: 2.6 (çeviri-sonra-arama).
 
-### wang2020 | Wang ve ark., 2020 | verified
+### wang2020 | Wang vd., 2020 | verified
 Wang, W., Wei, F., Dong, L., Bao, H., Yang, N., Zhou, M. 2020. "MiniLM: Deep self-attention distillation for task-agnostic compression of pre-trained transformers", Advances in Neural Information Processing Systems 33 (NeurIPS 2020), 5776–5788.
 - Raporda: 2.3 (MiniLM mimarisi anılırsa).
 
-### wolf2020 | Wolf ve ark., 2020 | verified
+### wolf2020 | Wolf vd., 2020 | verified
 Wolf, T., Debut, L., Sanh, V., Chaumond, J., Delangue, C., Moi, A., Cistac, P., Rault, T., Louf, R., Funtowicz, M., Davison, J., Shleifer, S., von Platen, P., Ma, C., Jernite, Y., Plu, J., Xu, C., Le Scao, T., Gugger, S., Drame, M., Lhoest, Q., Rush, A. 2020. "Transformers: State-of-the-art natural language processing", Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing: System Demonstrations, 38–45. DOI: 10.18653/v1/2020.emnlp-demos.6.
 - İsteğe bağlı (2.3 / 2.7, yazılım). Yazar listesi ACL Anthology BibTeX'inden (wolf-etal-2020-transformers) tamamlandı.
 
 ## B. Veri kümeleri (doğrulanmadı)
 
-### csn_hf | Husain ve ark., 2019 | TO VERIFY
+### csn_hf | Husain vd., 2019 | TO VERIFY
 Husain, H., Wu, H.-H., Gazit, T., Allamanis, M., Brockschmidt, M. 2019. "CodeSearchNet" (Python; valid ve test dosyaları) [Veri kümesi], Hugging Face Hub code-search-net/code_search_net, revizyon {{num:data.revision_full}}. Erişim: 5 Kasım 2026.
 - Lisans alanı "other" (her örnek kendi deposunun lisansını taşır). Metinde makale (husain2019) ile birlikte anılabilir; ayrı girdi gerekip gerekmediği ekip kararı.
 

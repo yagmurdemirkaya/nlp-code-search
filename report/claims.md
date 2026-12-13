@@ -1,0 +1,208 @@
+# İddia defteri — rapor bölüm 2 (Faz 13c)
+
+Bölüm 2'deki her önemli iddia için bir satır vardır. Paragraf kimlikleri `report/rapor.md` içindeki `<!-- [P…] -->` yorumlarıdır; bu yorumlar derlenmiş belgede görünmez. "Kanıt" sütunu `report/numbers.yaml` kimliklerini (`id`), depo yollarını ya da commit'leri gösterir. Sayılar `python -m report.check_numbers` ile kaynaklarından yeniden türetilir. Sayı içermeyen yorum cümleleri de bir kanıta bağlanmıştır.
+
+Kısaltmalar: DL = CLAUDE.md §10 Kararlar günlüğü (tarih); EA = `docs/error_analysis.md`; RQ = `docs/real_queries.md`; TTS = `docs/translate_then_search.md`; MN = `docs/model_notes.md`.
+
+## 2 (giriş) ve 2.1
+
+| Paragraf | İddia | Kanıt |
+|---|---|---|
+| P2.1.1 | Görev: İngilizce sorgu → aday havuzundan ilk 10 Python fonksiyonu | `param.top_k` (CLAUDE.md §1) |
+| P2.1.1 | Sorgu docstring'den, tek doğru cevap kendi fonksiyonu; her fonksiyon hem aday hem sorgu | CLAUDE.md §3 kural 1, 4 |
+| P2.1.1 | Havuz: valid 19.791, test 19.647 | `data.valid.final`, `data.test.final` |
+| P2.1.1 | İlk 10 dışında karşılıklı sıra 0, sorgu ortalamada kalır | CLAUDE.md §3 kural 5; `src/evaluate.py` |
+| P2.1.2 | Yalnız Python, fonksiyon düzeyi, İngilizce; Türkçe ek deney | CLAUDE.md §1; `report/outline.md` 2.1 |
+| P2.1.2 | Hiçbir model eğitilmedi / ince ayar yapılmadı | CLAUDE.md §1 ("No model is trained or fine-tuned") |
+| P2.1.2 | AR1–AR7 | `report/outline.md` 1.2 |
+
+## 2.2 Veri ve önişleme
+
+| Paragraf | İddia | Kanıt |
+|---|---|---|
+| P2.2.1 | CodeSearchNet Python, sabit revizyon, yalnız valid/test parquet, SHA-256 her yüklemede doğrulandı | `data.revision`; DL 2026-11-05; `src/download_data.py`; `data/MANIFEST.json` |
+| P2.2.1 | Train kullanılmadı; tek istisna gerçek sorgu araması | CLAUDE.md §2; DL 2026-11-28 (train lookup) |
+| P2.2.1 | Ham boyut ve depo sayısı | `data.valid.raw`, `data.valid.n_repos`, `data.test.raw`, `data.test.n_repos` |
+| P2.2.1 | valid = bütün seçimler, test = yalnız son değerlendirme | CLAUDE.md §2; DL 2026-10-30 |
+| P2.2.2 | İlk paragraf, parametre/dönüş/hata bölümleri ve doctest kesildi; önek temizliği payları | CLAUDE.md §3 kural 1; DL 2026-11-05; `data.valid.docstring_prefix_share`, `data.test.docstring_prefix_share` |
+| P2.2.2 | AST ile docstring silme, kod çalıştırılmadı; ad ve imza korundu | CLAUDE.md §3 kural 2, §5 kural 1; `src/prepare_data.py` |
+| P2.2.2 | Ayrıştırılamayan pay, çoğu eski Python sözdizimi; filtre sonrası düzenli ifade yedeği sayıları | `data.valid.parse_fail_share`, `data.test.parse_fail_share`, `data.valid.regex_fallback_after_filters`, `data.test.regex_fallback_after_filters`; CLAUDE.md §3 kural 2 ("mostly Python 2") |
+| P2.2.3 | Filtre sırası ve eşikler | CLAUDE.md §3 kural 3; `data.min_query_words`, `data.lang_threshold`; Tablo 1 |
+| P2.2.3 | Kalan pay valid/test | `data.valid.final_share`, `data.test.final_share` |
+| P2.2.3 | Dil filtresi Latin alfabeli İngilizce dışı sorguları ayıklamaz | CLAUDE.md §3 kural 3 (documented limitation) |
+| P2.2.4 | Örtüşme oranı önce/sonra | `data.test.overlap_before`, `data.valid.overlap_after`, `data.test.overlap_after`; `docs/leakage_check.md` |
+| P2.2.4 | Kalan örtüşme ad/argüman/yorumdan | `docs/leakage_check.md` ("function names, argument names and comments") |
+| P2.2.4 | Sorgunun kodda kaldığı kayıtlar yazar tekrarı, tutuldu | `data.valid.query_in_code_after`, `data.test.query_in_code_after`; DL 2026-11-05; `docs/leakage_check.md` |
+| P2.2.4 | 20 rastgele çift elle incelendi | `data.leakage_sample_n`; `docs/leakage_check.md` |
+| P2.2.5 | İç içe havuzlar, tek permütasyon, tohum 42; havuz sorguları havuz içinden | `data.pool.1k`, `data.pool.5k`, `stat.seed`; CLAUDE.md §3 kural 7; DL 2026-11-05 |
+
+## 2.3 Erişim yöntemleri
+
+| Paragraf | İddia | Kanıt |
+|---|---|---|
+| P2.3.1 | Kendi BM25 (numpy/scipy.sparse), Robertson IDF, negatif IDF kırpılmadı, terim bir kez | `src/bm25_search.py`; DL 2026-11-05 (BM25 core), 2026-11-05 (distinct terms) |
+| P2.3.1 | BM25S ile çapraz denetim, aynı sıralamalar | DL 2026-11-05 ("bm25s robertson/lucene … rank-equivalent; atire matches exactly"); `tests/test_bm25_crosscheck.py` |
+| P2.3.1 | Sözcükleme (a), (b), (c) tanımları; OOV sorgu terimi atılır | DL 2026-11-06 (tokenization); `src/tokenize_code.py` |
+| P2.3.1 | Temel BM25 (a) k1/b; seçilen BM25 (c) k1/b | `param.bm25_a.k1`, `param.bm25_a.b`, `param.bm25_c.k1`, `param.bm25_c.b`; DL 2026-11-06 (frozen configuration) |
+| P2.3.2 | L2 normalleştirme, iç çarpım, tam kaba kuvvet arama | CLAUDE.md §3 kural 8; `src/dense_search.py` |
+| P2.3.2 | UniXcoder yalnız kodlayıcı kipi + ortalama havuzlama, CodeBERT deposundan yeniden yazıldı, model kartı örneği birebir | `model.codebert.commit`; DL 2026-11-06 (UniXcoder encoding); MN; `tests/test_dense_search.py` |
+| P2.3.2 | En çok girdi 128 token, uzun girdiler kesildi | `param.max_len`; DL 2026-11-06 (max length 128) |
+| P2.3.3 | MiniLM ince ayar verisinde CodeSearchNet (model kartı) | MN (all-MiniLM-L6-v2: "Training data", "Leakage notes") |
+| P2.3.3 | UniXcoder ön eğitimi C4 + CodeSearchNet (Guo vd. 2022, Ek B) | MN (unixcoder-base); DL 2026-11-06; `report/references.md` guo2022 |
+| P2.3.3 | Bölümler belirtilmemiş → "görmüş olabilir" | MN; DL 2026-11-06 ("may have seen evaluation data") |
+| P2.3.3 | BM25 eğitilmez, IDF/avgdl yalnız havuzdan | DL 2026-11-17 ("BM25 is indexed on the pool's documents only") |
+| P2.3.3 | Sonuç: mutlak yoğun skorlar şişkin olabilir; BM25–yoğun farkının bir bölümü; genel–koda özel fark alan eğitimine bağlanamaz | CLAUDE.md §4; DL 2026-11-06 (report must state) |
+| P2.3.4 | RRF tanımı, derinlik 100, eksik belge 0 katkı, c = 2 valid'de | `param.rrf.depth`, `param.rrf.c`; DL 2026-11-28 (Phase 7 hybrid rules); `src/hybrid.py` |
+| P2.3.4 | Hibritte MiniLM = en yüksek valid MRR@10 kuralı | DL 2026-11-17 ("Best dense model … MiniLM") |
+| P2.3.5 | Kötümser eşitlik kuralı | DL 2026-11-05 (pessimistic rule); `src/evaluate.py` `rank_of_correct` |
+| Tablo 2 | Revizyonlar, girdi uzunlukları, havuzlama, lisans, CodeSearchNet durumu | `model.minilm.revision`, `model.unixcoder.revision`, `model.multilingual.revision`, `tts.model_revision`, `param.max_len`, `param.max_len.multilingual`; MN; `docs/sources.md` |
+
+## 2.4 Deney düzeni
+
+| Paragraf | İddia | Kanıt |
+|---|---|---|
+| P2.4.1 | MRR@10 birincil; Recall@1/5/10, nDCG@10 ikincil; nDCG@10 yalnız Tablo 4'te | CLAUDE.md §3 kural 6; `report/outline.md` 2.8 AR1 |
+| P2.4.2 | Bootstrap: yüzdelik, 1.000, tohum 42, %95; kesin McNemar uyumsuz çiftlerde | `stat.n_resamples`, `stat.seed`, `stat.confidence`; DL 2026-11-05 (bootstrap/McNemar) |
+| P2.4.2 | Anlamlılık = GA sıfırı içermez; çoklu karşılaştırma düzeltmesi yok | `report/outline.md` 2.9 ("Çoklu karşılaştırma düzeltmesi yapılmadı"); TTS §7 |
+| P2.4.3 | Bütün seçimler valid'de; kural deneyden önce karar günlüğüne yazıldı | `valid.n_queries`; DL 2026-11-06, 2026-11-28; `report/outline.md` "Ön kayıt notu" |
+| P2.4.3 | Test her deney için bir kez; betikler bayraksız test bölümünü reddeder | `src/bm25_experiments.py`, `src/dense_experiments.py`, `src/final_experiments.py` (`--final-test-run`); DL 2026-11-17 |
+| P2.4.3 | Test sonuçları hiçbir ayarı değiştirmedi | DL 2026-11-17, 2026-11-28, 2026-12-09, 2026-12-13 ("No setting changes") |
+| P2.4.3 | Faz 8b / Faz 12 kayıt cümlesi (ekip kararı) | `git.commit.2136a3c`, `git.commit.445ccdd`; DL 2026-12-13 (Phase 13b-2 decision 2) |
+| P2.4.4 | MacBook (MPS); Faz 6 Windows (CPU) | DL 2026-11-17 (FINAL TEST RUN, "Windows CPU, second machine") |
+
+## 2.5 Valid seçimi
+
+| Paragraf | İddia | Kanıt |
+|---|---|---|
+| P2.5.1 | Sözcükleme (a)/(b)/(c) MRR@10 | `valid.bm25.tok_a.mrr10`, `valid.bm25.tok_b.mrr10`, `valid.bm25.tok_c.mrr10` |
+| P2.5.1 | (b) − (a), (c) − (b) farkları, GA, p | `cmp.valid.tok_b_vs_a.*`, `cmp.valid.tok_c_vs_b.*` |
+| P2.5.1 | Sözlük boyutu ve terimsiz sorgu sayısı | `valid.bm25.tok_a.vocab`, `valid.bm25.tok_b.vocab`, `valid.bm25.tok_a.no_term_queries`, `valid.bm25.tok_b.no_term_queries` |
+| P2.5.2 | k1 × b ızgarası, kenarda optimum, b = 1,0 uzatması (ekip kararı), seçim | `param.grid.*`, `valid.bm25.selected.mrr10`; DL 2026-11-06 (b grid extended) |
+| P2.5.2 | b 1,0 − b 0,9 küçük fark, R@10'da anlamsız | `cmp.valid.b10_vs_b09.dmrr10`, `.ci`, `.p` |
+| P2.5.2 | IDF türü önceden Robertson; lucene/atire anlamlı ama ihmal edilebilir | `cmp.valid.lucene_vs_robertson.*`, `cmp.valid.atire_vs_robertson.*`; DL 2026-11-06 (IDF stays robertson) |
+| P2.5.3 | 512 < 256 her iki modelde | `cmp.valid.minilm_512_vs_256.*`, `cmp.valid.unixcoder_512_vs_256.*` |
+| P2.5.3 | 128 uzatması (ekip kararı), 128 seçildi; MiniLM kazancı açık, UniXcoder küçük | `cmp.valid.minilm_128_vs_256.*`, `cmp.valid.unixcoder_128_vs_256.*`; DL 2026-11-06 (128) |
+| P2.5.3 | 64 denenmedi; üç gerekçe | DL 2026-11-06 ("Max length 128 accepted … 64 is not tested"); MN ("limited to 128 tokens") |
+| P2.5.3 | Belgelerin yaklaşık yarısı 128'de kesilir | `valid.minilm.docs_over_128_share`, `valid.unixcoder.docs_over_128_share` |
+| P2.5.3 | 128'de berabere, 256'da sıra ters | `cmp.valid.unixcoder_vs_minilm_128.*`, `cmp.valid.unixcoder_vs_minilm_256.*` |
+| P2.5.4 | RRF c ızgarası, c 2 ≈ c 10, c = 2 | `param.rrf.grid.*`, `valid.hybrid.c2.mrr10`, `valid.hybrid.c10.mrr10`; DL 2026-11-28 |
+| P2.5.4 | Yapılandırma Faz 6'dan önce donduruldu | DL 2026-11-06 ("Frozen configuration for the FINAL TEST RUN") |
+| Tablo 3 | Valid seçim tablosu | `valid.*` (tablodaki her hücre); `docs/report_pack/tables/tablo_02_valid_secim.*` |
+
+## 2.6 Ek deneyler
+
+| Paragraf | İddia | Kanıt |
+|---|---|---|
+| P2.6.1 | 99 sorgu, sabit commit, insan notları | `real.n_queries`, `real.commit`; DL 2026-11-28 |
+| P2.6.1 | Train olmadan eşleşme oranı; train yalnız arama için (ekip kararı); eşleşme oranı | `real.match_rate_without_train`, `real.match_rate`; DL 2026-11-28 |
+| P2.6.1 | Havuz = test havuzu + eşleşen etiketli fonksiyonlar | `real.pool_extra`, `real.pool` |
+| P2.6.1 | Not = ortalama; üstel kazanç; etiketsiz = 0; Recall ilgili = not ≥ 2 | `real.recall_min_grade`; DL 2026-11-28 (real-query rules); RQ §3 |
+| P2.6.1 | Dışlanan / değerlendirilen sorgular | `real.excluded_no_g1`, `real.n_evaluated`, `real.n_recall` |
+| P2.6.1 | Kurallar ölçümden önce sabitlendi | DL 2026-11-28 ("fixed before computing any metric"); RQ §3 |
+| P2.6.2 | Örneklem 100, tohum 42; kod biçimli ve uzun sorgular dışlandı | `tr.n_queries`, `stat.seed`, `tr.sample.excluded_code`, `tr.sample.max_words`, `tr.sample.excluded_long`, `tr.sample.eligible`; DL 2026-11-28 (Phase 8a) |
+| P2.6.2 | Yapay zekâ taslağı + insan son düzeltmesi; iki son düzeltici, satır aralığına göre; 94 aynı, 6 değişti | `tr.postedit.identical`, `tr.postedit.changed`; DL 2026-12-07, 2026-12-09; `docs/turkish_postedit_assignment.csv` |
+| P2.6.2 | Kod karışık sorgular | DL 2026-12-09 ("code-mixed") |
+| P2.6.2 | Çok dilli MiniLM, ayar yok; TR − EN bootstrap | `model.multilingual.revision`, `param.max_len.multilingual`; DL 2026-11-28 (Phase 8b rules) |
+| P2.6.3 | opus-mt-tr-en, açgözlü, ışın 1, en çok 128 yeni token | `tts.model_revision`, `tts.num_beams`, `tts.max_new_tokens`; TTS §3 |
+| P2.6.3 | Üç koşul, kapanan açık tanımı, bootstrap + McNemar | TTS §5; DL 2026-12-13 (protocol pre-registered) |
+| P2.6.3 | Protokol tek başına commit edildi; test koşusu açık izinle bir kez | `git.commit.445ccdd`; DL 2026-12-13 (test-split authorization) |
+| P2.6.4 | Üç grup ve uygun sorgu sayıları | `ea.eligible.*`; EA §1 |
+| P2.6.4 | 120 dışa aktarıldı, etiketlemeden önce 60'a indirildi | `ea.export_n`, `ea.subset_n`, `ea.subset_per_group`; DL 2026-12-09 (reduced) |
+| P2.6.4 | 7 kategori, sabit karar sırası | `ea.n_categories`; `docs/error_labeling_guide.md` |
+| P2.6.4 | Claude ön etiketledi; her üye 30 doğruladı; çapalama yanlılığı | `ea.agree.yagmur.n`, `ea.agree.toprak.n`; DL 2026-12-10 (design B); EA §2 |
+
+## 2.7 Tekrarlanabilirlik, güvenlik, etik
+
+| Paragraf | İddia | Kanıt |
+|---|---|---|
+| P2.7.1 | Sabit revizyonlar, SHA-256 manifest, uzak kod yok, pickle yok, safetensors | CLAUDE.md §5 kural 1–5; `data/MANIFEST.json` (gitignored); `src/download_data.py` |
+| P2.7.1 | UniXcoder ve opus-mt dönüşüm revizyonları ve doğrulama yolları | DL 2026-11-06 (UniXcoder weights accepted), DL 2026-12-13 (model-check approval); MN |
+| P2.7.2 | İşlenmiş test SHA-256 iki makinede aynı | `repro.processed_test_sha`, `repro.windows.processed_test_sha` |
+| P2.7.2 | Faz 6 Windows sıraları ile Mac yeniden hesaplaması: BM25 c tamamı, MiniLM 19.643/19.647 | `repro.test_bm25c_identical_ranks`, `repro.test_minilm_identical_ranks`, `repro.test_minilm_n` |
+| P2.7.2 | Kalan farklar kayan nokta / donanım | DL 2026-11-17 ("due to MPS vs CPU floating point") |
+| P2.7.2 | Hızlı koşu: iki önceki koşuyla her yöntemde 0/1.000 fark; gömmeler önbellekten | `repro.quick.n_queries`, `repro.quick.ref1.*.ranks_differ`, `repro.quick.ref2.*.ranks_differ` (8 kimliğin hepsi 0; metinde biri yazılı); DL 2026-12-13 (Phase 13b derived results) |
+| P2.7.2 | Test sayısı, pip-audit | `repro.tests_collected`, `repro.pip_audit` |
+| P2.7.2 | Her deney sonuç dosyası; rapor sayıları kayıttan | CLAUDE.md §3 kural 12; `report/numbers.yaml`, `report/check_numbers.py` |
+| P2.7.3 | mask_pii, depo atfı | CLAUDE.md §5 kural 11; `src/privacy.py` |
+| P2.7.3 | Veri yeniden dağıtılmadı; lisanslar | CLAUDE.md §2; `docs/sources.md` |
+| P2.7.3 | Kayıtlı istisnalar (train araması, Faz 8 alıntıları, hata analizi dosyaları depoda değil) | DL 2026-11-28 (train; docstring excerpts), DL 2026-12-09 (error_analysis files gitignored) |
+
+## 2.8 Bulgular
+
+| Paragraf | İddia | Kanıt |
+|---|---|---|
+| P2.8.1 | Test MRR@10 BM25 (c), MiniLM, UniXcoder | `test.full.bm25_c.mrr10`, `test.full.minilm.mrr10`, `test.full.unixcoder.mrr10` |
+| P2.8.1 | İki yoğun model BM25 (c)'nin anlamlı biçimde üzerinde | `cmp.test.minilm_vs_bm25c.*`, `cmp.test.unixcoder_vs_bm25c.*` |
+| P2.8.1 | Üstünlük tek yönlü değil: 3.461 / 1.599 uyumsuz çift | `cmp.test.minilm_vs_bm25c.mcnemar_b`, `.mcnemar_c` |
+| P2.8.2 | UniXcoder − MiniLM anlamlı ama çok küçük; alt sınır sıfıra yakın | `cmp.test.unixcoder_vs_minilm.dmrr10`, `.ci`, `.p` |
+| P2.8.2 | Valid'de berabere → sıra kararlı değil, pratikte eşdeğer | `cmp.valid.unixcoder_vs_minilm_128.*`; DL 2026-11-06 ("tied on valid"), DL 2026-11-17 |
+| P2.8.2 | nDCG@10 aynı sırayı verir | `test.full.*.ndcg10` |
+| P2.8.2 | Üstünlüğün bir bölümü maruziyetten kaynaklanabilir | P2.3.3 kanıtları |
+| Tablo 4 | Test tam havuz değerleri | `test.full.*.{mrr10,r1,r5,r10,ndcg10}`, `test.n_queries` |
+| Tablo 5 | Test karşılaştırmaları | `cmp.test.*` |
+| Şekil 1 | Test ölçütleri | `docs/report_pack/figures/sekil_01_test_yontemler.png` (pack, `src/report_pack.py`) |
+| P2.8.3 | Test BM25 (a) → BM25 (c); testte eşleştirilmiş karşılaştırma yok | `test.full.bm25_a.mrr10`, `test.full.bm25_c.mrr10`; `results/20261117_160327_final_test_comparisons.csv` (bu çift yok) |
+| P2.8.3 | Kazancın çoğu bölmeden, daha küçüğü durak sözcükten | `cmp.valid.tok_b_vs_a.dmrr10`, `cmp.valid.tok_c_vs_b.dmrr10` |
+| P2.8.3 | Docstring ayrı sözcükler, kod birleşik tanımlayıcılar (yorum) | P2.5.1 sözlük boyutu; EA §4 (sözcük uyuşmazlığı BM25 grubunda baskın) |
+| P2.8.3 | En kısa kod diliminde (a)–(c) farkı en büyük | `test.bucket.code_lines.{0..3}.bm25_a.mrr10`, `test.bucket.code_lines.{0..3}.bm25_c.mrr10` (fark dilim 0'da en büyük) |
+| P2.8.4 | Havuz büyüdükçe düşüş; değerler; sıra her havuzda aynı | `test.{1k,5k,full}.{bm25_c,minilm,unixcoder}.mrr10`, `test.{1k,5k,full}.bm25_a.mrr10` |
+| P2.8.4 | Küçük havuzlarda eşleştirilmiş test yok | DL 2026-11-17 ("Paired comparisons … (full pool)") |
+| Şekil 2 | Havuz büyüklüğü | `docs/report_pack/figures/sekil_02_havuz_buyuklugu.png` |
+| P2.8.5 | Sorgu uzunluğu: BM25 (c) ve UniXcoder artar, MiniLM daha az | `test.bucket.query_words.{0,3}.{bm25_c,unixcoder,minilm}.mrr10` |
+| P2.8.5 | Kod uzunluğu: UniXcoder belirgin düşer, MiniLM daha az | `test.bucket.code_lines.{0,3}.{unixcoder,minilm}.mrr10`, `.range` |
+| P2.8.5 | Betimsel, GA yok | DL 2026-11-17 ("Descriptive breakdowns") |
+| Şekil 3 | Uzunluk dilimleri | `docs/report_pack/figures/sekil_03_uzunluk_dilimleri.png` |
+| P2.8.6 | Kesilen pay | `test.trunc.minilm.cut.share`, `test.trunc.unixcoder.cut.share` |
+| P2.8.6 | UniXcoder kesilen/kesilmeyen farkı büyük, MiniLM küçük | `test.trunc.*.{kept,cut}.dense.mrr10` |
+| P2.8.6 | BM25 (c) kontrolü düz → grup genel olarak daha zor değil | `test.trunc.unixcoder.{kept,cut}.bm25c.mrr10` |
+| P2.8.6 | Uzunluk ve kesilme ayrıştırılamaz; nedensel değil | Tasarım: kesilme = belge uzunluğu > 128 (DL 2026-11-17) |
+| Tablo 6 | Kesilme tablosu | `test.trunc.*` |
+| P2.8.7 | Hibrit testte en yüksek MRR@10 | `test.full.hybrid.mrr10` ve Tablo 4 |
+| P2.8.7 | Hibrit − BM25 (c), Hibrit − MiniLM | `cmp.test.hybrid_vs_bm25c.*`, `cmp.test.hybrid_vs_minilm.*` |
+| P2.8.7 | Kazanç R@5/R@10'da, R@1'de yok (test edilmedi) | `test.full.hybrid.{r1,r5,r10}`, `test.full.minilm.{r1,r5,r10}` |
+| P2.8.7 | Hibrit–UniXcoder önceden tanımlanmadı | DL 2026-11-28 (Phase 7: hybrid − BM25c, − MiniLM) |
+| P2.8.7 | Füzyon doğru fonksiyonu ilk sıralara taşır ama çoğunlukla birinciye değil (yorum) | R@1 / R@5 / R@10 değerleri; Tablo 5 uyumsuz çiftler |
+| P2.8.8 | Gerçek sorgu nDCG@10 değerleri | `real.*.ndcg10` |
+| P2.8.8 | MiniLM, hibrit > BM25 (c); UniXcoder = BM25 (c) (fark yok); UniXcoder < MiniLM | `cmp.real.minilm_vs_bm25c.*`, `cmp.real.hybrid_vs_bm25c.*`, `cmp.real.unixcoder_vs_bm25c.*`, `cmp.real.unixcoder_vs_minilm.*` |
+| P2.8.8 | Hibrit − MiniLM nDCG anlamsız, R@10 sınırda | `cmp.real.hybrid_vs_minilm.ndcg10`, `_ci`, `.r10`, `.r10_ci`; RQ §5 madde 3 |
+| P2.8.9 | Yalnız etiketli nDCG aynı sıra; etiketli sonuç sayısı yöntemden yönteme değişir | `real.*.ndcg10_judged`, `real.unixcoder.judged_in_top10`, `real.hybrid.judged_in_top10`; RQ §6 madde 2 |
+| P2.8.9 | Gerçek sorgular kısa (ortanca) | `real.qlen_median`, `real.docstring_qlen_median` |
+| P2.8.9 | UniXcoder gerilemesi için iki test edilmemiş açıklama | RQ §5 madde 2 |
+| P2.8.9 | 222/240 ilgili fonksiyon train'den | `real.relevant_train`, `real.relevant_total`; RQ §6 madde 1 |
+| Tablo 7 | Gerçek sorgu tablosu | `real.*`, `param.top_k`, `real.recall_min_grade` |
+| P2.8.10 | TR − EN farkları dört yöntem | `cmp.tr.{bm25c,minilm,unixcoder,multilingual}.tr_vs_en.mrr10`, `_ci` |
+| P2.8.10 | Çok dilli en küçük düşüş ama EN'de düşük; çok dilli TR − MiniLM EN | `tr.multilingual_minilm.en.mrr10`, `cmp.tr.multilingual_tr_vs_minilm_en.*` |
+| P2.8.10 | BM25 Türkçe isabetleri İngilizce terimlere dayanır; terimsiz sorgular | `tr.bm25.tr_hits10_shared`, `tr.bm25.tr_hits10`, `tr.bm25.zero_term_queries`; DL 2026-12-09 |
+| P2.8.11 | TR→EN − TR dört yöntemde anlamlı | `cmp.tts.*.tr2en_vs_tr.mrr10`, `_ci`, `.p` |
+| P2.8.11 | En iyi TR→EN (MiniLM) − çok dilli TR | `tts.best_method`, `cmp.tts.best_tr2en_vs_multilingual_tr.*` |
+| P2.8.11 | Kapanan açık (MRR@10) | `tts.gap_closed.*.mrr10` |
+| P2.8.12 | TR→EN − EN MRR@10 GA'ları dördünde de sıfırın altında | `cmp.tts.*.tr2en_vs_en.mrr10_ci` |
+| P2.8.12 | R@10: BM25 (c), UniXcoder anlamlı; MiniLM ve hibritte üst sınır sıfıra dayanır, McNemar anlamsız → iddia yalnız MRR@10 | `cmp.tts.{bm25c,unixcoder,minilm,hybrid}.tr2en_vs_en.r10`, `.r10_ci`, `.p` |
+| P2.8.12 | TR→EN iyimser üst sınır; Jaccard; birebir aynı sözcük kümeleri | `tts.jaccard.tr2en.mean`, `tts.jaccard.tr.mean`, `tts.jaccard.tr2en.n_equal_1`; TTS §7, §14 madde 5 |
+| P2.8.12 | 20 sorguda terim kaybı (authorization → autolysis) | `tts.terms.queries_lost_or_altered`; TTS §13 |
+| P2.8.12 | Hibrit < MiniLM bu örneklemde, test edilmedi; olası neden | `tts.hybrid.en.mrr10`, `tts.minilm.en.mrr10`; TTS §14 madde 6 |
+| Tablo 8 | EN/TR/TR→EN değerleri | `tts.*`, `tr.multilingual_minilm.en.*` |
+| Tablo 9 | Karşılaştırmalar ve kapanan açık | `cmp.tr.*`, `cmp.tts.*`, `tts.gap_closed.*.mrr10` |
+| P2.8.13 | Grup dağılımları; baskın kategoriler | `ea.dist.*`; EA §4 |
+| P2.8.13 | 11/60 eşdeğer fonksiyon = tek doğru cevap kaynaklı değerlendirme hatası | `ea.dist.all.3`, `ea.subset_n`; `docs/error_labeling_guide.md` kategori 3 tanımı |
+| P2.8.13 | "Tümü" sütunu oran tahmini değil | EA §4 (son paragraf) |
+| P2.8.14 | Üç örnek: Prepare Safe creation; command-line argument; ACMG | EA §5 vaka 3, 4, 5 (sorgu metni, depo, son etiket); EA §5 ("Queries passed through mask_pii … No code is shown") |
+| P2.8.15 | Uyum 55/60 (%91,7), doğrulayıcı ve grup bazında; κ = 0,895 | `ea.agree.*`, `ea.kappa`; EA §3 |
+| P2.8.15 | κ bağımsız uyum değil, çapalama nedeniyle şişmiş üst sınır | EA §2 ("Anchoring bias"), §3; DL 2026-12-10 |
+| P2.8.15 | Yorum yeri | [§7 EKİP ONAYI BEKLİYOR] — EA §7 kullanılmadı |
+| Tablo 10 | Hata kategorileri | `ea.dist.*`, `ea.subset_n`, `ea.subset_per_group` |
+
+## 2.9 Tartışma ve sınırlılıklar
+
+| Paragraf | İddia | Kanıt |
+|---|---|---|
+| P2.9.1 | Bulguların özeti (AR1, AR2, AR4, AR5, AR6) | P2.8.1–P2.8.12 satırları |
+| P2.9.2 | Sızıntı: ne gösterir / ne göstermez; temiz test gerekliliği | P2.3.3 kanıtları; `real.relevant_train`, `real.relevant_total`; RQ §6 madde 1 |
+| P2.9.3 | Docstring sorguları uzun, tanımlayıcıları tekrar eder; dense sıra değişti | `real.docstring_qlen_median`, `real.qlen_median`; RQ §5 madde 1–2 |
+| P2.9.3 | Etiket eşleşmesi, etiketsiz = 0 alt sınır ve eşit olmayan etki, etiketçi tutarsızlığı | `real.match_rate`, `real.judg.pairs_disagree`, `real.judg.pairs_multi`; RQ §6 madde 2, 4 |
+| P2.9.4 | 11/60 eşdeğer fonksiyon; yakın kopyalar havuzda; ölçütler başarıyı düşük gösterir | `ea.dist.all.3`, `ea.subset_n`; `docs/error_labeling_guide.md` kategori 3 ("Exact whitespace-normalized duplicates were removed … expect small differences") |
+| P2.9.5 | Belgelerin yaklaşık yarısı kesilir; parçalama denenmedi; ayrıştırılamaz | `test.trunc.*.cut.share`; P2.8.6 |
+| P2.9.6 | Küçük örneklemler, düzeltme yok, betimsel dilimler | `tr.n_queries`, `real.n_evaluated`, `ea.subset_n`; TTS §7 |
+| P2.9.7 | Türkçe sorgular yapay zekâ taslağından; 94/100 aynı; kod karışık | `tr.postedit.identical`, `tr.n_queries`; DL 2026-12-07, 2026-12-09 |
+| P2.9.7 | Etiketler yapay zekâ ön etiketli, tek doğrulayıcı, κ şişmiş | `ea.kappa`; EA §2, §6 |
+| P2.9.8 | Çalışmanın göstermedikleri | CLAUDE.md §1, §3 kural 2–3; P2.8.5–P2.8.6, P2.8.12, P2.8.13 |

@@ -909,3 +909,22 @@ Multilingual-TR − MiniLM-EN: −0.361 [−0.457, −0.264]. Every method is wo
 
 **Problems**
 - A new test case assumed 0.0006 rounds to 0 at 3 decimals (it rounds to 0.001); the expectation was corrected. The PDF could not be re-exported because Pages does not start from this session (error −600); the docx builds.
+
+## 2026-12-13 — Phase 13c: report section 2 (Yöntem, Bulgular, Tartışma)
+
+**Author:** Yağmur Demirkaya (phase owner); text drafted by Claude Code, to be reviewed by the team
+
+**What was done**
+- report/rapor.md section 2 written (2.1–2.7 Yöntem, 2.8 Bulgular by AR1–AR7, 2.9 Tartışma ve Sınırlılıklar): about 4,490 words of body text, 10 tables (Tablo 1–10) and 3 figures (Şekil 1–3, existing report-pack figures; no new plot, no re-run). Other sections unchanged except KAYNAKLAR, which must list exactly the cited works for check (d).
+- report/glossary.md (Turkish ↔ English term pairs, first use per paragraph) and report/claims.md (one row per claim: paragraph id, claim, registry ids / files / Decisions-log entries). Paragraph ids are HTML comments in rapor.md (not rendered).
+- Registry: 3 new entries (`param.top_k` = 10 from CLAUDE.md §1, `param.max_len.multilingual`, `real.recall_min_grade`); allowlist `Apache-2.0`, `C4`, `Δ<metric>@k`; 4 git values updated because PR #17 was merged after the registry was written (`git.n_prs_merged` 17, `git.n_commits` 49, `git.n_commits_claude_coauthor` 45, `git.commits.yagmur` 46).
+- In-text citation labels changed from "ve ark." to "vd." (references.md; two comments in check_numbers.py).
+
+**Results**
+- `python -m report.check_numbers`: 1,178 entries, 0 mismatches; 0 unknown refs, 0 bare numbers; 17 cited / 17 listed, 0 problems, 1 warning (textbook PENDING). `python -m report.build_report`: docx built. pytest 496 passed; ruff clean.
+
+**Deviations / open points**
+- Table numbering in section 2 (Tablo 1–10) differs from report/outline.md; sections 3 and 6 will continue from Tablo 11.
+- docs/error_analysis.md §7 is not used; one place is marked `[§7 EKİP ONAYI BEKLİYOR]` (2.8, AR7).
+- RRF term written "karşılıklı sıra füzyonu" (the prompt's example "sıralı karşılıklı sıra füzyonu" was not used); see report/glossary.md.
+- CLAUDE.md and README statements that mention "16 PRs" are now out of date (PR #17 merged); not changed in this phase.
