@@ -45,7 +45,7 @@ MODELS_DIR = DATA_DIR / "models"
 EMBEDDINGS_DIR = DATA_DIR / "embeddings"
 CHUNK_SIZE = 1000
 
-Backend = Literal["sentence-transformers", "unixcoder"]
+Backend = Literal["sentence-transformers", "unixcoder", "marian"]  # marian: src/translate.py
 
 # sentence-transformers module classes we accept in modules.json (anything else is refused).
 ALLOWED_ST_MODULES = {
