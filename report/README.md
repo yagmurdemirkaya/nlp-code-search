@@ -5,9 +5,11 @@
 | `template_2209a.docx` | Content-free format template (never edited; the build copies its styles, header, footer, page setup) |
 | `rapor.md` | Source of truth for the report text (Turkish). Every number is written as `{{num:<id>}}` |
 | `numbers.yaml` | Number registry: id, value (Turkish format), source file or `git` / `pytest`, key, rounding rule; `missing` lists numbers with no source file yet |
-| `check_numbers.py` | (a) reloads every registry value from its source; (b) unknown `{{num:id}}` refs in rapor.md; (c) bare digits in rapor.md that are not a ref, year, section/table/figure number or allowlisted; (d) citations: `{{cite:key}}` / `{{citet:key}}` in the text and `{{ref:key}}` under KAYNAKLAR must be the same set of keys from references.md, listed alphabetically (unverified cited works give a warning) |
+| `check_numbers.py` | (a) reloads every registry value from its source; (b) unknown `{{num:id}}` refs in rapor.md; (c) bare digits in rapor.md that are not a ref, year, section/table/figure number or allowlisted; (d) citations: `{{cite:key}}` / `{{citet:key}}` in the text and `{{ref:key}}` under KAYNAKLAR must be the same set of keys from references.md, listed alphabetically (unverified cited works give a warning); (e) word count of the rendered ÖZET (without the keyword line) must be 25–450 |
 | `build_report.py` | Standard-library builder: rapor.md → `build/rapor.docx` in the template's look (`--pdf` also exports a PDF through Pages on macOS) |
 | `outline.md` | Section plan (Turkish): bullets, registry ids, tables and figures per template heading |
+| `references_candidates.md` | Phase 13d: works that could strengthen 1.1 but are NOT verified and NOT cited; to be verified by the team before use |
+| `glossary.md`, `claims.md` | Turkish ↔ English term pairs (first use per paragraph); claim → evidence ledger for every paragraph id `[P…]` in rapor.md |
 | `references.md` | Reference list: `### key \| in-text label \| status` + one entry line in the template's style; papers verified by the team on 2026-12-13 |
 | `derive_ndcg.py`, `derive_judgments.py`, `quick_agreement.py` | Phase 13b: numbers derived from stored results only (nDCG@10 from stored test ranks; real-query judgment counts; quick-run agreement), each writing a timestamped results JSON |
 

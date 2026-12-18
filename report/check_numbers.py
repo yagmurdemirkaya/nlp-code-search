@@ -11,6 +11,8 @@ This module
 (b) finds every ``{{num:id}}`` reference in report/rapor.md and fails on unknown ids;
 (c) flags bare digits in rapor.md that are not a registry reference, a year, a section number or
     covered by the registry's explicit ``allowlist``;
+(d) checks citations against report/references.md (see :func:`check_citations`);
+(e) counts the words of the rendered ÖZET and fails outside the template's 25–450 limit;
 
 and offers :func:`render_refs`, used by report/build_report.py to replace ``{{num:id}}`` by the
 registered value.
@@ -61,6 +63,12 @@ ENTRY_HEAD_RE = re.compile(
 )
 KAYNAKLAR_RE = re.compile(r"^#\s+KAYNAKLAR\s*$", re.M)
 DIGITS_RE = re.compile(r"\d+")
+
+# ÖZET word limit of the TÜBİTAK 2209-A template ("ÖZET (25–450 kelime)"), checked on the
+# rendered text (numbers and citations replaced), without the "Anahtar Kelimeler" line.
+OZET_HEADING_RE = re.compile(r"^#\s+ÖZET\b.*$", re.M)
+OZET_MIN_WORDS, OZET_MAX_WORDS = 25, 450
+WORD_RE = re.compile(r"\S*\w\S*")
 
 TR_MONTHS = (
     "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
@@ -406,6 +414,8 @@ class GitHistory:
             return {"exists": str(key[1]), "date": c.date, "author": self.person(c.author)}[key[2]]
         if kind == "n_prs_merged":
             return len(self.pr_merges)
+        if kind == "prs_merged_by":  # merged pull requests whose merge commit is by key[1]
+            return sum(self.person(m.author) == key[1] for m, _ in self.pr_merges.values())
         raise RegistryError(f"unknown git key {key}")
 
 
@@ -714,6 +724,39 @@ def render_citations(text: str, refs: dict[str, Reference]) -> str:
 
 
 # ---------------------------------------------------------------------------------------------
+# ÖZET word limit
+# ---------------------------------------------------------------------------------------------
+
+
+def ozet_text(rendered: str) -> str | None:
+    """Body of the ÖZET section of an already rendered report, without the keyword line.
+
+    The section runs from the level-1 heading ``# ÖZET …`` to the next level-1 heading. Returns
+    ``None`` if the report has no ÖZET heading.
+    """
+    m = OZET_HEADING_RE.search(rendered)
+    if m is None:
+        return None
+    rest = rendered[m.end() :]
+    nxt = re.search(r"^#\s", rest, re.M)
+    body = rest[: nxt.start()] if nxt else rest
+    lines = [ln for ln in body.splitlines() if not ln.strip().startswith("**Anahtar Kelimeler")]
+    return "\n".join(lines)
+
+
+def count_words(text: str) -> int:
+    """Whitespace-separated tokens that contain at least one letter or digit."""
+    return len(WORD_RE.findall(text))
+
+
+def ozet_word_count(text: str, registry: dict[str, Any], refs: dict[str, Reference]) -> int | None:
+    """Words in the rendered ÖZET of ``text`` (report source), or ``None`` without an ÖZET."""
+    rendered = render_refs(render_citations(strip_comments(text), refs), registry)
+    body = ozet_text(rendered)
+    return None if body is None else count_words(body)
+
+
+# ---------------------------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------------------------
 
@@ -762,6 +805,18 @@ def run_checks(
         for msg in cwarn:
             print(f"    WARNING {msg}", file=out)
         ok &= not cprob and not bad_in_refs
+        n_words = None if cprob or bad else ozet_word_count(text, registry, refs)
+        if n_words is None:
+            print("(e) ÖZET: not counted (no ÖZET heading, or (b)/(d) failed)", file=out)
+            ok = False
+        else:
+            within = OZET_MIN_WORDS <= n_words <= OZET_MAX_WORDS
+            print(
+                f"(e) ÖZET: {n_words} words (limit {OZET_MIN_WORDS}–{OZET_MAX_WORDS})"
+                + ("" if within else " OUT OF LIMIT"),
+                file=out,
+            )
+            ok &= within
     else:
         print(f"(b)/(c) skipped: {report_path} not found", file=out)
     print("OK" if ok else "FAILED", file=out)

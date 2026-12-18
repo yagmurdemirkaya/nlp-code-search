@@ -9,23 +9,73 @@ eser metinde olmalı; liste alfabetik.
 Bölüm planı: report/outline.md. Resmî başlıklar şablondaki gibi kalır; 2.8 ve 2.9 eklendi.
 -->
 
-# [Rapor başlığı] {.center}
+# Doğal Dille Kod Arama: BM25, Hazır Vektör Modelleri ve Hibrit Erişimin CodeSearchNet Python Verisinde Karşılaştırılması {.center}
 
 # ÖZET (25–450 kelime)
 
-[Özet metni.]
+<!-- [P0.1] Faz 13d: en son yazıldı; kelime sınırı report.check_numbers (e) ile denetlenir. -->
+Bu çalışmada doğal dille kod arama görevi ele alınmıştır: kısa bir İngilizce sorgu için bir aday havuzundaki Python fonksiyonları ilgiye göre sıralanmış ve ilk {{num:param.top_k}} sonuç döndürülmüştür. Veri olarak CodeSearchNet'in Python alt kümesi kullanılmış; her fonksiyonun docstring'inin ilk paragrafı sorgu, docstring'i silinmiş kodu belge olarak alınmış ve filtrelemeden sonra doğrulama (valid) bölümünde {{num:data.valid.final}}, test bölümünde {{num:data.test.final}} fonksiyon kalmıştır. Sözcüksel temel yöntem olarak tanımlayıcıları bölen koda duyarlı sözcüklemeyle BM25, yoğun erişim için ince ayar yapılmamış iki hazır gömme modeli (genel amaçlı MiniLM ve koda özel UniXcoder) kullanılmış; BM25 ile MiniLM ayrıca karşılıklı sıra füzyonuyla (RRF) birleştirilmiştir. Bütün ayarlar valid bölümünde önceden sabitlenmiş kurallarla seçilmiş, test bölümü her deney için bir kez değerlendirilmiştir. Test bölümünde MRR@10 değeri BM25 için {{num:test.full.bm25_c.mrr10}}, MiniLM için {{num:test.full.minilm.mrr10}}, UniXcoder için {{num:test.full.unixcoder.mrr10}}, hibrit için {{num:test.full.hybrid.mrr10}} olmuştur. MiniLM − BM25 farkı {{num:cmp.test.minilm_vs_bm25c.dmrr10}} ({{num:stat.confidence}} güven aralığı {{num:cmp.test.minilm_vs_bm25c.ci}}), hibrit − MiniLM farkı {{num:cmp.test.hybrid_vs_minilm.dmrr10}} ({{num:cmp.test.hybrid_vs_minilm.ci}}) olmuş; UniXcoder − MiniLM farkı ({{num:cmp.test.unixcoder_vs_minilm.dmrr10}}, {{num:cmp.test.unixcoder_vs_minilm.ci}}) anlamlı, ancak pratikte çok küçük kalmıştır. CodeSearchNet'in insan etiketli {{num:real.n_evaluated}} gerçek sorgusunda ise sıralama değişmiş ve UniXcoder MiniLM'in gerisinde kalmıştır (nDCG@10 farkı {{num:cmp.real.unixcoder_vs_minilm.ndcg10}}, {{num:cmp.real.unixcoder_vs_minilm.ndcg10_ci}}); docstring sorgularıyla yapılan değerlendirme model farklarını gizleyebilmektedir. Yapay zekâ taslağı ve insan son düzeltmesiyle hazırlanmış {{num:tr.n_queries}} kod karışık Türkçe sorguda MiniLM'in MRR@10 değeri İngilizce sorgulara göre {{num:cmp.tr.minilm.tr_vs_en.mrr10}} değişmiştir; Türkçe sorguları yerel bir makine çevirisi modeliyle İngilizceye çevirip aramak, bu açığın {{num:tts.gap_closed.minilm.mrr10}} oranını kapatmıştır. Türkçe sorgular İngilizce docstring'lerden üretildiği için bu oran iyimser bir üst sınırdır. {{num:ea.subset_n}} başarısızlık örneğinin hata analizinde BM25'in tek başına başarısız olduğu örneklerde sözcük uyuşmazlığı, iki yöntemin birlikte başarısız olduğu örneklerde ise doğru fonksiyonla aynı işi yapan başka bir fonksiyonun döndürülmesi en sık neden olmuştur. İki yoğun modelin eğitim verisinde CodeSearchNet bulunduğundan bu modellerin skorları şişkin olabilir ve genel amaçlı ile koda özel model arasındaki fark yalnız alan eğitimine bağlanamaz.
 
-**Anahtar Kelimeler:** [anahtar kelime; anahtar kelime; …]
+**Anahtar Kelimeler:** doğal dille kod arama; BM25; yoğun erişim; karşılıklı sıra füzyonu; CodeSearchNet
 
 # 1.1 KONUNUN ÖNEMİ VE ARAŞTIRMA ÖNERİSİNİN BİLİMSEL NİTELİĞİ
 
-**[Kalın paragraf başlığı].** [Paragraf metni.]
+<!-- Faz 13d: bölüm 1.1 taslağı (ekip okuyacak). Paragraf kimlikleri [P1.1.x] report/claims.md ile eşleşir. -->
+
+<!-- [P1.1.1] -->
+**Problem ve kapsam.** Geliştiriciler, adını bilmedikleri bir işlevi bir kod tabanında ya da açık kaynak depolarda ararken aradıkları şeyi çoğu zaman doğal dille ifade eder. Doğal dille kod arama (natural-language code search), böyle bir sorguya karşılık gelen kodu ilgiye göre sıralanmış bir liste olarak döndürmeyi amaçlar. Görevin temel güçlüğü doğal dil ile kod arasındaki sözcük uyuşmazlığıdır (vocabulary mismatch): sorgu ayrı İngilizce sözcüklerden, eş anlamlılardan ve açıklamalardan oluşurken kod aynı kavramları kısaltılmış ya da birleştirilmiş tanımlayıcılarla (identifier; ör. snake_case ve camelCase adlar) ve programlama dilinin anahtar sözcükleriyle ifade eder. Yalnız ortak sözcükleri sayan bir yöntem, aynı işi farklı sözcüklerle anlatan sorgu ve kod çiftlerini bu nedenle kaçırabilir. Bu çalışmada görev, kısa bir İngilizce sorgu için bir aday havuzundaki (candidate pool) Python fonksiyonlarının sıralanması ve ilk {{num:param.top_k}} sonucun döndürülmesi olarak tanımlanmıştır (Bölüm 2.1). Kapsam Python dili, fonksiyon düzeyindeki arama ve önceden eğitilmiş modellerin eğitilmeden kullanılmasıyla sınırlıdır; Türkçe sorgular ek deney olarak ele alınmıştır.
+
+<!-- [P1.1.2] -->
+**Literatür ve boşluk.** Sözcüksel erişimde (lexical retrieval) standart temel yöntem, olasılıksal ilgililik çerçevesinden türetilen BM25'tir {{cite:robertson2009}}. BM25'in ters belge sıklığı ve terim sıklığı bileşenleri uygulamadan uygulamaya farklı biçimlerde yazılmakta ve bu türler arasındaki farklar ölçülebilir sonuç farklarına yol açabilmektedir {{cite:kamphuis2020}}; bu nedenle bir karşılaştırmada kullanılan tür ve parametrelerin açıkça belirtilmesi gerekir. Doğal dille kod arama için yaygın olarak kullanılan kıyaslama veri kümesi (benchmark) CodeSearchNet'tir {{cite:husain2019}}. Bu veri kümesi açık kaynak depolardan alınmış fonksiyonları docstring'leriyle (Python'da fonksiyonun başına yazılan belgeleme metni) eşleştirmekte ve ayrıca insan etiketli gerçek sorgular içermektedir. Yoğun vektör tabanlı erişimde (dense retrieval) sorgu ve belge aynı vektör uzayında birer gömmeye (embedding) dönüştürülür ve benzerliğe göre sıralanır. Genel amaçlı cümle gömmeleri (sentence embeddings), siyam (Siamese) ağ yapısıyla ince ayarlanmış dönüştürücü modellerle elde edilmekte {{cite:reimers2019}}, damıtma (distillation) ile küçültülmüş modeller {{cite:wang2020}} bu gömmeleri düşük hesaplama maliyetiyle sunmaktadır. Kod ve doğal dil üzerinde ön eğitilmiş (pre-trained) modeller arasında CodeBERT {{cite:feng2020}} ve kodu, yorumları ve soyut sözdizimi ağacını birlikte kullanan çok kipli (cross-modal) bir ön eğitimle kod arama dahil çeşitli görevlerde sonuç bildiren UniXcoder {{cite:guo2022}} yer almaktadır. Farklı yöntemlerin sıralamalarını birleştirmek için yalnız sıraları kullanan karşılıklı sıra füzyonu (Reciprocal Rank Fusion, RRF) önerilmiştir {{cite:cormack2009}}. Bu çalışma yeni bir yöntem önermek yerine uygulamada sorulan bir soruya yönelmiştir: eğitim gerektirmeyen hazır yöntemler aynı veri ve aynı protokol altında karşılaştırıldığında aralarında ne kadar fark vardır ve bu fark ne kadar güvenilirdir? Ele alınan boşluk; aynı havuz, aynı eşit skor kuralı ve yalnız doğrulama bölümünde yapılan seçimlerle kurulan denetimli bir karşılaştırma, hazır modellerin eğitim verisinde değerlendirme verisinin bulunabileceğinin (sızıntı, data leakage) açıkça hesaba katılması ve sonuçların docstring dışındaki sorgularla (gerçek kullanıcı sorguları ve Türkçe sorgular) sınanmasıdır. Kullanılan yöntemler ders kitabının sözcükleme, gömme ve bilgi erişimi bölümlerine dayanmaktadır {{cite:textbook}}.
+
+<!-- [P1.1.3] -->
+**Özgün katkı.** Çalışma yeni bir algoritma ya da model önermemektedir. Katkıları şunlardır:
+
+- (1) BM25, iki hazır yoğun model ve bunların RRF ile birleştirilmesi aynı havuz, aynı eşit skor kuralı ve aynı ölçütlerle karşılaştırılmıştır. Bütün seçimler doğrulama bölümünde önceden sabitlenmiş kurallarla yapılmış, test bölümü her deney için bir kez kullanılmış ve farklar sorgu düzeyinde eşleştirilmiş istatistiksel yöntemlerle verilmiştir (Bölüm 2.4 ve Bölüm 2.5).
+- (2) Docstring sorgularında pratikte eşdeğer çıkan genel amaçlı ve koda özel modelin gerçek kullanıcı sorgularında ayrıştığı gösterilmiştir. Bu, docstring sorgularıyla yapılan değerlendirmenin model farklarını gizleyebileceğine ilişkin bir kanıttır (Bölüm 2.8, AR5).
+- (3) Kod karışık (code-mixed) Türkçe sorgularda yöntemlerin başarısındaki düşüş ölçülmüş ve tamamen yerel çalışan bir çeviri-sonra-arama (translate-then-search) düzeninin bu düşüşün ne kadarını geri kazandırdığı, önceden commit edilmiş bir protokolle ve iyimser bir üst sınır olarak raporlanmıştır (AR6).
+- (4) Veri indirmeden rapordaki sayılara kadar yeniden üretilebilir bir hat kurulmuştur: her deney sorgu başına sıraları içeren bir sonuç dosyası yazmış, rapordaki her sayı bu dosyalardan otomatik olarak yeniden türetilen bir sayı kaydından alınmış ve makine ile denetlenmiştir (Bölüm 2.7).
+
+<!-- [P1.1.4] -->
+**Öncelikli alanlarla ilişki.** Çalışma yapay zekâ ve doğal dil işleme ile yazılım mühendisliğinin kesişiminde yer almaktadır. Kod arama, geliştiricilerin var olan kodu bulma ve yeniden kullanma çabasını azaltmayı amaçlayan bir araçtır; bu çalışmada geliştirici verimliliği değil, yalnız erişim başarısı ölçülmüştür. Türkçe sorgu deneyleri, Türkçe konuşan geliştiricilerin ağırlıklı olarak İngilizce belgelenmiş kod kaynaklarına erişimine ve Türkçe dil teknolojilerine ilişkin küçük ölçekli bir ölçüm sunmaktadır.
+
+<!-- [P1.1.5] Faz 13d: AR listesi 2.1'den taşındı; ifadeler Faz 13c'deki gibidir. -->
+**Araştırma soruları.** Hipotez yerine Bölüm 1.1'in sonunda verilen araştırma soruları (AR1–AR7) yanıtlanmıştır.
 
 # 1.2 AMAÇ VE HEDEFLER
 
-[Paragraf metni.]
+<!-- [P1.2.0] -->
+Projenin amacı, doğal dille kod aramada sözcüksel erişim yöntemi BM25'i hazır, önceden eğitilmiş yoğun gömmelerle ve bunların füzyonuyla, hiçbir model eğitilmeden ve tek bir değerlendirme protokolü altında karşılaştırmak; bu karşılaştırmanın docstring dışındaki sorgulara (gerçek kullanıcı sorguları ve Türkçe sorgular) ne ölçüde taşındığını sınamak ve bütün sonuçları yeniden üretilebilir biçimde sunmaktır. Hedefler ölçülebilir biçimde aşağıda verilmiş, her hedefin altında gerçekleşme durumu ve kanıtı belirtilmiştir.
 
-**Hedef 1:** [Hedef metni.]
+<!-- [P1.2.1] -->
+**Hedef 1:** CodeSearchNet Python valid ve test bölümlerinden, her filtre adımında çıkarılan ve kalan kayıt sayısı kaydedilmiş, kod hiç çalıştırılmadan hazırlanmış ve SHA-256 özetleriyle sabitlenmiş bir sorgu ve fonksiyon havuzu oluşturmak.
+
+Gerçekleşmiştir: filtrelerden sonra valid bölümünde {{num:data.valid.final}}, test bölümünde {{num:data.test.final}} fonksiyon kalmıştır (Tablo 1; önişleme ayrıntıları Ek'te Tablo 18). İşlenmiş test verisinin SHA-256 özeti iki makinede aynıdır (Bölüm 2.7).
+
+<!-- [P1.2.2] -->
+**Hedef 2:** BM25'i üç sözcükleme türüyle ve iki hazır yoğun modeli uygulamak; BM25'in k1 ve b parametrelerini, yoğun modellerin azami girdi uzunluğunu ve RRF sabitini yalnız valid bölümünde, önceden sabitlenmiş "en yüksek valid MRR@10" kuralıyla seçmek.
+
+Gerçekleşmiştir: seçimler Tablo 3'te, tam k1 × b ızgarası Ek'te Tablo 16'da verilmiştir. BM25 uygulaması BM25S kütüphanesiyle çapraz denetlenmiştir (Bölüm 2.3). Optimumun ızgaranın kenarında çıktığı iki durumda ızgara ekip kararıyla birer kez genişletilmiştir (Bölüm 2.5).
+
+<!-- [P1.2.3] -->
+**Hedef 3:** Dondurulmuş yapılandırmaları test bölümünde tam havuzda ve iç içe {{num:data.pool.1k}} ve {{num:data.pool.5k}} fonksiyonluk havuzlarda bir kez değerlendirmek; tam havuzda önceden tanımlanan her yöntem karşılaştırması için {{num:stat.confidence}} eşleştirilmiş bootstrap güven aralığı ve kesin McNemar testi vermek.
+
+Gerçekleşmiştir: sonuçlar Tablo 4, Tablo 5 ve Şekil 2'de, havuz büyüklüğü deneyinin bütün değerleri Ek'te Tablo 17'de verilmiştir. Test sonuçları hiçbir ayarın değiştirilmesinde kullanılmamıştır (Bölüm 2.4).
+
+<!-- [P1.2.4] -->
+**Hedef 4:** Ana karşılaştırmanın ötesine geçen üç ek deney yapmak: BM25 ile MiniLM'in RRF ile birleştirilmesi, CodeSearchNet'in insan etiketli gerçek sorgularıyla nDCG@10 değerlendirmesi ve {{num:tr.n_queries}} kod karışık Türkçe sorguyla Türkçe arama ve çeviri-sonra-arama.
+
+Gerçekleşmiştir: Bölüm 2.6 ve Bölüm 2.8; Tablo 7, Tablo 8 ve Tablo 9. Gerçek sorgularda etiket eşleşmesi, train bölümünün yalnız etiketli fonksiyonları bulmak için okunmasıyla {{num:real.match_rate}} düzeyine çıkarılabilmiştir; Türkçe sorgular yapay zekâ taslağı ve insan son düzeltmesiyle hazırlanmıştır (Bölüm 3.2).
+
+<!-- [P1.2.5] -->
+**Hedef 5:** Başarısız test sorgularından tohumlu bir örneklem çekmek, örnekleri sabit bir karar sırasına sahip kategorilere ayırmak ve etiket uyumunu raporlamak.
+
+Değişiklikle gerçekleşmiştir: zaman kısıtı nedeniyle örneklem, herhangi bir etiketlemeden önce {{num:ea.export_n}} örnekten {{num:ea.subset_n}} örneğe indirilmiş ve etiketleme iki bağımsız etiketçi yerine yapay zekâ ön etiketli, insan doğrulamalı olarak yapılmıştır (Tablo 10; kategori tanımları Ek'te Tablo 19). Kategorilerin ekip tarafından onaylanacak yorumu henüz eklenmemiştir (Bölüm 2.8).
+
+<!-- [P1.2.6] -->
+**Hedef 6:** Kodu, otomatik testleri, sonuç dosyalarını ve sayı kaydını içeren bir depo; Faz 2'den Faz 6'ya kadar olan deneyleri tek komutla yeniden üreten bir betik ve yerel çalışan bir arama demosu hazırlamak.
+
+Büyük ölçüde gerçekleşmiştir: depoda {{num:repro.tests_collected}} otomatik test bulunmaktadır; hızlı yeniden üretim koşusunda önceki koşulara göre sırası farklı olan sorgu sayısı her yöntemde {{num:repro.quick.ref1.minilm.ranks_differ}} olmuştur (Bölüm 2.7). Demo Şekil 4'te gösterilmiştir. Depo teslimde herkese açılacaktır (Bölüm 5).
 
 # 2. YÖNTEM
 
@@ -338,33 +388,185 @@ Tablo 10. Hata analizi: {{num:ea.subset_n}} başarısızlık örneğinin (grup b
 
 # 3. PROJE YÖNETİMİ
 
+<!-- Faz 13d: bölüm 3–6 taslağı (ekip okuyacak). Paragraf kimlikleri [P3.x], [P4], [P5.x], [P6] report/claims.md ile eşleşir. -->
+
 ## 3.1 Çalışma Takvimi
 
-[Tablo öncesi açıklama.]
+<!-- [P3.1.1] -->
+Git geçmişine göre proje {{num:git.first_commit_date}} tarihinde başlamış ve güvenlik kurallarıyla {{num:git.restart_date}} tarihinde yeniden başlatılmıştır. Her faz ayrı bir dalda yürütülmüş ve bir çekme isteğiyle (pull request, PR) ana dala birleştirilmiştir; tek istisna, doğrudan ana dala yapılan kurulum commit'leridir (Faz 0). Tablo 11'deki tarihler yalnız git geçmişinden türetilmiştir. "Yazılı planda" sütunu depoda kayıtlı iki faz listesine dayanmaktadır: proje talimat dosyası CLAUDE.md'nin ilk sürümündeki liste (commit {{num:git.commit.c612f47}}, {{num:git.commit.c612f47.date}}) ve yeniden başlangıçtaki liste (commit {{num:git.commit.f3d0599}}, {{num:git.commit.f3d0599.date}}). İki listede de tarih bulunmadığından planlanan tarihler için yazılı plan yoktur. Faz 12 bu listelerin hiçbirinde yer almamış, talimat dosyasına çalışmanın sonunda eklenmiştir (commit {{num:git.commit.8e21368}}, {{num:git.commit.8e21368.date}}).
+
+| Faz | İş | Yazılı planda | İlk commit | Son commit | PR | Birleştirme | Commit (Yağmur / Toprak) |
+|---|---|---|---|---|---|---|---|
+| Faz 0 | Kurulum, güvenlik kuralları | iki listede | {{num:git.phase.0.first_date}} | {{num:git.phase.0.last_date}} | {{num:git.phase.0.prs}} | – | {{num:git.phase.0.commits.yagmur}} / {{num:git.phase.0.commits.toprak}} |
+| Faz 1 | Değerlendirme modülü | iki listede | {{num:git.phase.1.first_date}} | {{num:git.phase.1.last_date}} | {{num:git.phase.1.prs}} | {{num:git.pr.1.merged_date}} | {{num:git.phase.1.commits.yagmur}} / {{num:git.phase.1.commits.toprak}} |
+| Faz 2 | Veri indirme ve inceleme | iki listede | {{num:git.phase.2.first_date}} | {{num:git.phase.2.last_date}} | {{num:git.phase.2.prs}} | {{num:git.pr.2.merged_date}} | {{num:git.phase.2.commits.yagmur}} / {{num:git.phase.2.commits.toprak}} |
+| Faz 3 | Veri hazırlama, sızıntı denetimi | iki listede | {{num:git.phase.3.first_date}} | {{num:git.phase.3.last_date}} | {{num:git.phase.3.prs}} | {{num:git.pr.3.merged_date}} | {{num:git.phase.3.commits.yagmur}} / {{num:git.phase.3.commits.toprak}} |
+| Faz 4 | BM25 ve sözcükleme (valid) | iki listede | {{num:git.phase.4.first_date}} | {{num:git.phase.4.last_date}} | {{num:git.phase.4.prs}} | {{num:git.pr.4.merged_date}} | {{num:git.phase.4.commits.yagmur}} / {{num:git.phase.4.commits.toprak}} |
+| Faz 5 | Yoğun erişim (valid) | iki listede | {{num:git.phase.5.first_date}} | {{num:git.phase.5.last_date}} | {{num:git.phase.5.prs}} | {{num:git.pr.5.merged_date}} | {{num:git.phase.5.commits.yagmur}} / {{num:git.phase.5.commits.toprak}} |
+| Faz 6 | Test değerlendirmesi, havuz büyüklüğü | iki listede | {{num:git.phase.6.first_date}} | {{num:git.phase.6.last_date}} | {{num:git.phase.6.prs}} | {{num:git.pr.6.merged_date}} | {{num:git.phase.6.commits.yagmur}} / {{num:git.phase.6.commits.toprak}} |
+| Faz 7 | Hibrit, gerçek sorgular | iki listede | {{num:git.phase.7.first_date}} | {{num:git.phase.7.last_date}} | {{num:git.phase.7.prs}} | {{num:git.pr.7.merged_date}} | {{num:git.phase.7.commits.yagmur}} / {{num:git.phase.7.commits.toprak}} |
+| Faz 8 | Türkçe sorgular | yalnız ikinci listede (isteğe bağlı) | {{num:git.phase.8.first_date}} | {{num:git.phase.8.last_date}} | {{num:git.phase.8.prs}} | {{num:git.pr.8.merged_date}}; {{num:git.pr.9.merged_date}} | {{num:git.phase.8.commits.yagmur}} / {{num:git.phase.8.commits.toprak}} |
+| Faz 9 | Hata analizi | iki listede | {{num:git.phase.9.first_date}} | {{num:git.phase.9.last_date}} | {{num:git.phase.9.prs}} | {{num:git.pr.10.merged_date}} – {{num:git.pr.13.merged_date}} | {{num:git.phase.9.commits.yagmur}} / {{num:git.phase.9.commits.toprak}} |
+| Faz 10 | README, demo, güvenlik denetimi | iki listede | {{num:git.phase.10.first_date}} | {{num:git.phase.10.last_date}} | {{num:git.phase.10.prs}} | {{num:git.pr.14.merged_date}} | {{num:git.phase.10.commits.yagmur}} / {{num:git.phase.10.commits.toprak}} |
+| Faz 11 | Rapor paketi | yalnız ikinci listede | {{num:git.phase.11.first_date}} | {{num:git.phase.11.last_date}} | {{num:git.phase.11.prs}} | {{num:git.pr.15.merged_date}} | {{num:git.phase.11.commits.yagmur}} / {{num:git.phase.11.commits.toprak}} |
+| Faz 12 | Çeviri-sonra-arama | yok | {{num:git.phase.12.first_date}} | {{num:git.phase.12.last_date}} | {{num:git.phase.12.prs}} | {{num:git.pr.16.merged_date}} | {{num:git.phase.12.commits.yagmur}} / {{num:git.phase.12.commits.toprak}} |
+| Faz 13 | Rapor (birleştirilmiş bölümler) | yok | {{num:git.phase.13.first_date}} | {{num:git.phase.13.last_date}} | {{num:git.phase.13.prs}} | {{num:git.pr.17.merged_date}}; {{num:git.pr.18.merged_date}} | {{num:git.phase.13.commits.yagmur}} / {{num:git.phase.13.commits.toprak}} |
+
+Tablo 11. Çalışma takvimi (git geçmişinden; tarihler commit yazarının yerel saatine göre). "Yazılı planda": fazın CLAUDE.md'nin ilk sürümündeki ({{num:git.commit.c612f47}}) ve yeniden başlangıçtaki ({{num:git.commit.f3d0599}}) faz listelerinde bulunup bulunmadığı; iki listede de tarih olmadığından planlanan tarih verilmemiştir. Commit sayılarına birleştirme commit'leri dahil değildir. Faz 13 satırı yalnız birleştirilmiş rapor PR'larını kapsar. Kaynak: git geçmişi (ana dal).
+
+<!-- [P3.1.2] -->
+Ekip üyelerinin katkısına ilişkin git kayıtları Tablo 12'de verilmiştir. Commit dışında kalan işler (test koşusunun ikinci makinede yapılması, Türkçe sorguların son düzeltmesi, hata etiketlerinin doğrulanması) projenin karar günlüğünden alınmıştır.
+
+| Kayıt | Yağmur Demirkaya | Toprak Tahir Omaç |
+|---|---|---|
+| Ana daldaki commit (birleştirme commit'leri hariç) | {{num:git.commits.yagmur}} | {{num:git.commits.toprak}}: Faz 6 test koşusu ({{num:git.commit.94c73a7}}), Türkçe sorguların ikinci yarısının son düzeltmesi ({{num:git.commit.c430001}}), hata etiketlerinin doğrulanması ({{num:git.commit.bb99861}}) |
+| Birleştirilen PR | {{num:git.prs_merged_by.yagmur}} | {{num:git.prs_merged_by.toprak}} |
+| PR incelemesi | fazların çıktıları ekip içinde GitHub dışında incelendi; GitHub'ın inceleme özelliği kullanılmadı | aynı |
+| Commit dışı işler (karar günlüğü) | Türkçe sorguların ilk yarısının okunması (değişiklik yapılmadı); {{num:ea.agree.yagmur.n}} hata örneğinin doğrulanması; test koşusu, istisna ve model denetimi onayları | Faz 6 test koşusu ve makineler arası denetim (Windows, CPU); Türkçe sorguların ikinci yarısının son düzeltmesi ({{num:tr.postedit.changed}} sorgu değiştirildi); {{num:ea.agree.toprak.n}} hata örneğinin doğrulanması |
+
+Tablo 12. Ekip üyelerinin katkısı: git geçmişinden sayılar ve karar günlüğündeki commit dışı işler. Kaynak: git geçmişi (ana dal), CLAUDE.md karar günlüğü, {{num:file.docs_turkish_queries_md}}, {{num:file.docs_error_analysis_md}}.
+
+<!-- [P3.1.3] Anlatı ekip tarafından yazılacak. Tutarlı olması gereken yerler: (1) Tablo 11 ve Tablo 12 (git sayıları); (2) README.md "Team and contributions"; (3) docs/report_pack/planned_vs_actual.md satır 23; (4) docs/report_pack/report_outline_tr.md Ek A; (5) docs/report_pack/ai_disclosure_tr.md madde 3–4; (6) CLAUDE.md karar günlüğü (9 Aralık 2026: iki son düzeltici; 10 Aralık 2026: doğrulayıcılar; 13 Aralık 2026: PR inceleme kaydı) ve §9; (7) PROJE_GUNLUGU.md "Author" satırları (Faz 6: Toprak); (8) docs/turkish_postedit_assignment.csv (esas kayıt; results/turkish_queries.csv'deki translator sütunu değiştirilmedi); (9) docs/error_analysis.md ve results/error_verify_{yagmur,toprak}.csv; (10) Bölüm 5'teki yapay zekâ beyanı. -->
+**İş bölümü.** [EKİP DOLDURACAK: iş bölümü]
 
 ## 3.2 Risk Yönetimi
 
-[Paragraf veya tablo.]
+<!-- [P3.2.1] -->
+Tablo 13'te yalnız proje sırasında gerçekleşen riskler ve bunlara verilen yanıtlar listelenmiştir. Kararların tamamı, gerekçeleriyle birlikte depodaki karar günlüğüne ve proje günlüğüne yazılmıştır.
+
+| Risk | Ne zaman | Ne oldu | Nasıl ele alındı | Kanıt |
+|---|---|---|---|---|
+| Uzak kod çalıştırma | Faz 0 (yeniden başlangıç) | Aday kod modellerinden biri (jina-embeddings) yüklenirken uzak kod çalıştırılmasını (trust_remote_code) gerektiriyordu. | Model çıkarıldı; koda özel model olarak UniXcoder düz transformers kütüphanesiyle kullanıldı. Hiçbir aşamada uzak kod ve veri yükleme betiği çalıştırılmadı. | Karar günlüğü; {{num:file.docs_model_notes_md}} |
+| Yalnız pickle tabanlı ağırlıklar | Faz 5, Faz 12 | UniXcoder ve opus-mt-tr-en modellerinin ana dalında yalnız pickle tabanlı ağırlık dosyaları vardı. | Hub'ın safetensors dönüşüm revizyonları ({{num:model.unixcoder.revision}}, {{num:tts.model_revision}}) kullanıldı; dönüşümler model kartı örneğinin yeniden üretilmesiyle ve pickle açılmadan bayt düzeyinde karşılaştırmayla doğrulandı; ekip onayı alındı. | {{num:file.docs_model_notes_md}}; Bölüm 2.7 |
+| Yoğun modellerde sızıntı | Faz 5 | Her iki yoğun modelin eğitim verisinde CodeSearchNet bulunduğu belirlendi. | Önlenemedi; raporda açıkça belirtildi ve yorumlar buna göre sınırlandı. BM25 bu riskten etkilenmez. | Bölüm 2.3, Bölüm 2.9 |
+| Ayrıştırılamayan kod | Faz 2, Faz 3 | Fonksiyonların bir bölümü (valid {{num:data.valid.parse_fail_share}}, test {{num:data.test.parse_fail_share}}; çoğunlukla eski Python sözdizimi) AST ile ayrıştırılamadı. | Belgelenmiş bir düzenli ifade yedeği kullanıldı ve kullanımı sayıldı (filtrelerden sonra valid {{num:data.valid.regex_fallback_after_filters}}, test {{num:data.test.regex_fallback_after_filters}}). | {{num:file.docs_data_prep_md}}; Tablo 18 |
+| Valid bölümüne aşırı uyum | Faz 4, Faz 5 | BM25 parametresi b ve yoğun modellerin girdi uzunluğu için en iyi değer ızgaranın kenarında çıktı. | Izgaralar ekip kararıyla birer kez genişletildi ve durduruldu; daha kısa girdi uzunluğu denenmedi. | Bölüm 2.5; Tablo 16 |
+| Düşük etiket eşleşmesi | Faz 7 | Gerçek sorgu etiketlerinin valid ve test bölümleriyle eşleşme oranı {{num:real.match_rate_without_train}} kaldı. | Faz durduruldu; ekip kararıyla train bölümü yalnız etiketli fonksiyonları bulmak için okundu ve eşleşme {{num:real.match_rate}} oldu. Sızıntı uyarısı rapora eklendi. | {{num:file.docs_real_queries_md}}; Bölüm 2.6 |
+| Test bölümünün izinsiz kullanılması | Bütün fazlar; Faz 12 | Faz 12 başlatılırken bu faz için yazılı bir son test yetkisi yoktu. | Deney betikleri açık bir son test bayrağı olmadan test bölümünü işlemedi. Faz 12 protokolü önce commit edildi ({{num:git.commit.445ccdd}}), ardından ekipten yetki istendi ve tek koşuya izin verildi. | Karar günlüğü; {{num:file.docs_translate_then_search_md}} |
+| Makineler arası farklar | Faz 6 | Havuz dosyası Windows'ta farklı satır sonlarıyla (CRLF) yazıldı; MPS ve CPU kayan nokta hesapları farklıdır. | İşlenmiş parquet dosyaları bayt düzeyinde, havuz dosyası içerik olarak aynı bulundu; MiniLM sıraları {{num:repro.test_minilm_identical_ranks}}/{{num:repro.test_minilm_n}} sorguda aynı çıktı. | {{num:file.README_md}}; Bölüm 2.7 |
+| Çeviri yönteminin değişmesi | Faz 8 | Türkçe sorgular için planlanan elle çeviri yöntemi uygulanmadı. | Herhangi bir ölçümden önce ekip kararıyla yapay zekâ taslağı ve insan son düzeltmesi yöntemine geçildi; {{num:tr.postedit.identical}}/{{num:tr.n_queries}} sorgunun taslakla aynı kalması sınırlılık olarak raporlandı. | Karar günlüğü; Bölüm 2.9 |
+| Hata analizinde süre | Faz 9 | İki bağımsız etiketçili tasarım süreye sığmadı. | Herhangi bir etiketlemeden önce örneklem {{num:ea.export_n}} örnekten {{num:ea.subset_n}} örneğe indirildi ve yapay zekâ ön etiketli, insan doğrulamalı tasarıma geçildi; uyumun çapalama yanlılığı içerdiği belirtildi. | {{num:file.docs_error_analysis_md}}; Bölüm 2.6 |
+| Veri işleme hatası | Faz 8 | Bir commit ({{num:git.commit.ff423a4}}) çeviri içermiyordu ve kaynak sorgulardan birini yanlışlıkla değiştirmişti. | Değişiklik geri alındı; son düzeltme için diğer sütunları değişmeden tutan, doğrulamalı bir akış eklendi. | Karar günlüğü |
+| Bağımlılık açığı | Faz 10 | Bağımlılık denetimi, dolaylı bağımlılık filelock için güvenlik uyarıları buldu. | Ekip onayıyla paket yükseltildi; sonuçlar değişmedi; denetim sonucu "{{num:repro.pip_audit}}". | {{num:file.docs_audit_md}} |
+| Kişisel veri ve lisans | Faz 9, Faz 10 | Hata analizi dosyaları tam üçüncü taraf kodu içeriyordu ve depo herkese açılacaktı. | Bu dosyalar depoya konmadı, yalnız SHA-256 özetleri kaydedildi; gösterilen örnekler kişisel veri maskelemesinden geçirildi ve kaynak deposuyla verildi. | Bölüm 2.7 |
+
+Tablo 13. Proje sırasında gerçekleşen riskler ve verilen yanıtlar. Karar günlüğü: CLAUDE.md §10; ayrıntılar proje günlüğündedir ({{num:file.PROJE_GUNLUGU_md}}).
 
 ## 3.3 Araştırma Olanakları
 
-[Paragraf veya tablo.]
+<!-- [P3.3.1] -->
+Çalışmada kullanılan donanım, yazılım, veri ve araçlar Tablo 14'te verilmiştir. Bütün deneyler ekip üyelerinin kendi bilgisayarlarında yürütülmüştür; ölçülen çalışma süreleri Ek'te Tablo 20'dedir.
+
+| Olanak | Ayrıntı | Kullanıldığı iş |
+|---|---|---|
+| Bilgisayar | MacBook Air (Apple Silicon), torch MPS | Faz 6 test koşusu dışındaki bütün deneyler, demo |
+| Bilgisayar | Windows bilgisayar (yalnız CPU) | Faz 6 test koşusu ve makineler arası denetim |
+| Bulut | Google Colab (yedek olarak planlandı) | Kullanılmadı |
+| Yazılım | Python {{num:repro.python_minor}}; PyTorch {{num:repro.version.torch}}, transformers {{num:repro.version.transformers}}, sentence-transformers {{num:repro.version.sentence-transformers}}, numpy {{num:repro.version.numpy}}, scipy {{num:repro.version.scipy}}, BM25S {{num:repro.version.bm25s}} (yalnız çapraz denetim), sentencepiece {{num:repro.version.sentencepiece}}, Streamlit {{num:repro.version.streamlit}}; bağımlılık ağacının tamamı requirements-lock.txt dosyasında sabitlenmiştir | Bütün fazlar; lisanslar {{num:file.docs_sources_md}} |
+| Veri | CodeSearchNet Python, Hugging Face Hub (revizyon {{num:data.revision}}); gerçek sorgular ve ilgililik notları, github/CodeSearchNet (commit {{num:real.commit}}) | Bölüm 2.2, Bölüm 2.6 |
+| Modeller | all-MiniLM-L6-v2, unixcoder-base, paraphrase-multilingual-MiniLM-L12-v2, opus-mt-tr-en (sabit revizyonlar) | Tablo 2 |
+| Depo ve iş akışı | GitHub; faz başına bir dal ve bir PR; depo çalışma süresince özeldir, teslimde herkese açılacaktır | Bütün fazlar |
+| Geliştirme aracı | Claude Code (Anthropic) | Kod, belge ve rapor taslakları, Türkçe sorgu taslakları, hata ön etiketleri (Bölüm 5) |
+
+Tablo 14. Araştırma olanakları. Veri ve modeller herkese açık kaynaklardan sabit revizyonlarla indirilmiştir.
 
 # 4. ARAŞTIRMA ÖNERİSİNİN YAYGIN ETKİSİ
 
-[Paragraf veya tablo.]
+<!-- [P4.1] -->
+Tablo 15'te yalnız proje sonunda var olan çıktılar ve bunların sınırları verilmiştir. Çalışmadan bir yayın üretilmemiş ve çıktılar gerçek kullanıcılarla denenmemiştir. Çalışmanın açık bıraktığı sorular Bölüm 2.9'da listelenmiştir.
+
+| Etki türü | Çıktı | Sınır |
+|---|---|---|
+| Bilimsel / Akademik | Bu rapor: hazır yöntemlerin tek bir protokolle karşılaştırılması; sızıntı, docstring ile gerçek sorgu farkı ve tek doğru cevap varsayımı gibi sınırlılıkların açıkça raporlanması | Yayın yapılmamıştır; sonuçlar yalnız CodeSearchNet Python verisi ve bu değerlendirme düzeni için geçerlidir |
+| Araştırma verisi / yazılımı | Teslimde herkese açılacak depo: kod, {{num:repro.tests_collected}} otomatik test, sorgu başına sıraları içeren sonuç dosyaları, sayı kaydı (report/numbers.yaml) ve denetim betiği, Faz 2'den Faz 6'ya kadar olan deneyleri tek komutla yeniden üreten betik | CodeSearchNet verisi lisans nedeniyle depoda yer almaz; betikler veriyi sabit revizyondan indirir |
+| Ekonomik / Sosyal | Yerel çalışan arama demosu: valid havuzunda BM25, MiniLM ve hibrit sonuçları; Türkçe sorgular için yerel çeviri seçeneği (Şekil 4) | Gerçek kullanıcılarla denenmemiştir; ekonomik ya da sosyal etkisi ölçülmemiştir |
+| Araştırmacı yetiştirme | Ders kitabındaki yöntemlerin (ters dizin, BM25, yoğun erişim, RRF, eşleştirilmiş istatistiksel karşılaştırma) gerçek bir veri kümesinde uçtan uca uygulanması; deney kaydı, önceden sabitlenmiş seçim kuralı ve test bölümü disiplini deneyimi | Ölçülmüş bir çıktı değildir |
+
+Tablo 15. Araştırmanın yaygın etkisi: proje sonunda var olan çıktılar.
 
 # 5. BELİRTMEK İSTEDİĞİNİZ DİĞER KONULAR
 
-[Paragraf metni.]
+<!-- [P5.1] -->
+**Depo.** Kod, testler, sonuç dosyaları, proje günlüğü ve bu raporun kaynağı https://github.com/yagmurdemirkaya/nlp-code-search adresindeki depodadır. Depo çalışma süresince özel tutulmuş olup teslimde herkese açılacaktır. Sonuçların yeniden üretilmesi için gereken adımlar depodaki README dosyasında verilmiştir.
+
+<!-- [P5.2] -->
+**Lisanslar.** CodeSearchNet'in Hugging Face Hub kartındaki lisans alanı "other" olarak belirtilmiştir: her örnek kendi kaynak deposunun lisansını taşır. Bu nedenle veri depoya konmamış ve yeniden dağıtılmamıştır; betikler veriyi sabit revizyondan indirmektedir. Gerçek sorgular ve ilgililik notları MIT lisanslı github/CodeSearchNet deposundan alınmıştır. Kullanılan dört model Apache-2.0 lisanslıdır (Tablo 2). UniXcoder'ın resmî kullanımındaki girdi biçimi ve ortalama havuzlama MIT lisanslı CodeBERT deposundan yeniden yazılmış (kopyalanmamış), Apache Lucene'in İngilizce durak sözcük listesi (Apache-2.0) kopyalanmıştır. Proje kodu MIT lisansıyla yayımlanmaktadır. Ayrıntılar {{num:file.docs_sources_md}} dosyasındadır.
+
+<!-- [P5.3] -->
+**Üretken yapay zekâ kullanım beyanı.** Projede Claude Code (Anthropic) bir geliştirme aracı olarak kullanılmıştır. Kod, ekip kararları ve proje talimat dosyasında kayıtlı kurallar altında Claude Code ile yazılmıştır; ana daldaki {{num:git.n_commits}} commit'ten {{num:git.n_commits_claude_coauthor}} tanesi Claude'u ortak yazar olarak belirtmektedir. Belge taslakları (docs/ klasörü, proje günlüğü ve hata analizi yorumunun taslağı) Claude Code ile hazırlanmıştır. Türkçe sorguların taslakları yapay zekâ tarafından üretilmiş ve ekip üyelerince okunup düzeltilmiştir ({{num:tr.postedit.identical}}/{{num:tr.n_queries}} sorgu taslakla aynı kalmıştır). Hata analizi örneklerinin ön etiketleri yapay zekâ tarafından atanmış ve ekip üyelerince doğrulanmıştır ({{num:ea.agree.count}}/{{num:ea.agree.n}} örnekte ön etiket korunmuştur). Bu rapor yapay zekâ yardımıyla taslak olarak hazırlanmış ve ekip tarafından doğrulanmıştır. Rapordaki bütün sayılar sonuç dosyalarından otomatik olarak yeniden türetilen sayı kaydından alınmış ve makine ile denetlenmiştir; hiçbir ölçüt elle yazılmamıştır. Deney tasarımı, seçim kuralları, istisnalar ve onaylar, Türkçe sorguların son düzeltmesi, hata etiketlerinin doğrulanması ve metinlerin son okuması ekibe aittir.
 
 ## Görseller
 
-[Görsel ve Small Note açıklaması.]
+<!-- [P5.4] -->
+[ŞEKİL: demo ekran görüntüsü — ekip ekleyecek]
+
+Şekil 4. Yerel çalışan arama demosu: valid havuzunda BM25 (c), MiniLM ve hibrit için ilk {{num:param.top_k}} sonuç; Türkçe sorgular için yerel çeviri seçeneği. Kod düz metin olarak, kişisel veri maskelemesinden geçirilmiş biçimde ve kaynak deposuyla birlikte gösterilmektedir.
 
 # 6. EKLER
 
-[Paragraf metni.]
+<!-- [P6.1] -->
+Ana metinde atıf yapılan ek tablolar aşağıda verilmiştir. Rapordaki her sayının kaynak dosyası ve alanı report/numbers.yaml dosyasında kayıtlıdır.
+
+| k1 \ b | b = {{num:param.grid.b.0.5}} | b = {{num:param.grid.b.0.75}} | b = {{num:param.grid.b.0.9}} | b = {{num:param.grid.b.1.0}} |
+|---|---|---|---|---|
+| k1 = {{num:param.grid.k1.0.9}} | {{num:valid.bm25.grid.k1_0.9.b_0.5.mrr10}} | {{num:valid.bm25.grid.k1_0.9.b_0.75.mrr10}} | {{num:valid.bm25.grid.k1_0.9.b_0.9.mrr10}} | {{num:valid.bm25.grid.k1_0.9.b_1.0.mrr10}} |
+| k1 = {{num:param.grid.k1.1.2}} | {{num:valid.bm25.grid.k1_1.2.b_0.5.mrr10}} | {{num:valid.bm25.grid.k1_1.2.b_0.75.mrr10}} | {{num:valid.bm25.grid.k1_1.2.b_0.9.mrr10}} | {{num:valid.bm25.grid.k1_1.2.b_1.0.mrr10}} |
+| k1 = {{num:param.grid.k1.1.5}} | {{num:valid.bm25.grid.k1_1.5.b_0.5.mrr10}} | {{num:valid.bm25.grid.k1_1.5.b_0.75.mrr10}} | {{num:valid.bm25.grid.k1_1.5.b_0.9.mrr10}} | {{num:valid.bm25.grid.k1_1.5.b_1.0.mrr10}} (seçildi) |
+| k1 = {{num:param.grid.k1.2.0}} | {{num:valid.bm25.grid.k1_2.0.b_0.5.mrr10}} | {{num:valid.bm25.grid.k1_2.0.b_0.75.mrr10}} | {{num:valid.bm25.grid.k1_2.0.b_0.9.mrr10}} | {{num:valid.bm25.grid.k1_2.0.b_1.0.mrr10}} |
+
+Tablo 16. BM25 (c) için k1 × b ızgarası: valid bölümü, tam havuz ({{num:valid.n_queries}} sorgu), Robertson IDF, MRR@10. b = {{num:param.grid.b.1.0}} sütunu, en iyi değerin ızgaranın kenarında çıkması üzerine ekip kararıyla eklenmiştir. Kaynak: {{num:file.20261106_001239_bm25_valid_phase4_summary_json}}, {{num:file.20261106_001725_bm25_valid_b_extension_summary_json}}.
+
+| Yöntem | Havuz | MRR@10 | Recall@1 | Recall@5 | Recall@10 |
+|---|---|---|---|---|---|
+| BM25 (a) | {{num:data.pool.1k}} | {{num:test.1k.bm25_a.mrr10}} | {{num:test.1k.bm25_a.r1}} | {{num:test.1k.bm25_a.r5}} | {{num:test.1k.bm25_a.r10}} |
+| BM25 (a) | {{num:data.pool.5k}} | {{num:test.5k.bm25_a.mrr10}} | {{num:test.5k.bm25_a.r1}} | {{num:test.5k.bm25_a.r5}} | {{num:test.5k.bm25_a.r10}} |
+| BM25 (a) | {{num:test.n_queries}} | {{num:test.full.bm25_a.mrr10}} | {{num:test.full.bm25_a.r1}} | {{num:test.full.bm25_a.r5}} | {{num:test.full.bm25_a.r10}} |
+| BM25 (c) | {{num:data.pool.1k}} | {{num:test.1k.bm25_c.mrr10}} | {{num:test.1k.bm25_c.r1}} | {{num:test.1k.bm25_c.r5}} | {{num:test.1k.bm25_c.r10}} |
+| BM25 (c) | {{num:data.pool.5k}} | {{num:test.5k.bm25_c.mrr10}} | {{num:test.5k.bm25_c.r1}} | {{num:test.5k.bm25_c.r5}} | {{num:test.5k.bm25_c.r10}} |
+| BM25 (c) | {{num:test.n_queries}} | {{num:test.full.bm25_c.mrr10}} | {{num:test.full.bm25_c.r1}} | {{num:test.full.bm25_c.r5}} | {{num:test.full.bm25_c.r10}} |
+| MiniLM | {{num:data.pool.1k}} | {{num:test.1k.minilm.mrr10}} | {{num:test.1k.minilm.r1}} | {{num:test.1k.minilm.r5}} | {{num:test.1k.minilm.r10}} |
+| MiniLM | {{num:data.pool.5k}} | {{num:test.5k.minilm.mrr10}} | {{num:test.5k.minilm.r1}} | {{num:test.5k.minilm.r5}} | {{num:test.5k.minilm.r10}} |
+| MiniLM | {{num:test.n_queries}} | {{num:test.full.minilm.mrr10}} | {{num:test.full.minilm.r1}} | {{num:test.full.minilm.r5}} | {{num:test.full.minilm.r10}} |
+| UniXcoder | {{num:data.pool.1k}} | {{num:test.1k.unixcoder.mrr10}} | {{num:test.1k.unixcoder.r1}} | {{num:test.1k.unixcoder.r5}} | {{num:test.1k.unixcoder.r10}} |
+| UniXcoder | {{num:data.pool.5k}} | {{num:test.5k.unixcoder.mrr10}} | {{num:test.5k.unixcoder.r1}} | {{num:test.5k.unixcoder.r5}} | {{num:test.5k.unixcoder.r10}} |
+| UniXcoder | {{num:test.n_queries}} | {{num:test.full.unixcoder.mrr10}} | {{num:test.full.unixcoder.r1}} | {{num:test.full.unixcoder.r5}} | {{num:test.full.unixcoder.r10}} |
+
+Tablo 17. Test bölümü, iç içe havuzlar (tohum {{num:stat.seed}}): havuz büyüklüğüne göre sonuçlar. Her havuzun sorguları yalnız o havuzdaki fonksiyonlardır; BM25 her havuzda yeniden dizinlenmiş, yoğun gömmeler tam havuz için bir kez hesaplanıp kullanılmıştır. Küçük havuzlarda GA hesaplanmamıştır. Kaynak: {{num:file.20261117_160327_final_test_summary_json}}.
+
+| Ölçüt | Valid | Test |
+|---|---|---|
+| Ham veride docstring ilk paragrafının ortanca sözcük sayısı | {{num:data.valid.first_par_words_median}} | {{num:data.test.first_par_words_median}} |
+| Docstring alanında dizgi öneki ya da tırnak kalıntısı bulunan kayıt | {{num:data.valid.docstring_prefix}} ({{num:data.valid.docstring_prefix_share}}) | {{num:data.test.docstring_prefix}} ({{num:data.test.docstring_prefix_share}}) |
+| AST ile ayrıştırılamayan fonksiyon | {{num:data.valid.parse_fail}} ({{num:data.valid.parse_fail_share}}) | {{num:data.test.parse_fail}} ({{num:data.test.parse_fail_share}}) |
+| Düzenli ifade yedeğiyle işlenen fonksiyon (filtrelerden önce / sonra) | {{num:data.valid.regex_fallback}} / {{num:data.valid.regex_fallback_after_filters}} | {{num:data.test.regex_fallback}} / {{num:data.test.regex_fallback_after_filters}} |
+| Docstring'i fonksiyon docstring'i olarak bulunamayan (AST; kullanılamaz sayıldı) | {{num:data.valid.ast_none}} | {{num:data.test.ast_none}} |
+| İlk dil kuralıyla (Latin dışı pay > {{num:data.lang_threshold_v1}}, URL'ler dahil) çıkarılan sorgu | {{num:data.valid.lang_removed_v1}} | {{num:data.test.lang_removed_v1}} |
+| Son dil kuralının (URL'ler çıkarılmış, pay > {{num:data.lang_threshold}}) ek olarak çıkardığı sorgu | {{num:data.valid.lang_newly_removed}} | {{num:data.test.lang_newly_removed}} |
+| Sorgu sözcüklerinin kodda bulunma oranı (docstring silinmeden önce / sonra) | {{num:data.valid.overlap_before}} / {{num:data.valid.overlap_after}} | {{num:data.test.overlap_before}} / {{num:data.test.overlap_after}} |
+| Sorgunun silme sonrasında kendi kodunda birebir geçtiği fonksiyon (tutuldu) | {{num:data.valid.query_in_code_after}} | {{num:data.test.query_in_code_after}} |
+
+Tablo 18. Önişleme ayrıntıları (filtre adımlarının sayıları Tablo 1'dedir). Kaynak: {{num:file.20261105_232739_data_stats_json}}, {{num:file.20261105_235821_prepare_data_json}}, {{num:file.docs_data_prep_md}}.
+
+| Kategori | Tanım | Bu kategori sayılmaz, eğer |
+|---|---|---|
+| Docstring kodu tarif etmiyor | Sorgu fonksiyonun davranışını tarif etmiyor: başka bir şeyi anlatıyor (kopyalanmış ya da eskimiş docstring), sınıfı ya da modülü anlatıyor, yalnız bir yan ayrıntıyı, bir yapılacak iş ya da kullanımdan kaldırma notunu, bir göndermeyi ya da biçim kalıntısını içeriyor. | Tarif doğru, yalnız kısa ya da genelse (belirsiz ya da kısa sorgu) |
+| Eşdeğer fonksiyon döndürüldü | Başarısız yöntemin doğru fonksiyondan daha üste koyduğu fonksiyonlardan en az biri aynı işi yapıyor (başka depoya kopyalanmış ya da az değiştirilmiş kod, aynı davranışın başka bir uygulaması). Tek doğru cevaplı değerlendirmede hata sayılır, ancak kullanıcı memnun olurdu. | Döndürülen fonksiyon yalnız konu ya da ad olarak benziyor, başka bir iş yapıyorsa |
+| Belirsiz ya da kısa sorgu | Sorgu fonksiyonu doğru tarif ediyor, ancak onu ilk sonuçlardaki farklı fonksiyonlardan ayıramayacak kadar kısa, genel ya da sorguda bulunmayan bir bağlama bağlı. | Döndürülen fonksiyonlar aynı işi yapıyorsa ya da sorgu kod için yanlışsa |
+| Kesilen uzun fonksiyon (yalnız yoğun modeller) | Belge {{num:param.max_len}} token sınırında kesilmiş ve sorguyla eşleşen terimler ya da mantık yalnız kesilen bölümde yer alıyor; görünen kısım fonksiyonun amacını göstermiyor. | Ad ve ilk satırlar sorguyla zaten eşleşiyorsa ya da başarısız yöntem yalnız BM25 ise |
+| Yanıltıcı fonksiyon adı | Doğru fonksiyonun adı bilgi vermiyor ya da başka bir amaca işaret ediyor, veya yanlış bir fonksiyon esas olarak adı sorgu sözcükleriyle eşleştiği için üste çıkmış. | Ad sorgu sözcüklerinin yalnız eş anlamlısıysa ya da yanlış fonksiyon gerçekten aynı işi yapıyorsa |
+| Sözcük uyuşmazlığı | Sorgu yeterince belirli ve doğru, ancak sözcükleri koddaki sözcüklerden (tanımlayıcılar, dizgiler, yorumlar) farklı: eş anlamlılar, kısaltmalar, başka sözlerle anlatım ya da düşük düzeyli kodun alan düzeyinde tarifi. | Ad yanıltıcıysa ya da sorgu fazla genelse |
+| Diğer | Ana neden yukarıdakilerin hiçbirine uymuyor (ör. sözcükleme kalıntısı, eşleşecek bir şey içermeyen çok kısa kod, İngilizce olmayan sorgu); nedeni kısa bir notla yazılır. | – |
+
+Tablo 19. Hata analizi kategorileri. Satırlar etiketlemede uygulanan karar sırasıyla verilmiştir: bir örneğe ilk uyan kategori atanır ve her örnek yalnız bir ana nedenle etiketlenir. Kaynak: {{num:file.docs_error_labeling_guide_md}} (özetlenerek çevrilmiştir).
+
+| İş | Süre | Tek sorgu süresi |
+|---|---|---|
+| BM25 (c): dizin oluşturma (CPU) | {{num:valid.bm25.timing.index_c_s}} s | {{num:valid.bm25.timing.query_c_median_ms}} ms (ortanca) |
+| MiniLM ({{num:param.max_len}} token): bütün belgelerin gömülmesi (MPS) | {{num:valid.minilm.embed_code_s}} s | {{num:valid.minilm.single_query_ms}} ms (ortalama) |
+| UniXcoder ({{num:param.max_len}} token): bütün belgelerin gömülmesi (MPS) | {{num:valid.unixcoder.embed_code_s}} s | {{num:valid.unixcoder.single_query_ms}} ms (ortalama) |
+| opus-mt-tr-en: {{num:tr.n_queries}} Türkçe sorgunun çevrilmesi (CPU, test bölümü deneyi) | {{num:tts.translate_s}} s | – |
+
+Tablo 20. Ölçülen çalışma süreleri, MacBook Air (Apple Silicon). Dizin ve gömme süreleri valid bölümünün tam havuzu ({{num:valid.n_queries}} fonksiyon) içindir. Tek sorgu süresi BM25'te sözcükleme, skorlama ve ilk {{num:param.top_k}} sonucun seçimini, yoğun modellerde sorgunun kodlanmasını ve aramayı kapsar. Ana test koşusu başka bir makinede yapıldığından test süreleri karşılaştırılabilir değildir ve verilmemiştir. Kaynak: {{num:file.20261106_001239_bm25_valid_phase4_summary_json}}, {{num:file.20261106_124240_dense_valid_len_extension_summary_json}}, {{num:file.20261213_130130_translate_then_search_summary_json}}.
 
 # KAYNAKLAR
 
@@ -375,6 +577,8 @@ Tablo 10. Hata analizi: {{num:ea.subset_n}} başarısızlık örneğinin (grup b
 {{ref:cormack2009}}
 
 {{ref:efron1993}}
+
+{{ref:feng2020}}
 
 {{ref:guo2022}}
 
