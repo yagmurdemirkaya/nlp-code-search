@@ -40,7 +40,15 @@ Bu çalışmada doğal dille kod arama görevi ele alınmıştır: kısa bir İn
 **Öncelikli alanlarla ilişki.** Çalışma yapay zekâ ve doğal dil işleme ile yazılım mühendisliğinin kesişiminde yer almaktadır. Kod arama, geliştiricilerin var olan kodu bulma ve yeniden kullanma çabasını azaltmayı amaçlayan bir araçtır; bu çalışmada geliştirici verimliliği değil, yalnız erişim başarısı ölçülmüştür. Türkçe sorgu deneyleri, Türkçe konuşan geliştiricilerin ağırlıklı olarak İngilizce belgelenmiş kod kaynaklarına erişimine ve Türkçe dil teknolojilerine ilişkin küçük ölçekli bir ölçüm sunmaktadır.
 
 <!-- [P1.1.5] Faz 13d: AR listesi 2.1'den taşındı; ifadeler Faz 13c'deki gibidir. -->
-**Araştırma soruları.** Hipotez yerine Bölüm 1.1'in sonunda verilen araştırma soruları (AR1–AR7) yanıtlanmıştır.
+**Araştırma soruları.** Hipotez yerine aşağıdaki araştırma soruları (AR) tanımlanmıştır:
+
+- **AR1.** Sözcüksel erişim (lexical retrieval) yöntemi BM25, hazır gömmelere (embedding) dayanan yoğun vektör tabanlı erişimle (dense retrieval; genel amaçlı MiniLM ve koda özel UniXcoder) karşılaştırıldığında test bölümünde nasıl bir başarım gösterir?
+- **AR2.** Koda duyarlı sözcükleme (tokenization) BM25'i ne ölçüde iyileştirir?
+- **AR3.** Havuz büyüklüğü, sorgu ve kod uzunluğu ile girdinin kesilmesi (truncation) sonuçları nasıl etkiler?
+- **AR4.** BM25 ve MiniLM sıralamalarının karşılıklı sıra füzyonu (Reciprocal Rank Fusion, RRF) ile birleştirilmesi kazanç sağlar mı?
+- **AR5.** Docstring sorgularıyla elde edilen sıralama gerçek kullanıcı sorgularında korunur mu?
+- **AR6.** Türkçe sorgularda yöntemlerin başarımı ne kadar düşer ve yerel makine çevirisi (machine translation) bu açığın ne kadarını kapatır?
+- **AR7.** Yöntemler hangi tür sorgularda başarısız olur?
 
 # 1.2 AMAÇ VE HEDEFLER
 
@@ -89,15 +97,7 @@ Bu bölümde önce görev, veri, yöntemler, deney düzeni ve ek deneyler anlat�
 Çalışmada doğal dille kod arama (natural-language code search) görevi ele alınmıştır. Girdi kısa bir İngilizce doğal dil sorgusu, çıktı ise bir aday havuzundaki (candidate pool) Python fonksiyonlarının ilgiye göre sıralanmış ilk {{num:param.top_k}} sonucudur. Sorgu, bir fonksiyonun docstring'inden (Python'da fonksiyonun başına yazılan belgeleme metni) türetilmiş ve o sorgunun tek doğru cevabı docstring'in ait olduğu fonksiyon kabul edilmiştir (tek doğru cevap varsayımı, single-correct-answer assumption). Filtrelenmiş bir veri bölümündeki her fonksiyon hem aday hem sorgu olarak kullanılmıştır; aday havuzu doğrulama bölümünde {{num:data.valid.final}}, test bölümünde {{num:data.test.final}} fonksiyondan oluşmaktadır. Doğru fonksiyon ilk {{num:param.top_k}} sonuç arasında yer almadığında o sorgunun karşılıklı sırası (reciprocal rank) sıfır sayılmış ve sorgu ortalamada tutulmuştur.
 
 <!-- [P2.1.2] -->
-Kapsam yalnız Python dilini, fonksiyon düzeyindeki aramayı ve İngilizce sorguları içermektedir; Türkçe sorgular ek deney olarak değerlendirilmiştir. Hiçbir model eğitilmemiş ya da ince ayar (fine-tuning) ile uyarlanmamış, önceden eğitilmiş modeller dondurulmuş öznitelik çıkarıcılar (frozen feature extractors) olarak kullanılmıştır (ders kitabı §11.6). Hipotez yerine aşağıdaki araştırma soruları (AR) tanımlanmıştır:
-
-- **AR1.** Sözcüksel erişim (lexical retrieval) yöntemi BM25, hazır gömmelere (embedding) dayanan yoğun vektör tabanlı erişimle (dense retrieval; genel amaçlı MiniLM ve koda özel UniXcoder) karşılaştırıldığında test bölümünde nasıl bir başarım gösterir?
-- **AR2.** Koda duyarlı sözcükleme (tokenization) BM25'i ne ölçüde iyileştirir?
-- **AR3.** Havuz büyüklüğü, sorgu ve kod uzunluğu ile girdinin kesilmesi (truncation) sonuçları nasıl etkiler?
-- **AR4.** BM25 ve MiniLM sıralamalarının karşılıklı sıra füzyonu (Reciprocal Rank Fusion, RRF) ile birleştirilmesi kazanç sağlar mı?
-- **AR5.** Docstring sorgularıyla elde edilen sıralama gerçek kullanıcı sorgularında korunur mu?
-- **AR6.** Türkçe sorgularda yöntemlerin başarımı ne kadar düşer ve yerel makine çevirisi (machine translation) bu açığın ne kadarını kapatır?
-- **AR7.** Yöntemler hangi tür sorgularda başarısız olur?
+Kapsam yalnız Python dilini, fonksiyon düzeyindeki aramayı ve İngilizce sorguları içermektedir; Türkçe sorgular ek deney olarak değerlendirilmiştir. Hiçbir model eğitilmemiş ya da ince ayar (fine-tuning) ile uyarlanmamış, önceden eğitilmiş modeller dondurulmuş öznitelik çıkarıcılar (frozen feature extractors) olarak kullanılmıştır (ders kitabı §11.6). Hipotez yerine Bölüm 1.1'in sonunda verilen araştırma soruları (AR1–AR7) yanıtlanmıştır.
 
 ## 2.2 Veri ve Önişleme
 
