@@ -11,7 +11,7 @@ Biçim: şablondaki kaynak biçimi — `Soyad, A., Soyad, B. Yıl. "Başlık", Y
 
 - `rapor.md`'de atıf `{{cite:anahtar}}` → "(Etiket)", birden çok atıf `{{cite:a;b}}` → "(Etiket A; Etiket B)", anlatı içinde `{{citet:anahtar}}` → "Soyad vd. (Yıl)". KAYNAKLAR bölümünde her girdi ayrı paragrafta `{{ref:anahtar}}` olarak yazılır ve künye satırıyla değiştirilir.
 - `python -m report.check_numbers` denetler: metinde atıf yapılan her anahtar bu dosyada var; KAYNAKLAR'daki girdiler ile metinde atıf yapılanlar birebir aynı; KAYNAKLAR künyeye göre alfabetik; atıf yapılan her girdinin durumu `verified`.
-- Durum: `verified` = ekip tarafından 13 Aralık 2026'da ACL Anthology, yayıncı sayfaları, DOI kayıtları ve arXiv ile karşılaştırıldı (OPUS-MT: aynı gün ACL Anthology). `TO VERIFY` = henüz doğrulanmadı; atıf yapılırsa denetim başarısız olur. `PENDING` = bilgi bekleniyor.
+- Durum: `verified` = ekip tarafından 13 Aralık 2026'da (digrazia2023, gu2018, karpukhin2020: 18 Aralık 2026) ACL Anthology, yayıncı sayfaları, DOI kayıtları ve arXiv ile karşılaştırıldı (OPUS-MT: aynı gün ACL Anthology). `TO VERIFY` = henüz doğrulanmadı; atıf yapılırsa denetim başarısız olur. `PENDING` = bilgi bekleniyor.
 - `- ` ile başlayan satırlar nottur (raporda kullanılmaz).
 
 ## A. Makaleler ve kitaplar
@@ -24,6 +24,10 @@ Cohen, J. 1960. "A coefficient of agreement for nominal scales", Educational and
 Cormack, G. V., Clarke, C. L. A., Büttcher, S. 2009. "Reciprocal rank fusion outperforms Condorcet and individual rank learning methods", Proceedings of the 32nd International ACM SIGIR Conference on Research and Development in Information Retrieval, 758–759. DOI: 10.1145/1571941.1572114.
 - Raporda: 2.3 (RRF).
 
+### digrazia2023 | Di Grazia ve Pradel, 2023 | verified
+Di Grazia, L., Pradel, M. 2023. "Code search: A survey of techniques for finding code", ACM Computing Surveys, 55(11), 220:1–220:31. DOI: 10.1145/3565971.
+- Raporda: 1.1 (alan derlemesi; sözcük uyuşmazlığı temel güçlük). Ekip tarafından 18 Aralık 2026'da ACL Anthology, DBLP ve Crossref ile doğrulandı. Soyadı "Di Grazia".
+
 ### textbook | [KÜNYE HOCAYA SORULACAK] | PENDING
 [Ders kitabı] Doğal Dil İşleme. [KÜNYE HOCAYA SORULACAK]
 - Raporda: 1.1, 2.2–2.4, 2.8. Künye öğretim üyesine sorulacak.
@@ -35,6 +39,10 @@ Efron, B., Tibshirani, R. J. 1993. An Introduction to the Bootstrap. Chapman & H
 ### feng2020 | Feng vd., 2020 | verified
 Feng, Z., Guo, D., Tang, D., Duan, N., Feng, X., Gong, M., Shou, L., Qin, B., Liu, T., Jiang, D., Zhou, M. 2020. "CodeBERT: A pre-trained model for programming and natural languages", Findings of the Association for Computational Linguistics: EMNLP 2020, 1536–1547. DOI: 10.18653/v1/2020.findings-emnlp.139.
 - Raporda: 1.1 (ilgili çalışmalar).
+
+### gu2018 | Gu vd., 2018 | verified
+Gu, X., Zhang, H., Kim, S. 2018. "Deep code search", Proceedings of the 40th International Conference on Software Engineering (ICSE 2018), 933–944. DOI: 10.1145/3180155.3180167.
+- Raporda: 1.1 (erken sinirsel kod arama, ortak gömme uzayı). Doğrulama: 18 Aralık 2026 (DBLP, Crossref).
 
 ### guo2022 | Guo vd., 2022 | verified
 Guo, D., Lu, S., Duan, N., Wang, Y., Zhou, M., Yin, J. 2022. "UniXcoder: Unified cross-modal pre-training for code representation", Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), 7212–7225. DOI: 10.18653/v1/2022.acl-long.499.
@@ -51,6 +59,10 @@ Järvelin, K., Kekäläinen, J. 2002. "Cumulated gain-based evaluation of IR tec
 ### kamphuis2020 | Kamphuis vd., 2020 | verified
 Kamphuis, C., de Vries, A. P., Boytsov, L., Lin, J. 2020. "Which BM25 do you mean? A large-scale reproducibility study of scoring variants", Advances in Information Retrieval (ECIR 2020), LNCS 12036, 28–34. DOI: 10.1007/978-3-030-45442-5_4.
 - Raporda: 2.3, 2.5 (IDF türleri).
+
+### karpukhin2020 | Karpukhin vd., 2020 | verified
+Karpukhin, V., Oğuz, B., Min, S., Lewis, P., Wu, L., Edunov, S., Chen, D., Yih, W.-t. 2020. "Dense passage retrieval for open-domain question answering", Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP), 6769–6781. DOI: 10.18653/v1/2020.emnlp-main.550.
+- Raporda: 1.1 (açık alan soru yanıtlamada eğitilmiş yoğun erişim BM25'i geçti). Doğrulama: 18 Aralık 2026 (ACL Anthology, Crossref).
 
 ### lu2024 | Lù, 2024 | verified
 Lù, X. H. 2024. "BM25S: Orders of magnitude faster lexical search via eager sparse scoring", arXiv:2407.03618. DOI: 10.48550/arXiv.2407.03618.

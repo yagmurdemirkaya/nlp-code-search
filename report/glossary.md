@@ -73,6 +73,8 @@ Raporda ilk kullanımda Türkçe terim, parantez içinde İngilizce karşılığ
 | çalışma takvimi; yazılı plan | work schedule; written plan | yazılı planda / yazılı plan yok | P3.1.1, Tablo 11 |
 | yaygın etki | broader impact | yaygın etki | 4 (şablon başlığı) |
 | üretken yapay zekâ | generative AI | üretken yapay zekâ | P5.3 |
+| açık alan soru yanıtlama | open-domain question answering | açık alan soru yanıtlama | P1.1.2 |
+| sinirsel (kod arama) | neural (code search) | sinirsel | P1.1.2 |
 
 Kısaltmalar: EN = özgün İngilizce sorgu; TR = kod karışık Türkçe sorgu; TR→EN = Türkçe sorgunun yerel makine çevirisi. Yöntem adları (BM25 (a), BM25 (c), MiniLM, UniXcoder, hibrit) çevrilmez.
 

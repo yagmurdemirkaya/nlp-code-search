@@ -63,7 +63,7 @@ git:
     '12':
       prs: [16]
     '13':
-      prs: [17, 18]
+      prs: [17, 18, 19]
 allowlist:
 - {pattern: 'BM25S?\b', why: 'method name (BM25, BM25S)'}
 - {pattern: \bk1\b, why: BM25 parameter name}
@@ -4212,6 +4212,20 @@ numbers:
   - MRR@10
   - diff
   rule: sdec3
+- id: cmp.tr.minilm.tr_vs_en.mrr10_drop
+  value: 0,383
+  source: results/20261209_214521_turkish_test_summary.json
+  op: diff
+  keys:
+  - - metrics
+    - minilm_en
+    - MRR@10
+  - - metrics
+    - minilm_tr
+    - MRR@10
+  rule: dec3
+  note: absolute TR − EN drop (EN − TR) of MiniLM MRR@10; equals −cmp.tr.minilm.tr_vs_en.mrr10 (paired
+    means)
 - id: cmp.tr.minilm.tr_vs_en.mrr10_ci
   value: '[−0,472; −0,286]'
   source: results/20261209_214521_turkish_test_summary.json
@@ -5627,6 +5641,16 @@ numbers:
   source: results/20261213_130130_translate_then_search_summary.json
   key: [gap_closed, results, minilm, MRR@10]
   rule: dec2
+- id: tts.gap_closed.minilm.mrr10_pct
+  value: '%77'
+  source: results/20261213_130130_translate_then_search_summary.json
+  key:
+  - gap_closed
+  - results
+  - minilm
+  - MRR@10
+  rule: pct0
+  note: same value as tts.gap_closed.minilm.mrr10, percent format (Özet)
 - id: tts.gap_closed.minilm.r10
   value: 0,85
   source: results/20261213_130130_translate_then_search_summary.json
@@ -6274,6 +6298,21 @@ numbers:
   source: results/20261210_140950_error_analysis_verification.json
   key: [agreement, per_group, both_fail, n]
   rule: int
+- id: ea.changed.both_fail
+  value: '4'
+  source: results/20261210_140950_error_analysis_verification.json
+  op: diff
+  keys:
+  - - agreement
+    - per_group
+    - both_fail
+    - n
+  - - agreement
+    - per_group
+    - both_fail
+    - agree
+  rule: int
+  note: labels changed by the verifier in the both-fail group
 - id: ea.kappa
   value: 0,895
   source: results/20261210_140950_error_analysis_verification.json
@@ -6352,7 +6391,7 @@ numbers:
   key: [agreement_with_earlier_run, n_identical_ranks]
   rule: int
 - id: repro.tests_collected
-  value: '498'
+  value: '499'
   source: pytest
   key: [collected]
   rule: int
@@ -6476,18 +6515,18 @@ numbers:
 - {id: file.src_translate_py, value: src/translate.py, source: src/translate.py, op: exists, rule: str}
 - {id: file.src_privacy_py, value: src/privacy.py, source: src/privacy.py, op: exists, rule: str}
 - id: git.n_prs_merged
-  value: '18'
+  value: '19'
   source: git
   key: [n_prs_merged]
   rule: int
 - id: git.n_commits
-  value: '52'
+  value: '54'
   source: git
   key: [n_commits]
   rule: int
   note: non-merge commits on main
 - id: git.n_commits_claude_coauthor
-  value: '48'
+  value: '50'
   source: git
   key: [n_commits_with_coauthor, Claude]
   rule: int
@@ -7148,6 +7187,29 @@ numbers:
   - 18
   - merged_date
   rule: date
+- id: git.head.hash
+  value: '6afc482'
+  source: git
+  key:
+  - head
+  - hash
+  rule: short7
+  note: 'tip of main: the commit the git counts are taken at; refresh with --refresh-git'
+- id: git.head.date
+  value: '18.12.2026'
+  source: git
+  key:
+  - head
+  - date
+  rule: date
+- id: git.pr.19.merged_date
+  value: 18.12.2026
+  source: git
+  key:
+  - pr
+  - 19
+  - merged_date
+  rule: date
 - id: git.phase.0.first_date
   value: 30.10.2026
   source: git
@@ -7547,7 +7609,7 @@ numbers:
   - first_date
   rule: date
 - id: git.phase.13.last_date
-  value: 13.12.2026
+  value: '18.12.2026'
   source: git
   key:
   - phase
@@ -7555,7 +7617,7 @@ numbers:
   - last_date
   rule: date
 - id: git.phase.13.n_commits
-  value: '6'
+  value: '8'
   source: git
   key:
   - phase
@@ -7563,7 +7625,7 @@ numbers:
   - n_commits
   rule: int
 - id: git.phase.13.prs
-  value: '#17, #18'
+  value: '#17, #18, #19'
   source: git
   key:
   - phase
@@ -7571,7 +7633,7 @@ numbers:
   - prs
   rule: str
 - id: git.phase.13.commits.yagmur
-  value: '6'
+  value: '8'
   source: git
   key:
   - phase
@@ -7589,7 +7651,7 @@ numbers:
   - Toprak Tahir Omaç
   rule: int
 - id: git.prs_merged_by.yagmur
-  value: '18'
+  value: '19'
   source: git
   key:
   - prs_merged_by
@@ -7603,7 +7665,7 @@ numbers:
   - Toprak Tahir Omaç
   rule: int
 - id: git.commits.yagmur
-  value: '49'
+  value: '51'
   source: git
   key: [commits_by, Yağmur Demirkaya]
   rule: int
