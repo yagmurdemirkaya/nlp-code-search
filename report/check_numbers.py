@@ -13,6 +13,9 @@ This module
     covered by the registry's explicit ``allowlist``;
 (d) checks citations against report/references.md (see :func:`check_citations`);
 (e) counts the words of the rendered ÖZET and fails outside the template's 25–450 limit;
+(f) lists the open team placeholders (`OPEN_TEAM_PLACEHOLDERS`) and fails on any other
+    placeholder marker (``[EKİP``, ``[ŞEKİL``, ``[KÜNYE``, ``[§7``, ``[PDF``, ``TO VERIFY``,
+    ``PENDING``) in the rendered report;
 
 and offers :func:`render_refs`, used by report/build_report.py to replace ``{{num:id}}`` by the
 registered value.
@@ -727,6 +730,39 @@ def render_citations(text: str, refs: dict[str, Reference]) -> str:
 
 
 # ---------------------------------------------------------------------------------------------
+# Placeholders
+# ---------------------------------------------------------------------------------------------
+
+#: Placeholders the team fills in by hand before submission: listed by (f), never a failure.
+OPEN_TEAM_PLACEHOLDERS: tuple[str, ...] = (
+    "[EKİP DOLDURACAK: iş bölümü]",
+    "[ŞEKİL: demo ekran görüntüsü — ekip ekleyecek]",
+)
+#: Any other occurrence of these markers in the rendered report fails (f).
+PLACEHOLDER_RE = re.compile(
+    r"\[EKİP[^\]\n]*\]?|\[ŞEKİL[^\]\n]*\]?|\[KÜNYE[^\]\n]*\]?|\[§7[^\]\n]*\]?"
+    r"|\[PDF[^\]\n]*\]?|TO VERIFY|PENDING"
+)
+
+
+def find_placeholders(
+    text: str, refs: dict[str, Reference]
+) -> tuple[list[tuple[int, str]], list[tuple[int, str]]]:
+    """(open team placeholders, other placeholders) as (line, text) in the rendered report.
+
+    The report is checked after removing comments and replacing citations and reference entries,
+    so a marker inside a cited reference entry (e.g. ``[KÜNYE …]``) is found as well.
+    """
+    rendered = render_citations(strip_comments(text), refs)
+    open_: list[tuple[int, str]] = []
+    other: list[tuple[int, str]] = []
+    for i, line in enumerate(rendered.splitlines(), start=1):
+        for m in PLACEHOLDER_RE.finditer(line):
+            (open_ if m.group(0) in OPEN_TEAM_PLACEHOLDERS else other).append((i, m.group(0)))
+    return open_, other
+
+
+# ---------------------------------------------------------------------------------------------
 # ÖZET word limit
 # ---------------------------------------------------------------------------------------------
 
@@ -820,6 +856,20 @@ def run_checks(
                 file=out,
             )
             ok &= within
+        if cprob:
+            print("(f) placeholders: not checked ((d) failed)", file=out)
+            ok = False
+        else:
+            open_ph, other_ph = find_placeholders(text, refs)
+            print(
+                f"(f) placeholders: {len(open_ph)} open team placeholders, {len(other_ph)} other",
+                file=out,
+            )
+            for ln, ph in open_ph:
+                print(f"    open (team): line {ln}: {ph}", file=out)
+            for ln, ph in other_ph:
+                print(f"    line {ln}: {ph}", file=out)
+            ok &= not other_ph
     else:
         print(f"(b)/(c) skipped: {report_path} not found", file=out)
     print("OK" if ok else "FAILED", file=out)

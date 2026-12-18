@@ -21,6 +21,7 @@ from report.check_numbers import (
     cited_keys,
     count_words,
     csv_count,
+    find_placeholders,
     format_value,
     listed_keys,
     load_references,
@@ -334,11 +335,44 @@ def test_render_citations(tmp_path: Path):
 def test_real_references_file_parses():
     refs = load_references()
     assert "codexglue" not in " ".join(refs).lower()
-    assert refs["textbook"].status == "PENDING"
+    assert refs["textbook"].status == "verified"
+    assert refs["textbook"].label == "Aslan, 2026"
+    assert "KÜNYE" not in refs["textbook"].text
     assert refs["wolf2020"].text.count(".,") >= 21  # full author list
     assert all(
         r.status == "verified" for k, r in refs.items() if k[0].isalpha() and k[-4:].isdigit()
     )
+
+
+def test_find_placeholders_open_and_other(tmp_path: Path):
+    refs = _refs(tmp_path)
+    text = (
+        "<!-- [KÜNYE yorumda] -->\n"
+        "**İş bölümü.** [EKİP DOLDURACAK: iş bölümü]\n"
+        "[ŞEKİL: demo ekran görüntüsü — ekip ekleyecek]\n"
+        "[EKİP DOLDURACAK] ve [ŞEKİL: başka] ve [§7 EKİP ONAYI BEKLİYOR]\n"
+        "Durum: TO VERIFY.\n# KAYNAKLAR\n{{ref:textbook}}\n"
+    )
+    open_, other = find_placeholders(text, refs)
+    assert [ph for _, ph in open_] == [
+        "[EKİP DOLDURACAK: iş bölümü]",
+        "[ŞEKİL: demo ekran görüntüsü — ekip ekleyecek]",
+    ]
+    assert [ph for _, ph in other] == [
+        "[EKİP DOLDURACAK]",
+        "[ŞEKİL: başka]",
+        "[§7 EKİP ONAYI BEKLİYOR]",
+        "TO VERIFY",
+        "[KÜNYE HOCAYA SORULACAK]",  # inside the rendered reference entry
+    ]
+    assert other[0][0] == 4  # comment lines are kept as blank lines
+
+
+def test_real_report_has_only_open_team_placeholders():
+    text = (REPO / "report" / "rapor.md").read_text(encoding="utf-8")
+    open_, other = find_placeholders(text, load_references())
+    assert other == []
+    assert len(open_) == 2
 
 
 # ------------------------------------------------------------------------------- derived results

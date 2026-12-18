@@ -11,7 +11,7 @@ Biçim: şablondaki kaynak biçimi — `Soyad, A., Soyad, B. Yıl. "Başlık", Y
 
 - `rapor.md`'de atıf `{{cite:anahtar}}` → "(Etiket)", birden çok atıf `{{cite:a;b}}` → "(Etiket A; Etiket B)", anlatı içinde `{{citet:anahtar}}` → "Soyad vd. (Yıl)". KAYNAKLAR bölümünde her girdi ayrı paragrafta `{{ref:anahtar}}` olarak yazılır ve künye satırıyla değiştirilir.
 - `python -m report.check_numbers` denetler: metinde atıf yapılan her anahtar bu dosyada var; KAYNAKLAR'daki girdiler ile metinde atıf yapılanlar birebir aynı; KAYNAKLAR künyeye göre alfabetik; atıf yapılan her girdinin durumu `verified`.
-- Durum: `verified` = ekip tarafından 13 Aralık 2026'da (digrazia2023, gu2018, karpukhin2020: 18 Aralık 2026) ACL Anthology, yayıncı sayfaları, DOI kayıtları ve arXiv ile karşılaştırıldı (OPUS-MT: aynı gün ACL Anthology). `TO VERIFY` = henüz doğrulanmadı; atıf yapılırsa denetim başarısız olur. `PENDING` = bilgi bekleniyor.
+- Durum: `verified` = ekip tarafından 13 Aralık 2026'da (digrazia2023, gu2018, karpukhin2020, textbook: 18 Aralık 2026) ACL Anthology, yayıncı sayfaları, DOI kayıtları ve arXiv ile karşılaştırıldı (OPUS-MT: aynı gün ACL Anthology). `TO VERIFY` = henüz doğrulanmadı; atıf yapılırsa denetim başarısız olur. `PENDING` = bilgi bekleniyor.
 - `- ` ile başlayan satırlar nottur (raporda kullanılmaz).
 
 ## A. Makaleler ve kitaplar
@@ -28,9 +28,10 @@ Cormack, G. V., Clarke, C. L. A., Büttcher, S. 2009. "Reciprocal rank fusion ou
 Di Grazia, L., Pradel, M. 2023. "Code search: A survey of techniques for finding code", ACM Computing Surveys, 55(11), 220:1–220:31. DOI: 10.1145/3565971.
 - Raporda: 1.1 (alan derlemesi; sözcük uyuşmazlığı temel güçlük). Ekip tarafından 18 Aralık 2026'da ACL Anthology, DBLP ve Crossref ile doğrulandı. Soyadı "Di Grazia".
 
-### textbook | [KÜNYE HOCAYA SORULACAK] | PENDING
-[Ders kitabı] Doğal Dil İşleme. [KÜNYE HOCAYA SORULACAK]
-- Raporda: 1.1, 2.2–2.4, 2.8. Künye öğretim üyesine sorulacak.
+### textbook | Aslan, 2026 | verified
+Aslan, Ö. 2026. Doğal Dil İşleme: Temeller, Modeller ve Yöntemler. Ders materyali (yayımlanmamış), Afyon Kocatepe Üniversitesi, Bilgisayar Mühendisliği Bölümü.
+- Ders materyali (öğretim üyesinin yapay zekâ desteğiyle hazırladığı, yayımlanmamış ders kitabı; yayımlanmış bir kitap değildir). Ekip tarafından 18 Aralık 2026'da doğrulandı. Başlık PDF kapağından alındı (metin sürümü 1.1.1, 29 Eylül 2026).
+- Raporda "ders materyali" olarak anılır; teknik bir ifadede birincil kaynak varsa onunla birlikte atıf yapılır (Faz 14). Atıf yerleri: 1.1, 2.1, 2.3, 2.4 (iki kez), 2.6 (iki kez).
 
 ### efron1993 | Efron ve Tibshirani, 1993 | verified
 Efron, B., Tibshirani, R. J. 1993. An Introduction to the Bootstrap. Chapman & Hall, New York. DOI: 10.1201/9780429246593.
@@ -138,6 +139,6 @@ Apache Software Foundation. t.y. "Apache Lucene EnglishAnalyzer.ENGLISH_STOP_WOR
 
 ## E. Açık noktalar (ekip)
 
-1. Ders kitabının künyesi: [KÜNYE HOCAYA SORULACAK].
+1. Ders materyalinin künyesi: Faz 14'te eklendi (Aslan, 2026; `verified`).
 2. B–D bölümlerindeki girdiler atıf yapılacaksa önce doğrulanmalı (yıl, sürüm, erişim tarihi).
 3. CodeXGLUE projede kullanılmadığı için listeden çıkarıldı (Faz 13b).
