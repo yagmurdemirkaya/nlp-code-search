@@ -244,6 +244,18 @@ fails while BM25 succeeds, and both fail. Each case got one main-cause category
   of annotations; the language filter keeps Latin-script non-English queries; ~1% of functions
   needed the regex docstring fallback (Python 2).
 
+## Report (Rapor)
+
+The Turkish course report (TÜBİTAK 2209-A format) is written in [report/rapor.md](report/rapor.md); see [report/README.md](report/README.md) for all report files.
+
+```bash
+.venv/bin/python -m report.check_numbers   # re-derive every number in the report from results/, docs/, git and pytest
+.venv/bin/python -m report.build_report    # checks + report/build/rapor.docx (gitignored)
+```
+
+- Every number in the report is written as a reference into [report/numbers.yaml](report/numbers.yaml). `report.check_numbers` re-derives each value from the committed result files (plus git history and the pytest count) and fails on any mismatch, unregistered number, unverified citation or open placeholder.
+- The submitted PDF is exported from `report/build/rapor.docx`, which `report.build_report` builds from this source.
+
 ## Sources and licenses
 
 Datasets, pretrained models (with pinned revisions), papers, the reused UniXcoder usage pattern and

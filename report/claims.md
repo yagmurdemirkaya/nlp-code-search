@@ -14,6 +14,7 @@ Kısaltmalar: DL = CLAUDE.md §10 Kararlar günlüğü (tarih); EA = `docs/error
 | P2.1.1 | İlk 10 dışında karşılıklı sıra 0, sorgu ortalamada kalır | CLAUDE.md §3 kural 5; `src/evaluate.py` |
 | P2.1.2 | Yalnız Python, fonksiyon düzeyi, İngilizce; Türkçe ek deney | CLAUDE.md §1; `report/outline.md` 2.1 |
 | P2.1.2 | Hiçbir model eğitilmedi / ince ayar yapılmadı | CLAUDE.md §1 ("No model is trained or fine-tuned") |
+| P2.1.2 | Dondurulmuş öznitelik çıkarıcı: ders materyali §11.6 | textbook (Aslan, 2026); doğrulanmış birincil kaynak yok, yalnız ders materyali (Faz 14) |
 | P2.1.2 | AR1–AR7: Faz 13d'de 1.1'in sonuna taşındı (P1.1.5); 2.1'de yalnız gönderme kaldı | `report/outline.md` 1.2; Faz 13d istemi karar (b) |
 
 ## 2.2 Veri ve önişleme
@@ -40,7 +41,7 @@ Kısaltmalar: DL = CLAUDE.md §10 Kararlar günlüğü (tarih); EA = `docs/error
 
 | Paragraf | İddia | Kanıt |
 |---|---|---|
-| P2.3.1 | Kendi BM25 (numpy/scipy.sparse), Robertson IDF, negatif IDF kırpılmadı, terim bir kez | `src/bm25_search.py`; DL 2026-11-05 (BM25 core), 2026-11-05 (distinct terms) |
+| P2.3.1 | Kendi BM25 (numpy/scipy.sparse), Robertson IDF, negatif IDF kırpılmadı, terim bir kez | `src/bm25_search.py`; DL 2026-11-05 (BM25 core), 2026-11-05 (distinct terms); Robertson IDF biçimi → robertson2009 + textbook (Bölüm 16) (Faz 14) |
 | P2.3.1 | BM25S ile çapraz denetim, aynı sıralamalar | DL 2026-11-05 ("bm25s robertson/lucene … rank-equivalent; atire matches exactly"); `tests/test_bm25_crosscheck.py` |
 | P2.3.1 | Sözcükleme (a), (b), (c) tanımları; OOV sorgu terimi atılır | DL 2026-11-06 (tokenization); `src/tokenize_code.py` |
 | P2.3.1 | Temel BM25 (a) k1/b; seçilen BM25 (c) k1/b | `param.bm25_a.k1`, `param.bm25_a.b`, `param.bm25_c.k1`, `param.bm25_c.b`; DL 2026-11-06 (frozen configuration) |
@@ -63,8 +64,9 @@ Kısaltmalar: DL = CLAUDE.md §10 Kararlar günlüğü (tarih); EA = `docs/error
 | Paragraf | İddia | Kanıt |
 |---|---|---|
 | P2.4.1 | MRR@10 birincil; Recall@1/5/10, nDCG@10 ikincil; nDCG@10 yalnız Tablo 4'te | CLAUDE.md §3 kural 6; `report/outline.md` 2.8 AR1 |
+| P2.4.1 | Derecelendirilmiş notlarda nDCG@10 birincil → jarvelin2002; ölçüt tanımları ayrıca ders materyali Bölüm 16 (textbook) | `report/references.md` (Faz 14) |
 | P2.4.2 | Bootstrap: yüzdelik, 1.000, tohum 42, %95; kesin McNemar uyumsuz çiftlerde | `stat.n_resamples`, `stat.seed`, `stat.confidence`; DL 2026-11-05 (bootstrap/McNemar) |
-| P2.4.2 | Atıflar: bootstrap → Efron ve Tibshirani (1993); bilgi erişiminde eşleştirilmiş bootstrap / anlamlılık testi → Smucker vd. (2007); McNemar → McNemar (1947) ve ders kitabı §4.7–4.8 | `report/references.md` (efron1993, smucker2007, mcnemar1947); Smucker vd. yalnız bootstrap ve anlamlılık testleri için anılır (Faz 13c-2 inceleme kararı) |
+| P2.4.2 | Atıflar: bootstrap → Efron ve Tibshirani (1993); bilgi erişiminde eşleştirilmiş bootstrap / anlamlılık testi → Smucker vd. (2007); McNemar → McNemar (1947); eşleştirilmiş karşılaştırma için ayrıca ders materyali §4.7 ve §4.8 (Aslan, 2026) | `report/references.md` (efron1993, smucker2007, mcnemar1947); Smucker vd. yalnız bootstrap ve anlamlılık testleri için anılır (Faz 13c-2 inceleme kararı) |
 | P2.4.2 | Anlamlılık = GA sıfırı içermez; çoklu karşılaştırma düzeltmesi yok | `report/outline.md` 2.9 ("Çoklu karşılaştırma düzeltmesi yapılmadı"); TTS §7 |
 | P2.4.3 | Bütün seçimler valid'de; kural deneyden önce karar günlüğüne yazıldı | `valid.n_queries`; DL 2026-11-06, 2026-11-28; `report/outline.md` "Ön kayıt notu" |
 | P2.4.3 | Test her deney için bir kez; betikler bayraksız test bölümünü reddeder | `src/bm25_experiments.py`, `src/dense_experiments.py`, `src/final_experiments.py` (`--final-test-run`); DL 2026-11-17 |
@@ -99,7 +101,7 @@ Kısaltmalar: DL = CLAUDE.md §10 Kararlar günlüğü (tarih); EA = `docs/error
 | P2.6.1 | 99 sorgu, sabit commit, insan notları | `real.n_queries`, `real.commit`; DL 2026-11-28 |
 | P2.6.1 | Train olmadan eşleşme oranı; train yalnız arama için (ekip kararı); eşleşme oranı | `real.match_rate_without_train`, `real.match_rate`; DL 2026-11-28 |
 | P2.6.1 | Havuz = test havuzu + eşleşen etiketli fonksiyonlar | `real.pool_extra`, `real.pool` |
-| P2.6.1 | Not = ortalama; üstel kazanç; etiketsiz = 0; Recall ilgili = not ≥ 2 | `real.recall_min_grade`; DL 2026-11-28 (real-query rules); RQ §3 |
+| P2.6.1 | Not = ortalama; üstel kazanç; etiketsiz = 0; Recall ilgili = not ≥ 2 | `real.recall_min_grade`; DL 2026-11-28 (real-query rules); RQ §3; etiketsiz = ilgisiz varsayımı → yalnız ders materyali §16.9.1 (textbook; doğrulanmış birincil kaynak yok, Faz 14) |
 | P2.6.1 | Dışlanan / değerlendirilen sorgular | `real.excluded_no_g1`, `real.n_evaluated`, `real.n_recall` |
 | P2.6.1 | Kurallar ölçümden önce sabitlendi | DL 2026-11-28 ("fixed before computing any metric"); RQ §3 |
 | P2.6.2 | Örneklem 100, tohum 42; kod biçimli ve uzun sorgular dışlandı | `tr.n_queries`, `stat.seed`, `tr.sample.excluded_code`, `tr.sample.max_words`, `tr.sample.excluded_long`, `tr.sample.eligible`; DL 2026-11-28 (Phase 8a) |
@@ -113,6 +115,7 @@ Kısaltmalar: DL = CLAUDE.md §10 Kararlar günlüğü (tarih); EA = `docs/error
 | P2.6.4 | 120 dışa aktarıldı, etiketlemeden önce 60'a indirildi | `ea.export_n`, `ea.subset_n`, `ea.subset_per_group`; DL 2026-12-09 (reduced) |
 | P2.6.4 | 7 kategori, sabit karar sırası | `ea.n_categories`; `docs/error_labeling_guide.md` |
 | P2.6.4 | Claude ön etiketledi; her üye 30 doğruladı; çapalama yanlılığı | `ea.agree.yagmur.n`, `ea.agree.toprak.n`; DL 2026-12-10 (design B); EA §2 |
+| P2.6.4 | Cohen kappa → cohen1960; ayrıca ders materyali §3.9 (textbook) | `report/references.md` (Faz 14) |
 
 ## 2.7 Tekrarlanabilirlik, güvenlik, etik
 
@@ -242,7 +245,7 @@ Kısaltmalar: DL = CLAUDE.md §10 Kararlar günlüğü (tarih); EA = `docs/error
 | P1.1.2 | CodeBERT; UniXcoder kod, yorum ve AST ile çok kipli ön eğitim, kod aramada sonuç bildiriyor | feng2020, guo2022 (verified; guo2022 başlığı "cross-modal pre-training") |
 | P1.1.2 | RRF yalnız sıraları kullanır | cormack2009 (verified); `src/hybrid.py` |
 | P1.1.2 | Boşluk tanımı (aynı protokol, sızıntı hesabı, docstring dışı sorgular) | Projenin tasarımı: CLAUDE.md §1, §3, §4; P2.3.3, P2.6. "Literatürde yoktur" iddiası yapılmadı |
-| P1.1.2 | Ders kitabı bölümleri | textbook (PENDING: künye hocaya sorulacak); CLAUDE.md §1 |
+| P1.1.2 | Ders materyalinin bölümleri | textbook (Aslan, 2026; verified, Faz 14); CLAUDE.md §1 |
 | P1.1.3 | Katkı (1): aynı protokol, valid'de seçim, test bir kez, eşleştirilmiş istatistik | P2.4.2, P2.4.3, P2.5 |
 | P1.1.3 | Katkı (2): docstring'de eşdeğer, gerçek sorguda ayrışma | `cmp.test.unixcoder_vs_minilm.*` (P2.8.2), `cmp.real.unixcoder_vs_minilm.*` (P2.8.8) |
 | P1.1.3 | Katkı (3): kod karışık Türkçe sorgular, yerel çeviri-sonra-arama, önceden commit edilmiş protokol, iyimser üst sınır | `git.commit.445ccdd`; P2.6.3, P2.8.11, P2.8.12 |

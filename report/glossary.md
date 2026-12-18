@@ -18,6 +18,7 @@ Raporda ilk kullanımda Türkçe terim, parantez içinde İngilizce karşılığ
 | sözcükleme | tokenization | sözcükleme; sözcükleme türü (a)/(b)/(c); sözcükleyici | P1.1.5 (AR2) (bölüm 2: P2.1.2 (AR2)) |
 | kesilme | truncation | kesilme, kesilen belge | P1.1.5 (AR3) (bölüm 2: P2.1.2 (AR3)) |
 | karşılıklı sıra füzyonu | Reciprocal Rank Fusion (RRF) | RRF, füzyon | P1.1.2 (bölüm 2: P2.1.2 (AR4)) |
+| ders materyali (ders kitabı değil; yayımlanmamış) | course material (the course textbook) | ders materyali; "ders materyalinin … bölümü"; atıf (Aslan, 2026) | P1.1.2 |
 | makine çevirisi | machine translation | makine çevirisi | P1.1.5 (AR6) (bölüm 2: P2.1.2 (AR6)) |
 | doğrulama bölümü | validation split | valid (bölümü) | P2.2.1 |
 | test bölümü | test split | test bölümü | P2.2.1 |

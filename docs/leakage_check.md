@@ -21,6 +21,8 @@ The remaining `contains query after` cases were inspected: in every one the orig
 
 Masked with `mask_pii`; code truncated to 25 lines. Each example is third-party code under its source repository's license (repository shown as attribution).
 
+*Shortened on 2026-12-18 (Phase 14-2):* each example now shows only its signature and at most the first 4 lines of the body, followed by "…  (kısaltıldı; tam kod kaynak depodadır)". The 25-line truncation above describes the generated file (`src/prepare_data.py`); the full code, including the lines a reviewer checks for the removed docstring, is in the source repository named in each heading. The overlap numbers and conclusions above are unchanged.
+
 Reviewer: tick each pair if the docstring is gone and the query reads as a sensible natural-language description.
 
 ### 1. `allsame` — Erotemic/ubelt / ubelt/util_list.py
@@ -35,8 +37,7 @@ def allsame(iterable, eq=operator.eq):
     try:
         first = next(iter_)
     except StopIteration:
-        return True
-    return all(eq(first, item) for item in iter_)
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### 2. `ABF.headerHTML` — swharden/SWHLab / doc/oldcode/swhlab/core/abf.py
@@ -51,17 +52,7 @@ def headerHTML(self,fname=None):
             fname = self.fname.replace(".abf","_header.html")
         html="<html><body><code>"
         html+="<h2>abfinfo() for %s.abf</h2>"%self.ID
-        html+=self.abfinfo().replace("<","&lt;").replace(">","&gt;").replace("\n","<br>")
-        html+="<h2>Header for %s.abf</h2>"%self.ID
-        html+=pprint.pformat(self.header, indent=1)
-        html=html.replace("\n",'<br>').replace(" ","&nbsp;")
-        html=html.replace(r"\x00","")
-        html+="</code></body></html>"
-        print("WRITING HEADER TO:")
-        print(fname)
-        f=open(fname,'w')
-        f.write(html)
-        f.close()
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### 3. `md_dimension_info` — boundlessgeo/gsconfig / src/geoserver/support.py
@@ -76,22 +67,7 @@ def md_dimension_info(name, node):
         return getattr(node.find(child_name), 'text', None)
 
     resolution = _get_value('resolution')
-    defaultValue = node.find("defaultValue")
-    strategy = defaultValue.find("strategy") if defaultValue is not None else None
-    strategy = strategy.text if strategy is not None else None
-    return DimensionInfo(
-        name,
-        _get_value('enabled') == 'true',
-        _get_value('presentation'),
-        int(resolution) if resolution else None,
-        _get_value('units'),
-        _get_value('unitSymbol'),
-        strategy,
-        _get_value('attribute'),
-        _get_value('endAttribute'),
-        _get_value('referenceValue'),
-        _get_value('nearestMatchEnabled')
-    )
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### 4. `Axis.add_node` — rgarcia-herrera/pyveplot / pyveplot/__init__.py
@@ -106,8 +82,7 @@ def add_node(self, node, offset):
         width  = self.end[0] - self.start[0]
         height = self.end[1] - self.start[1]        
         node.x = self.start[0] + (width * offset)
-        node.y = self.start[1] + (height * offset)
-        self.nodes[node.ID] = node
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### 5. `DjangoSatchel.load_django_settings` — chrisspen/burlap / burlap/dj.py
@@ -122,27 +97,7 @@ def load_django_settings(self):
 
         # Save environment variables so we can restore them later.
         _env = {}
-        save_vars = ['ALLOW_CELERY', 'DJANGO_SETTINGS_MODULE']
-        for var_name in save_vars:
-            _env[var_name] = os.environ.get(var_name)
-
-        try:
-
-            # Allow us to import local app modules.
-            if r.env.local_project_dir:
-                sys.path.insert(0, r.env.local_project_dir)
-
-            #TODO:remove this once bug in django-celery has been fixed
-            os.environ['ALLOW_CELERY'] = '0'
-
-#             print('settings_module:', r.format(r.env.settings_module))
-            os.environ['DJANGO_SETTINGS_MODULE'] = r.format(r.env.settings_module)
-#             os.environ['CELERY_LOADER'] = 'django'
-#             os.environ['SITE'] = r.genv.SITE or r.genv.default_site
-#             os.environ['ROLE'] = r.genv.ROLE or r.genv.default_role
-
-            # In Django >= 1.7, fixes the error AppRegistryNotReady: Apps aren't loaded yet
-# ... (44 more lines)
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### 6. `rank_edges` — pybel/pybel-tools / src/pybel_tools/analysis/causalr/algorithm.py
@@ -157,10 +112,7 @@ def rank_edges(edges, edge_ranking=None):
 
     edges_scores = [
         (edge_id, edge_data[RELATION], edge_ranking[edge_data[RELATION]])
-        for edge_id, edge_data in edges.items()
-    ]
-
-    return max(edges_scores, key=itemgetter(2))
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### 7. `schema` — cldf/csvw / src/csvw/db.py
@@ -175,26 +127,7 @@ def schema(tg):
     for tname, table in tg.tabledict.items():
         t = TableSpec.from_table_metadata(table)
         tables[t.name] = t
-        for at in t.many_to_many.values():
-            tables[at.name] = at
-
-    # We must determine the order in which tables must be created!
-    ordered = OrderedDict()
-    i = 0
-
-    # We loop through the tables repeatedly, and whenever we find one, which has all
-    # referenced tables already in ordered, we move it from tables to ordered.
-    while tables and i < 100:
-        i += 1
-        for table in list(tables.keys()):
-            if all((ref[1] in ordered) or ref[1] == table for ref in tables[table].foreign_keys):
-                # All referenced tables are already created (or self-referential).
-                ordered[table] = tables.pop(table)
-                break
-    if tables:  # pragma: no cover
-        raise ValueError('there seem to be cyclic dependencies between the tables')
-
-    return list(ordered.values())
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### 8. `IS.close` — rossengeorgiev/aprs-python / aprslib/inet.py
@@ -208,9 +141,7 @@ def close(self):
 
         self._connected = False
         self.buf = b''
-
-        if self.sock is not None:
-            self.sock.close()
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### 9. `Connection.notification` — stlehmann/pyads / pyads/ads.py
@@ -225,27 +156,7 @@ def notification(self, plc_datatype=None):
 
         def notification_decorator(func):
             # type: (Callable[[int, str, datetime, Any], None]) -> Callable[[Any, str], None] # n...
-
-            def func_wrapper(notification, data_name):
-                # type: (Any, str) -> None
-                contents = notification.contents
-                data = contents.data
-                data_size = contents.cbSampleSize
-
-                datatype_map = {
-                    PLCTYPE_BOOL: "<?",
-                    PLCTYPE_BYTE: "<c",
-                    PLCTYPE_DINT: "<i",
-                    PLCTYPE_DWORD: "<I",
-                    PLCTYPE_INT: "<h",
-                    PLCTYPE_LREAL: "<d",
-                    PLCTYPE_REAL: "<f",
-                    PLCTYPE_SINT: "<b",
-                    PLCTYPE_UDINT: "<L",
-                    PLCTYPE_UINT: "<H",
-                    PLCTYPE_USINT: "<B",
-                    PLCTYPE_WORD: "<H",
-# ... (28 more lines)
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### 10. `UnionFind.find` — djordon/queueing-tool / queueing_tool/union_find.py
@@ -260,14 +171,7 @@ def find(self, s):
         parent = self._leader[s]
 
         while parent != self._leader[parent]:
-            pSet.append(parent)
-            parent = self._leader[parent]
-
-        if len(pSet) > 1:
-            for a in pSet:
-                self._leader[a] = parent
-
-        return parent
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### 11. `ScriptKwarg.merge_kwargs` — Jaymon/captain / captain/parse.py
@@ -282,27 +186,7 @@ def merge_kwargs(self, kwargs):
             self.parser_kwargs.update(kwargs)
 
         #self.parser_kwargs['dest'] = self.name
-        self.parser_kwargs.setdefault('dest', self.name)
-
-        # special handling of any passed in values
-        if 'default' in kwargs:
-            # NOTE -- this doesn't use .set_default() because that is meant to
-            # parse from the function definition so it actually has different syntax
-            # than what the .set_default() method does. eg, @arg("--foo", default=[1, 2]) means
-            # that the default value should be an array with 1 and 2 in it, where main(foo=[1, 2])
-            # means foo should be constrained to choices=[1, 2]
-            self.parser_kwargs["default"] = kwargs["default"]
-            self.parser_kwargs["required"] = False
-
-        elif 'action' in kwargs:
-            if kwargs['action'] in set(['store_false', 'store_true']):
-                self.parser_kwargs['required'] = False
-
-            elif kwargs['action'] in set(['version']):
-                self.parser_kwargs.pop('required', False)
-
-        else:
-# ... (1 more lines)
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### 12. `HivePlot.add_edges` — ericmjl/hiveplot / hiveplot/hiveplot.py
@@ -330,27 +214,7 @@ def get(self, query, responseformat="geojson", verbosity="body", build=True):
         if build:
             full_query = self._construct_ql_query(
                 query, responseformat=responseformat, verbosity=verbosity
-            )
-        else:
-            full_query = query
-
-        if self.debug:
-            logging.getLogger().info(query)
-
-        # Get the response from Overpass
-        r = self._get_from_overpass(full_query)
-        content_type = r.headers.get("content-type")
-
-        if self.debug:
-            print(content_type)
-        if content_type == "text/csv":
-            result = []
-            reader = csv.reader(StringIO(r.text), delimiter="\t")
-            for row in reader:
-                result.append(row)
-            return result
-        elif content_type in ("text/xml", "application/xml", "application/osm3s+xml"):
-# ... (22 more lines)
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### 14. `flatten` — gaqzi/py-gocd / gocd/vendor/multidimensional_urlencode/urlencoder.py
@@ -364,17 +228,7 @@ def flatten(d):
 
     if not isinstance(d, dict):
         return [[d]]
-
-    returned = []
-    for key, value in d.items():
-        # Each key, value is treated as a row.
-        nested = flatten(value)
-        for nest in nested:
-            current_row = [key]
-            current_row.extend(nest)
-            returned.append(current_row)
-
-    return returned
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### 15. `HsState.bestModelInSprint` — numenta/nupic / src/nupic/swarming/hypersearch/hs_state.py
@@ -389,15 +243,7 @@ def bestModelInSprint(self, sprintIdx):
     swarms = self.getAllSwarms(sprintIdx)
 
     # Get the best model and score from each swarm
-    bestModelId = None
-    bestErrScore = numpy.inf
-    for swarmId in swarms:
-      (modelId, errScore) = self._hsObj._resultsDB.bestModelIdAndErrScore(swarmId)
-      if errScore < bestErrScore:
-        bestModelId = modelId
-        bestErrScore = errScore
-
-    return (bestModelId, bestErrScore)
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### 16. `InstructionInRow.get_index_in_row` — fossasia/knittingpattern / knittingpattern/Instruction.py
@@ -412,13 +258,7 @@ def get_index_in_row(self):
         instructions = self._row.instructions
         if expected_index is not None and \
                 0 <= expected_index < len(instructions) and \
-                instructions[expected_index] is self:
-            return expected_index
-        for index, instruction_in_row in enumerate(instructions):
-            if instruction_in_row is self:
-                self._cached_index_in_row = index
-                return index
-        return None
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### 17. `clique.__get_neighbors` — annoviko/pyclustering / pyclustering/cluster/clique.py
@@ -433,14 +273,7 @@ def __get_neighbors(self, cell):
         location_neighbors = cell.get_location_neighbors(self.__amount_intervals)
 
         for i in range(len(location_neighbors)):
-            key = self.__location_to_key(location_neighbors[i])
-            candidate_neighbor = self.__cell_map[key]
-
-            if not candidate_neighbor.visited:
-                candidate_neighbor.visited = True
-                neighbors.append(candidate_neighbor)
-
-        return neighbors
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### 18. `Body.is_kinematic` — EmbodiedCognition/pagoda / pagoda/physics.py
@@ -469,7 +302,7 @@ async def stream_frames_stop(self):
         self._protocol.set_on_packet(None)
 
         cmd = "streamframes stop"
-        await self._protocol.send_command(cmd, callback=False)
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### 20. `Page.seed_url` — mozilla/PyPOM / src/pypom/page.py
@@ -484,21 +317,5 @@ def seed_url(self):
         if self.URL_TEMPLATE is not None:
             url = urlparse.urljoin(
                 self.base_url, self.URL_TEMPLATE.format(**self.url_kwargs)
-            )
-
-        if not url:
-            return None
-
-        url_parts = list(urlparse.urlparse(url))
-        query = urlparse.parse_qsl(url_parts[4])
-
-        for k, v in self.url_kwargs.items():
-            if v is None:
-                continue
-            if "{{{}}}".format(k) not in str(self.URL_TEMPLATE):
-                for i in iterable(v):
-                    query.append((k, i))
-
-        url_parts[4] = urlencode(query)
-        return urlparse.urlunparse(url_parts)
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```

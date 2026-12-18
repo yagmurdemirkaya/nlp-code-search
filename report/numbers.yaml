@@ -6391,7 +6391,7 @@ numbers:
   key: [agreement_with_earlier_run, n_identical_ranks]
   rule: int
 - id: repro.tests_collected
-  value: '499'
+  value: '501'
   source: pytest
   key: [collected]
   rule: int
@@ -6515,18 +6515,18 @@ numbers:
 - {id: file.src_translate_py, value: src/translate.py, source: src/translate.py, op: exists, rule: str}
 - {id: file.src_privacy_py, value: src/privacy.py, source: src/privacy.py, op: exists, rule: str}
 - id: git.n_prs_merged
-  value: '19'
+  value: '20'
   source: git
   key: [n_prs_merged]
   rule: int
 - id: git.n_commits
-  value: '54'
+  value: '56'
   source: git
   key: [n_commits]
   rule: int
   note: non-merge commits on main
 - id: git.n_commits_claude_coauthor
-  value: '50'
+  value: '52'
   source: git
   key: [n_commits_with_coauthor, Claude]
   rule: int
@@ -7188,7 +7188,7 @@ numbers:
   - merged_date
   rule: date
 - id: git.head.hash
-  value: '6afc482'
+  value: '8ea33ec'
   source: git
   key:
   - head
@@ -7651,7 +7651,7 @@ numbers:
   - Toprak Tahir Omaç
   rule: int
 - id: git.prs_merged_by.yagmur
-  value: '19'
+  value: '20'
   source: git
   key:
   - prs_merged_by
@@ -7665,7 +7665,7 @@ numbers:
   - Toprak Tahir Omaç
   rule: int
 - id: git.commits.yagmur
-  value: '51'
+  value: '53'
   source: git
   key: [commits_by, Yağmur Demirkaya]
   rule: int

@@ -38,7 +38,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - **Görev tanımı.** Girdi: kısa İngilizce doğal dil sorgusu. Çıktı: aday havuzundaki Python fonksiyonlarından ilgiye göre sıralanmış ilk 10. Sorgu = docstring'in ilk paragrafı, doğru cevap = o docstring'in fonksiyonu (tek doğru cevap).
 - **İlgili çalışmalar.** CodeSearchNet görevi ve verisi (Husain ve ark. 2019); olasılıksal ilgililik çerçevesi ve BM25 (Robertson ve Zaragoza 2009), BM25 türleri (Kamphuis ve ark. 2020); cümle gömmeleri (Reimers ve Gurevych 2019); kod modelleri (CodeBERT, Feng ve ark. 2020; UniXcoder, Guo ve ark. 2022); sıralama birleştirme (Cormack ve ark. 2009). Kaynaklar: `report/references.md`.
 - **Bilimsel nitelik.** Hazır (dondurulmuş) gömmelerin şeffaf bir sözcük temelli temel yönteme karşı, aynı veri ve aynı istatistiksel düzenle, eğitim yapılmadan karşılaştırılması; seçimlerin yalnız doğrulama bölümünde yapılması; test bölümüne tek bakış; eşleştirilmiş anlamlılık testleri.
-- **Ders kitabıyla bağ.** Bölüm 16 (ters dizin, BM25, yoğun erişim, RRF, erişim ölçütleri), Bölüm 8 (gömmeler), §11.6 (dondurulmuş öznitelik çıkarımı), Bölüm 5 (TF-IDF), Bölüm 3 (sözcükleme), Bölüm 4 (veri ayrımı, eşleştirilmiş karşılaştırma). Kitap künyesi: [KÜNYE HOCAYA SORULACAK].
+- **Ders materyaliyle bağ.** Bölüm 16 (ters dizin, BM25, yoğun erişim, RRF, erişim ölçütleri), Bölüm 8 (gömmeler), §11.6 (dondurulmuş öznitelik çıkarımı), Bölüm 5 (TF-IDF), Bölüm 3 (sözcükleme), Bölüm 4 (veri ayrımı, eşleştirilmiş karşılaştırma). Künye: Aslan (2026), yayımlanmamış ders materyali (Faz 14); teknik bir ifadede doğrulanmış birincil kaynak varsa onunla birlikte atıf yapılır.
 - Sayılar: gerekmez (isteğe bağlı: `data.test.final`).
 - Tablo / şekil: yok.
 
@@ -76,7 +76,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - **Sızıntı denetimi.** Sorgu sözcüklerinin kodda bulunma oranı silmeden önce `data.*.overlap_before`, sonra `data.valid.overlap_after` / `data.test.overlap_after`; elle incelenen rastgele çift sayısı `data.leakage_sample_n`; sorgusu kendi kodunda yorum / mesaj olarak tekrar eden ve tutulan fonksiyonlar `data.*.query_in_code_after`.
 - **Havuzlar.** İç içe `data.pool.1k` ⊂ `data.pool.5k` ⊂ tam havuz; tek `default_rng(stat.seed)` permütasyonu.
 - **Tablo 1** — Veri filtreleri (valid / test, her adımda çıkarılan ve kalan). Kaynak: `docs/report_pack/tables/tablo_01_veri_filtreleri.*`; sayılar `data.*.filter.*`.
-- Ders kitabı: Bölüm 3, Bölüm 4.
+- Ders materyali: Bölüm 3, Bölüm 4.
 
 ### 2.3 Erişim Yöntemleri
 
@@ -85,7 +85,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - **Hibrit.** BM25 (c) ve MiniLM listelerinin RRF ile birleştirilmesi; sabit `param.rrf.c`, liste derinliği `param.rrf.depth`; listede olmayan belge 0 katkı.
 - **Eşit skor kuralı.** Kötümser: doğru öğenin sırası = 1 + skoru ≥ olan diğer aday sayısı.
 - **Tablo 2** — Kullanılan modeller: ad, revizyon, parametre / boyut, en çok girdi uzunluğu, havuzlama, lisans, eğitim verisinde CodeSearchNet var mı (yeni tablo; kaynak `docs/model_notes.md`, `docs/sources.md`; sayılar `model.*.revision`, `param.max_len`).
-- Ders kitabı: Bölüm 3, Bölüm 5, Bölüm 8, §11.6, Bölüm 16 (§16.4.1).
+- Ders materyali: Bölüm 3, Bölüm 5, Bölüm 8, §11.6, Bölüm 16 (§16.4.1).
 
 ### 2.4 Deney Düzeni, Ölçütler ve İstatistiksel Karşılaştırma
 
@@ -94,7 +94,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - Bölüm kullanımı: tüm ayar ve seçimler valid bölümünde (`valid.n_queries`); test bölümü yalnız "FINAL TEST RUN" fazlarında açıldı; test sonucu hiçbir ayarı değiştirmedi.
 - Çalıştırma ortamı: MacBook Air (Apple Silicon, MPS; Python `repro.mac.python`) ve Faz 6 için ikinci makine (Windows, CPU; Python `repro.windows.python`, torch `repro.windows.torch`).
 - Tablo / şekil: yok (süreler Ek'te, Tablo 16).
-- Ders kitabı: §4.7–4.8; Bölüm 16 (erişim ölçütleri).
+- Ders materyali: §4.7–4.8; Bölüm 16 (erişim ölçütleri).
 
 ### 2.5 Doğrulama Bölümünde Ayar Seçimi
 
@@ -113,7 +113,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - **Çeviri-sonra-arama (Faz 12).** Aynı sorgular opus-mt-tr-en (`tts.model_revision`) ile yerelde çevrildi (açgözlü kod çözme, `tts.num_beams` ışın, en çok `tts.max_new_tokens` yeni token); dondurulmuş İngilizce yöntemlerle arandı; protokol önceden kaydedildi (`tts.prereg_commit`). Kapanan açık = (TR→EN − TR)/(EN − TR).
 - **Hata analizi (Faz 9).** BM25 (c) ve MiniLM başarı / başarısızlık grupları (uygun sorgu sayıları `ea.eligible.*`); `ea.export_n` örnek dışa aktarıldı, zaman nedeniyle `ea.subset_n`'a (grup başına `ea.subset_per_group`) indirildi; `ea.n_categories` kategori, sabit karar sırası; etiketler **yapay zekâ ön etiketli, insan doğrulamalı** (Yağmur `ea.agree.yagmur.n`, Toprak `ea.agree.toprak.n` örnek).
 - Tablo / şekil: yok (bulgular 2.8'de).
-- Ders kitabı: §3.9 (Cohen's kappa), Bölüm 16 (nDCG, §16.9.1 etiketlenmemiş belgeler), Bölüm 8 (çok dilli gömmeler).
+- Ders materyali: §3.9 (Cohen's kappa), Bölüm 16 (nDCG, §16.9.1 etiketlenmemiş belgeler), Bölüm 8 (çok dilli gömmeler).
 
 ### 2.7 Tekrarlanabilirlik, Güvenlik ve Etik
 
@@ -155,7 +155,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - Hata etiketleri yapay zekâ ön etiketli; uyum bağımsız iki insan arasındaki uyumun üst sınırı gibi okunmalı.
 - Çoklu karşılaştırma düzeltmesi yapılmadı.
 - Gelecek çalışmalar 4'te.
-- Ders kitabı: Bölüm 4 (dış geçerlilik, sızıntı).
+- Ders materyali: Bölüm 4 (dış geçerlilik, sızıntı).
 
 ## 3. PROJE YÖNETİMİ
 
@@ -191,7 +191,7 @@ Yalnız gerçekleşen riskler ve nasıl ele alındıkları (kaynak: `PROJE_GUNLU
 ## 4. ARAŞTIRMA ÖNERİSİNİN YAYGIN ETKİSİ
 
 - Çıktılar: açık GitHub deposu (kod, `repro.tests_collected` test, belgeler, sonuç dosyaları, proje günlüğü), Streamlit demo (yalnız valid havuzu, localhost, Türkçe sorgu için çeviri seçeneği), tek komutla yeniden üretim, bu rapor ve sayı kaydı (`report/numbers.yaml`).
-- Eğitimsel değer: ders kitabı yöntemlerinin gerçek bir görevde uçtan uca uygulanması; şeffaf BM25 uygulaması ve ders kitabı örneklerinin testlerle yeniden üretimi.
+- Eğitimsel değer: ders materyalindeki yöntemlerin gerçek bir görevde uçtan uca uygulanması; şeffaf BM25 uygulaması ve ders materyalindeki örneklerin testlerle yeniden üretimi.
 - Olası kullanım: Türkçe konuşan geliştiriciler için kod arama (çeviri-sonra-arama bulgusu); hazır gömmelerin sözcük temelli aramaya göre ne kadar kazanç verdiğine dair ölçülmüş bir referans.
 - Gelecek çalışmalar: CodeSearchNet'i görmemiş modellerle karşılaştırma; parçalama / uzun bağlam; çoklu doğru cevaplı ve gerçek sorgulu değerlendirme; insan tarafından sıfırdan yazılmış Türkçe sorgular; çok dilli kod modelleri; ince ayar (bu projenin kapsamı dışında).
 - Tablo / şekil: yok (demo ekran görüntüsü "Görseller"de).
@@ -218,7 +218,7 @@ Yalnız gerçekleşen riskler ve nasıl ele alındıkları (kaynak: `PROJE_GUNLU
 
 ## KAYNAKLAR
 
-- Yalnız metinde atıf yapılan eserler (`{{cite:anahtar}}` / `{{citet:anahtar}}`); KAYNAKLAR'da her biri `{{ref:anahtar}}` ile, alfabetik; şablon biçiminde, asılı girinti. Denetim (d): atıf yapılan her eser listede, listedeki her eser metinde; doğrulanmamış (`TO VERIFY` / `PENDING`) atıf uyarı verir. Ders kitabı: [KÜNYE HOCAYA SORULACAK].
+- Yalnız metinde atıf yapılan eserler (`{{cite:anahtar}}` / `{{citet:anahtar}}`); KAYNAKLAR'da her biri `{{ref:anahtar}}` ile, alfabetik; şablon biçiminde, asılı girinti. Denetim (d): atıf yapılan her eser listede, listedeki her eser metinde; doğrulanmamış (`TO VERIFY` / `PENDING`) atıf uyarı verir. Ders materyali: Aslan (2026), `verified` (Faz 14). Denetim (f): iki açık ekip yer tutucusu listelenir, başka yer tutucu başarısızlıktır.
 
 ---
 
