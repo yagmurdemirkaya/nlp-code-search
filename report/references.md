@@ -29,8 +29,8 @@ Di Grazia, L., Pradel, M. 2023. "Code search: A survey of techniques for finding
 - Raporda: 1.1 (alan derlemesi; sözcük uyuşmazlığı temel güçlük). Ekip tarafından 18 Aralık 2026'da ACL Anthology, DBLP ve Crossref ile doğrulandı. Soyadı "Di Grazia".
 
 ### textbook | Aslan, 2026 | verified
-Aslan, Ö. 2026. Doğal Dil İşleme: Temeller, Modeller ve Yöntemler. Ders materyali (yayımlanmamış), Afyon Kocatepe Üniversitesi, Bilgisayar Mühendisliği Bölümü.
-- Ders materyali (öğretim üyesinin yapay zekâ desteğiyle hazırladığı, yayımlanmamış ders kitabı; yayımlanmış bir kitap değildir). Ekip tarafından 18 Aralık 2026'da doğrulandı. Başlık PDF kapağından alındı (metin sürümü 1.1.1, 29 Eylül 2026).
+Aslan, Ö. 2026. Doğal Dil İşleme: Temeller, Modeller ve Yöntemler (sürüm 1.1.1, 29 Eylül 2026). Ders materyali (yayımlanmamış), Afyon Kocatepe Üniversitesi, Bilgisayar Mühendisliği Bölümü.
+- Ders materyali (öğretim üyesinin yapay zekâ desteğiyle hazırladığı, yayımlanmamış ders kitabı; yayımlanmış bir kitap değildir). Ekip tarafından 18 Aralık 2026'da doğrulandı. Başlık ve sürüm PDF kapağından (Faz 14-2: sürüm künyeye eklendi).
 - Raporda "ders materyali" olarak anılır; teknik bir ifadede birincil kaynak varsa onunla birlikte atıf yapılır (Faz 14). Atıf yerleri: 1.1, 2.1, 2.3, 2.4 (iki kez), 2.6 (iki kez).
 
 ### efron1993 | Efron ve Tibshirani, 1993 | verified

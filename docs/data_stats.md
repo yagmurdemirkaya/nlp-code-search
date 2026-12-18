@@ -81,6 +81,8 @@ Language flag on the first paragraph: `non_latin` = under 80% of letters ASCII; 
 
 Code is shown truncated; it is third-party code under its repository's own license (see docs/sources.md) and is quoted only as a short example.
 
+*Shortened on 2026-12-18 (Phase 14-2):* each example now shows only its signature and at most the first 4 lines of the body, followed by "…  (kısaltıldı; tam kod kaynak depodadır)". The full code is in the source repository named in each heading. No number or statement in this file changed.
+
 ### `env` — refenv/cijoe / modules/cij/ipmi.py
 
 - id: `valid-008504`
@@ -91,18 +93,7 @@ def env():
     """Verify IPMI environment"""
 
     ipmi = cij.env_to_dict(PREFIX, REQUIRED)
-
-    if ipmi is None:
-        ipmi["USER"] = "admin"
-        ipmi["PASS"] = "admin"
-        ipmi["HOST"] = "localhost"
-        ipmi["PORT"] = "623"
-        cij.info("ipmi.env: USER: %s, PASS: %s, HOST: %s, PORT: %s" % (
-            ipmi["USER"], ipmi["PASS"], ipmi["HOST"], ipmi["PORT"]
-        ))
-
-    cij.env_export(PREFIX, EXPORTED, ipmi)
-# ... (2 more lines)
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### `World.follow_markers` — EmbodiedCognition/pagoda / pagoda/cooper.py
@@ -116,17 +107,7 @@ def follow_markers(self, start=0, end=1e100, states=None):
 
         Parameters
         ----------
-        start : int, optional
-            Start following marker data after this frame. Defaults to 0.
-        end : int, optional
-            Stop following marker data after this frame. Defaults to the end of
-            the marker data.
-        states : list of body states, optional
-            If given, set the states of the skeleton bodies to these values
-            before starting to follow the marker data.
-        '''
-        if states is not None:
-# ... (8 more lines)
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### `_obj_display` — cltrudeau/django-awl / awl/admintools.py
@@ -140,14 +121,7 @@ def _obj_display(obj, display=''):
     on the display template passed in.
     """
     result = ''
-    if not display:
-        result = str(obj)
-    else:
-        template = Template(display)
-        context = Context({'obj':obj})
-        result = template.render(context)
-
-    return result
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### `has_address` — nickw444/nessclient / nessclient/packet.py
@@ -161,9 +135,7 @@ def has_address(start: int, data_length: int) -> bool:
     Determine whether the packet has an "address" encoded into it.
     There exists an undocumented bug/edge case in the spec - some packets
     with 0x82 as _start_, still encode the address into the packet, and thus
-    throws off decoding. This edge case is handled explicitly.
-    """
-    return bool(0x01 & start) or (start == 0x82 and data_length == 16)
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
 ### `window_flattop` — cokelaer/spectrum / src/spectrum/window.py
@@ -176,17 +148,6 @@ def window_flattop(N, mode='symmetric',precision=None):
     r"""Flat-top tapering window
 
     Returns symmetric or periodic flat top window.
-
-    :param N: window length
-    :param mode: way the data are normalised. If mode is *symmetric*, then
-        divide n by N-1. IF mode is *periodic*, divide by N,
-        to be consistent with octave code.
-
-    When using windows for filter design, the *symmetric* mode
-    should be used (default). When using windows for spectral analysis, the *periodic*
-    mode should be used. The mathematical form of the flat-top window in the symmetric
-    case is:
-
-# ... (52 more lines)
+    …  (kısaltıldı; tam kod kaynak depodadır)
 ```
 
