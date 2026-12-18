@@ -1,6 +1,8 @@
 # Rapor Planı — TÜBİTAK 2209-A biçimi (Faz 13a)
 
-**Çalışma başlığı:** Doğal Dille Kod Arama: BM25 ve Hazır Vektör Modellerinin CodeSearchNet Python Verisinde Karşılaştırılması
+**Başlık (Faz 13d, ekip kararı):** Doğal Dille Kod Arama: BM25, Hazır Vektör Modelleri ve Hibrit Erişimin CodeSearchNet Python Verisinde Karşılaştırılması
+
+> Faz 13d notu: AR1–AR7 1.1'in sonuna taşındı; bölüm 3–6 tablo numaraları Tablo 11–20, demo Şekil 4 (aşağıdaki Tablo 12–19 ve Şekil 8 önerileri yerine). Metin: `report/rapor.md`.
 
 Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o bölüme girecek maddeler, kullanılacak sayıların `report/numbers.yaml` kimlikleri (`id`), tablolar (Tablo n) ve şekiller (Şekil n) yer alır. `*` bir kimlik ailesini gösterir (ör. `test.full.*.mrr10` = beş yöntemin MRR@10 değeri).
 

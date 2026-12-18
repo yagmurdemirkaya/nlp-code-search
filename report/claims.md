@@ -1,4 +1,4 @@
-# İddia defteri — rapor bölüm 2 (Faz 13c)
+# İddia defteri — rapor (Faz 13c: bölüm 2; Faz 13d: Özet, 1.1–6)
 
 Bölüm 2'deki her önemli iddia için bir satır vardır. Paragraf kimlikleri `report/rapor.md` içindeki `<!-- [P…] -->` yorumlarıdır; bu yorumlar derlenmiş belgede görünmez. "Kanıt" sütunu `report/numbers.yaml` kimliklerini (`id`), depo yollarını ya da commit'leri gösterir. Sayılar `python -m report.check_numbers` ile kaynaklarından yeniden türetilir. Sayı içermeyen yorum cümleleri de bir kanıta bağlanmıştır.
 
@@ -14,7 +14,7 @@ Kısaltmalar: DL = CLAUDE.md §10 Kararlar günlüğü (tarih); EA = `docs/error
 | P2.1.1 | İlk 10 dışında karşılıklı sıra 0, sorgu ortalamada kalır | CLAUDE.md §3 kural 5; `src/evaluate.py` |
 | P2.1.2 | Yalnız Python, fonksiyon düzeyi, İngilizce; Türkçe ek deney | CLAUDE.md §1; `report/outline.md` 2.1 |
 | P2.1.2 | Hiçbir model eğitilmedi / ince ayar yapılmadı | CLAUDE.md §1 ("No model is trained or fine-tuned") |
-| P2.1.2 | AR1–AR7 | `report/outline.md` 1.2 |
+| P2.1.2 | AR1–AR7: Faz 13d'de 1.1'in sonuna taşındı (P1.1.5); 2.1'de yalnız gönderme kaldı | `report/outline.md` 1.2; Faz 13d istemi karar (b) |
 
 ## 2.2 Veri ve önişleme
 
@@ -212,3 +212,106 @@ Kısaltmalar: DL = CLAUDE.md §10 Kararlar günlüğü (tarih); EA = `docs/error
 | P2.9.7 | Türkçe sorgular yapay zekâ taslağından; 94/100 aynı; kod karışık | `tr.postedit.identical`, `tr.n_queries`; DL 2026-12-07, 2026-12-09 |
 | P2.9.7 | Etiketler yapay zekâ ön etiketli, tek doğrulayıcı, κ şişmiş | `ea.kappa`; EA §2, §6 |
 | P2.9.8 | Çalışmanın göstermedikleri | CLAUDE.md §1, §3 kural 2–3; P2.8.5–P2.8.6, P2.8.12, P2.8.13 |
+
+## Özet (Faz 13d)
+
+| Paragraf | İddia | Kanıt |
+|---|---|---|
+| P0.1 | Görev, veri, valid/test boyutları | `param.top_k`, `data.valid.final`, `data.test.final`; P2.1.1, P2.2 |
+| P0.1 | Koda duyarlı BM25, iki hazır yoğun model, RRF; valid'de önceden sabitlenmiş kurallar, test bir kez | P2.3.1–P2.3.4, P2.4.3 |
+| P0.1 | Test MRR@10 (BM25 (c), MiniLM, UniXcoder, hibrit) ve farklar/GA (MiniLM − BM25 (c), hibrit − MiniLM, UniXcoder − MiniLM) | `test.full.*.mrr10`, `cmp.test.minilm_vs_bm25c.*`, `cmp.test.hybrid_vs_minilm.*`, `cmp.test.unixcoder_vs_minilm.*`; P2.8.1, P2.8.2, P2.8.7 |
+| P0.1 | Gerçek sorgularda UniXcoder MiniLM'in gerisinde; docstring değerlendirmesi farkları gizleyebilir | `real.n_evaluated`, `cmp.real.unixcoder_vs_minilm.ndcg10(_ci)`; P2.8.8, P2.9.3 |
+| P0.1 | Türkçe: MiniLM TR − EN, çeviriyle kapanan açık, iyimser üst sınır | `tr.n_queries`, `cmp.tr.minilm.tr_vs_en.mrr10`, `tts.gap_closed.minilm.mrr10`; P2.8.10–P2.8.12 |
+| P0.1 | Hata analizi: BM25 başarısız grupta sözcük uyuşmazlığı, ikisi de başarısız grupta eşdeğer fonksiyon en sık | `ea.subset_n`, `ea.dist.bm25_fail_minilm_ok.2`, `ea.dist.both_fail.3`; P2.8.13 |
+| P0.1 | Sızıntı uyarısı | P2.3.3, P2.9.2 |
+| P0.1 | Kelime sayısı 25–450 | `python -m report.check_numbers` (e) |
+
+## 1.1 (Faz 13d)
+
+| Paragraf | İddia | Kanıt |
+|---|---|---|
+| P1.1.1 | Sözcük uyuşmazlığı görevin temel güçlüğü (sorgu ayrı sözcükler, kod birleşik tanımlayıcılar) | Kendi bulgular: AR2'de tanımlayıcı bölmenin kazancı (`cmp.valid.tok_b_vs_a.dmrr10`, P2.5.1, P2.8.3); BM25 başarısız grubunda sözcük uyuşmazlığı `ea.dist.bm25_fail_minilm_ok.2`/`ea.subset_per_group` (P2.8.13). Dış kaynak adayı: `report/references_candidates.md` (atıf yapılmadı) |
+| P1.1.1 | Görev ve kapsam | P2.1.1, P2.1.2; CLAUDE.md §1 |
+| P1.1.2 | BM25 olasılıksal ilgililik çerçevesinden | robertson2009 (verified) |
+| P1.1.2 | BM25 türleri farklı uygulanır, sonuç farkı doğurabilir | kamphuis2020 (verified); kendi ölçüm: `cmp.valid.lucene_vs_robertson.*` (P2.5.2) |
+| P1.1.2 | CodeSearchNet: fonksiyon–docstring çiftleri ve insan etiketli gerçek sorgular | husain2019 (verified); P2.6.1 |
+| P1.1.2 | Cümle gömmeleri siyam ağla ince ayarlanmış dönüştürücüler; damıtılmış küçük modeller | reimers2019, wang2020 (verified; başlıklar: "Siamese BERT-networks", "Deep self-attention distillation … compression") |
+| P1.1.2 | CodeBERT; UniXcoder kod, yorum ve AST ile çok kipli ön eğitim, kod aramada sonuç bildiriyor | feng2020, guo2022 (verified; guo2022 başlığı "cross-modal pre-training") |
+| P1.1.2 | RRF yalnız sıraları kullanır | cormack2009 (verified); `src/hybrid.py` |
+| P1.1.2 | Boşluk tanımı (aynı protokol, sızıntı hesabı, docstring dışı sorgular) | Projenin tasarımı: CLAUDE.md §1, §3, §4; P2.3.3, P2.6. "Literatürde yoktur" iddiası yapılmadı |
+| P1.1.2 | Ders kitabı bölümleri | textbook (PENDING: künye hocaya sorulacak); CLAUDE.md §1 |
+| P1.1.3 | Katkı (1): aynı protokol, valid'de seçim, test bir kez, eşleştirilmiş istatistik | P2.4.2, P2.4.3, P2.5 |
+| P1.1.3 | Katkı (2): docstring'de eşdeğer, gerçek sorguda ayrışma | `cmp.test.unixcoder_vs_minilm.*` (P2.8.2), `cmp.real.unixcoder_vs_minilm.*` (P2.8.8) |
+| P1.1.3 | Katkı (3): kod karışık Türkçe sorgular, yerel çeviri-sonra-arama, önceden commit edilmiş protokol, iyimser üst sınır | `git.commit.445ccdd`; P2.6.3, P2.8.11, P2.8.12 |
+| P1.1.3 | Katkı (4): sonuç dosyaları sorgu başına sıra içerir; sayılar kayıttan, makine denetimli | CLAUDE.md §3 kural 12; `report/check_numbers.py`; P2.7.2 |
+| P1.1.4 | Verimlilik ölçülmedi; Türkçe ölçüm küçük ölçekli | Kapsam (P2.1.2); `tr.n_queries` |
+| P1.1.5 | AR1–AR7 (Faz 13c ifadesi aynen) | `report/outline.md` 1.2; Faz 13c bölüm 2.1 |
+
+## 1.2 (Faz 13d)
+
+| Paragraf | İddia | Kanıt |
+|---|---|---|
+| P1.2.0 | Amaç | CLAUDE.md §1 (araştırma sorusu) |
+| P1.2.1 | Hedef 1 gerçekleşti: havuz boyutları; SHA-256 iki makinede aynı | `data.valid.final`, `data.test.final`, `repro.processed_test_sha`; Tablo 1, Tablo 18; P2.7.2 |
+| P1.2.2 | Hedef 2 gerçekleşti; BM25S çapraz denetimi; iki ızgara genişletmesi | Tablo 3, Tablo 16; P2.3.1, P2.5.2, P2.5.3 |
+| P1.2.3 | Hedef 3 gerçekleşti; test ayar değiştirmedi | Tablo 4, Tablo 5, Tablo 17, Şekil 2; P2.4.3 |
+| P1.2.4 | Hedef 4 gerçekleşti; train araması ile eşleşme; yapay zekâ taslağı | `real.match_rate`; P2.6.1–P2.6.3; Tablo 7–9 |
+| P1.2.5 | Hedef 5 değişiklikle: örneklem küçültme, tasarım B; yorum bekliyor | `ea.export_n`, `ea.subset_n`; DL 2026-12-09, 2026-12-10; `[§7 EKİP ONAYI BEKLİYOR]` (P2.8.15) |
+| P1.2.6 | Hedef 6 büyük ölçüde: test sayısı, hızlı yeniden üretimde 0 fark, demo; depo teslimde açılacak | `repro.tests_collected`, `repro.quick.ref1.*.ranks_differ`; `app/demo.py`; CLAUDE.md §9; DL 2026-12-13 (run_all Faz 2–6) |
+
+## 3. Proje yönetimi (Faz 13d)
+
+| Paragraf | İddia | Kanıt |
+|---|---|---|
+| P3.1.1 | Başlangıç ve yeniden başlangıç tarihleri | `git.first_commit_date`, `git.restart_date` |
+| P3.1.1 | Faz başına dal + PR; kurulum istisnası | CLAUDE.md §8, §9; `git.phase.0.prs` ("—") |
+| P3.1.1 | "Yazılı planda" yalnız iki faz listesi; tarih yok | `git show c612f47:CLAUDE.md`, `git show f3d0599:CLAUDE.md` (Phase status); DL 2026-12-13 ("No written project plan") |
+| P3.1.1 | Faz 12 sonradan eklendi | `git.commit.8e21368(.date)` |
+| Tablo 11 | Plan sütunu: Faz 0–7, 9, 10 iki listede; Faz 8 ve 11 yalnız `f3d0599`; Faz 12–13 yok | Aynı iki liste (ilk liste: 0 kurulum, veri, hazırlık, değerlendirme, BM25, yoğun, test, isteğe bağlı hibrit + gerçek sorgu, hata analizi, README/demo) |
+| Tablo 11 | Tarihler, PR'lar, commit sayıları | `git.phase.*`, `git.pr.*.merged_date` (13: PR #17, #18) |
+| P3.1.2 / Tablo 12 | Commit sayıları, Toprak'ın üç commit'i, birleştirilen PR sayıları | `git.commits.*`, `git.commit.94c73a7`, `git.commit.c430001`, `git.commit.bb99861` (yazar: Toprak Tahir Omaç), `git.prs_merged_by.*` |
+| Tablo 12 | PR incelemesi GitHub dışında | DL 2026-12-13 (PR review record) |
+| Tablo 12 | Commit dışı işler | DL 2026-12-09 (post-edit), 2026-12-10 (verifiers), 2026-11-17 (Faz 6 Windows), 2026-12-13 (yetki, model onayı); `ea.agree.*.n`, `tr.postedit.changed` |
+| P3.1.3 | İş bölümü anlatısı | `[EKİP DOLDURACAK: iş bölümü]`; tutarlılık listesi rapor.md yorumunda |
+| Tablo 13 | jina uzak kod → çıkarıldı | DL 2026-11-05 |
+| Tablo 13 | Pickle → safetensors dönüşümleri, doğrulama, onay | `model.unixcoder.revision`, `tts.model_revision`; DL 2026-11-06, 2026-12-13; MN |
+| Tablo 13 | Sızıntı önlenemedi | P2.3.3, P2.9.2 |
+| Tablo 13 | Ayrıştırılamayan kod, düzenli ifade yedeği | `data.*.parse_fail_share`, `data.*.regex_fallback_after_filters` |
+| Tablo 13 | Izgara kenarı → tek genişletme | DL 2026-11-06 (b = 1.0; 128; 64 denenmedi) |
+| Tablo 13 | Eşleşme → train araması | `real.match_rate_without_train`, `real.match_rate`; DL 2026-11-28 |
+| Tablo 13 | Faz 12 test yetkisi | DL 2026-12-13 (test-split authorization); `git.commit.445ccdd` |
+| Tablo 13 | CRLF, MPS/CPU | DL 2026-12-13 (pools.json wording); README; `repro.test_minilm_identical_ranks` |
+| Tablo 13 | Çeviri yöntemi değişikliği ölçümden önce | DL 2026-12-07; `tr.postedit.identical` |
+| Tablo 13 | Hata analizinde süre | DL 2026-12-09 ("to fit the time budget"), 2026-12-10 ("for time reasons") |
+| Tablo 13 | ff423a4 | DL 2026-12-07; `git.commit.ff423a4` |
+| Tablo 13 | filelock | DL 2026-12-10; `docs/audit.md`; `repro.pip_audit` |
+| Tablo 13 | Tam kod içeren dosyalar depoda değil | DL 2026-12-09 (gitignored) |
+| P3.3.1 / Tablo 14 | Donanım, Colab kullanılmadı, sürümler, veri/model kaynakları, GitHub, Claude Code | `docs/report_pack/planned_vs_actual.md` satır 19; `repro.version.*`, `repro.python_minor`, `data.revision`, `real.commit`; Tablo 2 |
+
+## 4. Yaygın etki (Faz 13d)
+
+| Paragraf | İddia | Kanıt |
+|---|---|---|
+| P4.1 | Yayın yok, gerçek kullanıcıyla denenmedi | Depoda yayın ya da kullanıcı çalışması kaydı yok |
+| Tablo 15 | Depo içeriği: test sayısı, sonuç dosyaları, sayı kaydı, run_all (Faz 2–6) | `repro.tests_collected`; CLAUDE.md §3 kural 12, §7; DL 2026-12-13 (run_all Phases 2–6) |
+| Tablo 15 | Veri depoda değil | CLAUDE.md §2; `docs/sources.md` |
+| Tablo 15 | Demo: valid havuzu, BM25/MiniLM/hibrit, Türkçe çeviri seçeneği | DL 2026-12-10 (Phase 10 demo), 2026-12-13 (demo language option); `app/demo.py` |
+
+## 5. Diğer konular (Faz 13d)
+
+| Paragraf | İddia | Kanıt |
+|---|---|---|
+| P5.1 | Depo adresi; teslimde herkese açılacak | CLAUDE.md §9 |
+| P5.2 | Lisanslar (CodeSearchNet "other", gerçek sorgular MIT, modeller Apache-2.0, CodeBERT MIT yeniden yazıldı, Lucene durak sözcükleri Apache-2.0, proje MIT) | `docs/sources.md`; `LICENSE` |
+| P5.3 | Yapay zekâ beyanı; commit oranı | `git.n_commits`, `git.n_commits_claude_coauthor`; CLAUDE.md §8; DL 2026-12-10 (disclosure wording); `docs/report_pack/ai_disclosure_tr.md`; `tr.postedit.identical`, `ea.agree.count` |
+| P5.4 | Demo görseli yer tutucusu | `[ŞEKİL: demo ekran görüntüsü — ekip ekleyecek]` |
+
+## 6. Ekler (Faz 13d)
+
+| Tablo | İçerik | Kanıt |
+|---|---|---|
+| Tablo 16 | k1 × b ızgarası | `valid.bm25.grid.*`, `param.grid.*` |
+| Tablo 17 | Havuz büyüklüğü (BM25 (a), BM25 (c), MiniLM, UniXcoder) | `test.{1k,5k,full}.*` |
+| Tablo 18 | Önişleme ayrıntıları | `data.valid.*`, `data.test.*`, `data.lang_threshold(_v1)` |
+| Tablo 19 | Hata kategorileri (karar sırasıyla) | `docs/error_labeling_guide.md` "Decision order", "Categories" (özetlenerek çevrildi) |
+| Tablo 20 | Süreler | `valid.bm25.timing.*`, `valid.*.embed_code_s`, `valid.*.single_query_ms`, `tts.translate_s` |

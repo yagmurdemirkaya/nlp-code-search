@@ -62,6 +62,8 @@ git:
       prs: [15]
     '12':
       prs: [16]
+    '13':
+      prs: [17, 18]
 allowlist:
 - {pattern: 'BM25S?\b', why: 'method name (BM25, BM25S)'}
 - {pattern: \bk1\b, why: BM25 parameter name}
@@ -78,6 +80,7 @@ allowlist:
 - {pattern: \(25–450 kelime\), why: official template heading ÖZET (25–450 kelime)}
 - {pattern: Apache-2\.0, why: license name}
 - {pattern: 'Δ[A-Za-z]+@\d+', why: 'difference of a metric with cut-off (ΔMRR@10, ΔnDCG@10)'}
+- {pattern: '^- \(\d\)', why: 'numbered contribution list (1)–(4) in 1.1, written as bullet items'}
 - {pattern: \bC4\b, why: 'corpus name (Colossal Clean Crawled Corpus, UniXcoder pre-training data)'}
 numbers:
 - id: data.revision
@@ -1377,6 +1380,24 @@ numbers:
   - {model_key: minilm, max_len: 128}
   - single_query_total_mean_ms
   rule: dec1
+- id: valid.minilm.embed_code_s
+  value: 25,1
+  source: results/20261106_124240_dense_valid_len_extension_table.csv
+  key:
+  - model_key: minilm
+    max_len: 128
+  - embed_code_s
+  rule: dec1
+  note: 'valid full pool, MacBook MPS: embedding all documents (s)'
+- id: valid.unixcoder.embed_code_s
+  value: 146,7
+  source: results/20261106_124240_dense_valid_len_extension_table.csv
+  key:
+  - model_key: unixcoder
+    max_len: 128
+  - embed_code_s
+  rule: dec1
+  note: 'valid full pool, MacBook MPS: embedding all documents (s)'
 - id: valid.unixcoder.len128.mrr10
   value: 0,5265
   source: results/20261106_124240_dense_valid_full_unixcoder_len-128.json
@@ -6331,7 +6352,7 @@ numbers:
   key: [agreement_with_earlier_run, n_identical_ranks]
   rule: int
 - id: repro.tests_collected
-  value: '496'
+  value: '498'
   source: pytest
   key: [collected]
   rule: int
@@ -6455,18 +6476,18 @@ numbers:
 - {id: file.src_translate_py, value: src/translate.py, source: src/translate.py, op: exists, rule: str}
 - {id: file.src_privacy_py, value: src/privacy.py, source: src/privacy.py, op: exists, rule: str}
 - id: git.n_prs_merged
-  value: '17'
+  value: '18'
   source: git
   key: [n_prs_merged]
   rule: int
 - id: git.n_commits
-  value: '49'
+  value: '52'
   source: git
   key: [n_commits]
   rule: int
   note: non-merge commits on main
 - id: git.n_commits_claude_coauthor
-  value: '45'
+  value: '48'
   source: git
   key: [n_commits_with_coauthor, Claude]
   rule: int
@@ -7111,6 +7132,22 @@ numbers:
   source: git
   key: [pr, 16, last_date]
   rule: date
+- id: git.pr.17.merged_date
+  value: 13.12.2026
+  source: git
+  key:
+  - pr
+  - 17
+  - merged_date
+  rule: date
+- id: git.pr.18.merged_date
+  value: 13.12.2026
+  source: git
+  key:
+  - pr
+  - 18
+  - merged_date
+  rule: date
 - id: git.phase.0.first_date
   value: 30.10.2026
   source: git
@@ -7501,8 +7538,72 @@ numbers:
   source: git
   key: [phase, '12', n_commits_by, Toprak Tahir Omaç]
   rule: int
+- id: git.phase.13.first_date
+  value: 13.12.2026
+  source: git
+  key:
+  - phase
+  - '13'
+  - first_date
+  rule: date
+- id: git.phase.13.last_date
+  value: 13.12.2026
+  source: git
+  key:
+  - phase
+  - '13'
+  - last_date
+  rule: date
+- id: git.phase.13.n_commits
+  value: '6'
+  source: git
+  key:
+  - phase
+  - '13'
+  - n_commits
+  rule: int
+- id: git.phase.13.prs
+  value: '#17, #18'
+  source: git
+  key:
+  - phase
+  - '13'
+  - prs
+  rule: str
+- id: git.phase.13.commits.yagmur
+  value: '6'
+  source: git
+  key:
+  - phase
+  - '13'
+  - n_commits_by
+  - Yağmur Demirkaya
+  rule: int
+- id: git.phase.13.commits.toprak
+  value: '0'
+  source: git
+  key:
+  - phase
+  - '13'
+  - n_commits_by
+  - Toprak Tahir Omaç
+  rule: int
+- id: git.prs_merged_by.yagmur
+  value: '18'
+  source: git
+  key:
+  - prs_merged_by
+  - Yağmur Demirkaya
+  rule: int
+- id: git.prs_merged_by.toprak
+  value: '0'
+  source: git
+  key:
+  - prs_merged_by
+  - Toprak Tahir Omaç
+  rule: int
 - id: git.commits.yagmur
-  value: '46'
+  value: '49'
   source: git
   key: [commits_by, Yağmur Demirkaya]
   rule: int

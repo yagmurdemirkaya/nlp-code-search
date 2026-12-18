@@ -19,11 +19,14 @@ from report.check_numbers import (
     check_citations,
     check_registry,
     cited_keys,
+    count_words,
     csv_count,
     format_value,
     listed_keys,
     load_references,
     load_registry,
+    ozet_text,
+    ozet_word_count,
     raw_value,
     refs_in,
     render_citations,
@@ -449,10 +452,40 @@ def test_git_history_prs_and_phases(tmp_path: Path):
     assert g.value(["phase", "1", "n_commits_by", "İkinci Kişi"]) == 1
     assert g.value(["phase", "0", "n_commits"]) == 1
     assert g.value(["commits_by", "Ana Yazar"]) == 2  # merge commits are not counted
+    assert g.value(["prs_merged_by", "Ana Yazar"]) == 1
+    assert g.value(["prs_merged_by", "İkinci Kişi"]) == 0
     with pytest.raises(RegistryError):
         g.value(["pr", 2, "branch"])
     with pytest.raises(RegistryError):
         GitHistory(tmp_path).value(["pr", 1, "merger"])  # author without a mapping
+
+
+# ------------------------------------------------------------------------------- ÖZET limit
+
+
+def test_ozet_text_and_word_count():
+    md = "\n".join(
+        [
+            "# Başlık {.center}",
+            "# ÖZET (25–450 kelime)",
+            "Bu çalışmada MRR@10 değeri 0,528 olmuştur (Husain vd., 2019).",
+            "",
+            "**Anahtar Kelimeler:** bir; iki",
+            "# 1.1 GİRİŞ",
+            "Sayılmayan metin.",
+        ]
+    )
+    body = ozet_text(md)
+    assert body is not None and "Anahtar" not in body and "Sayılmayan" not in body
+    assert count_words(body) == 9
+    assert count_words("a — b – c") == 3  # dashes alone are not words
+    assert ozet_text("# 1.1 GİRİŞ\nmetin") is None
+
+
+def test_ozet_of_real_report_within_limit():
+    text = (REPO / "report" / "rapor.md").read_text(encoding="utf-8")
+    n = ozet_word_count(text, load_registry(), load_references())
+    assert n is not None and 25 <= n <= 450
 
 
 # ------------------------------------------------------------------------------- build
