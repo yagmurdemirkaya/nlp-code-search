@@ -4212,6 +4212,20 @@ numbers:
   - MRR@10
   - diff
   rule: sdec3
+- id: cmp.tr.minilm.tr_vs_en.mrr10_drop
+  value: 0,383
+  source: results/20261209_214521_turkish_test_summary.json
+  op: diff
+  keys:
+  - - metrics
+    - minilm_en
+    - MRR@10
+  - - metrics
+    - minilm_tr
+    - MRR@10
+  rule: dec3
+  note: absolute TR − EN drop (EN − TR) of MiniLM MRR@10; equals −cmp.tr.minilm.tr_vs_en.mrr10 (paired
+    means)
 - id: cmp.tr.minilm.tr_vs_en.mrr10_ci
   value: '[−0,472; −0,286]'
   source: results/20261209_214521_turkish_test_summary.json
@@ -5627,6 +5641,16 @@ numbers:
   source: results/20261213_130130_translate_then_search_summary.json
   key: [gap_closed, results, minilm, MRR@10]
   rule: dec2
+- id: tts.gap_closed.minilm.mrr10_pct
+  value: '%77'
+  source: results/20261213_130130_translate_then_search_summary.json
+  key:
+  - gap_closed
+  - results
+  - minilm
+  - MRR@10
+  rule: pct0
+  note: same value as tts.gap_closed.minilm.mrr10, percent format (Özet)
 - id: tts.gap_closed.minilm.r10
   value: 0,85
   source: results/20261213_130130_translate_then_search_summary.json
@@ -6274,6 +6298,21 @@ numbers:
   source: results/20261210_140950_error_analysis_verification.json
   key: [agreement, per_group, both_fail, n]
   rule: int
+- id: ea.changed.both_fail
+  value: '4'
+  source: results/20261210_140950_error_analysis_verification.json
+  op: diff
+  keys:
+  - - agreement
+    - per_group
+    - both_fail
+    - n
+  - - agreement
+    - per_group
+    - both_fail
+    - agree
+  rule: int
+  note: labels changed by the verifier in the both-fail group
 - id: ea.kappa
   value: 0,895
   source: results/20261210_140950_error_analysis_verification.json
@@ -6352,7 +6391,7 @@ numbers:
   key: [agreement_with_earlier_run, n_identical_ranks]
   rule: int
 - id: repro.tests_collected
-  value: '498'
+  value: '499'
   source: pytest
   key: [collected]
   rule: int
@@ -7147,6 +7186,21 @@ numbers:
   - pr
   - 18
   - merged_date
+  rule: date
+- id: git.head.hash
+  value: a0b1899
+  source: git
+  key:
+  - head
+  - hash
+  rule: short7
+  note: 'tip of main: the commit the git counts are taken at; refresh with --refresh-git'
+- id: git.head.date
+  value: 13.12.2026
+  source: git
+  key:
+  - head
+  - date
   rule: date
 - id: git.phase.0.first_date
   value: 30.10.2026

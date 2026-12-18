@@ -28,6 +28,7 @@ from report.check_numbers import (
     ozet_text,
     ozet_word_count,
     raw_value,
+    refresh_git,
     refs_in,
     render_citations,
     render_refs,
@@ -454,10 +455,58 @@ def test_git_history_prs_and_phases(tmp_path: Path):
     assert g.value(["commits_by", "Ana Yazar"]) == 2  # merge commits are not counted
     assert g.value(["prs_merged_by", "Ana Yazar"]) == 1
     assert g.value(["prs_merged_by", "İkinci Kişi"]) == 0
+    tip = subprocess.run(
+        ["git", "-C", str(tmp_path), "rev-parse", "main"],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()  # fmt: skip
+    assert g.value(["head", "hash"]) == tip
+    assert format_value(g.value(["head", "date"]), "date") == "05.11.2026"
     with pytest.raises(RegistryError):
         g.value(["pr", 2, "branch"])
     with pytest.raises(RegistryError):
         GitHistory(tmp_path).value(["pr", 1, "merger"])  # author without a mapping
+
+
+def test_refresh_git_rewrites_only_git_values(tmp_path: Path):
+    _git(tmp_path, "init", "-q", "-b", "main")
+    for i in range(3):
+        (tmp_path / "f.txt").write_text(str(i))
+        _git(tmp_path, "add", "f.txt")
+        _git(tmp_path, "commit", "-q", "-m", f"c{i}")
+    reg = tmp_path / "numbers.yaml"
+    text = "\n".join(
+        [
+            "# kept comment",
+            "version: 1",
+            "git:",
+            "  branch: main",
+            "  authors: {Ana Yazar: Ana Yazar}",
+            "numbers:",
+            "- id: git.n_commits",
+            "  value: '1'",
+            "  source: git",
+            "  key: [n_commits]",
+            "  rule: int",
+            "- id: git.head.date",
+            "  value: 01.01.2026",
+            "  source: git",
+            "  key: [head, date]",
+            "  rule: date",
+            "- id: other",
+            "  value: '1'",
+            "  source: missing.json",
+            "  key: [x]",
+            "  rule: int",
+            "",
+        ]
+    )
+    reg.write_text(text, encoding="utf-8")
+    out = __import__("io").StringIO()
+    assert refresh_git(reg, tmp_path, out=out) == 2
+    new = reg.read_text(encoding="utf-8")
+    assert "  value: '3'\n" in new and "  value: '05.11.2026'\n" in new
+    assert new.replace("'3'", "'1'").replace("'05.11.2026'", "01.01.2026") == text
+    assert refresh_git(reg, tmp_path, out=out) == 0  # idempotent
 
 
 # ------------------------------------------------------------------------------- ÖZET limit

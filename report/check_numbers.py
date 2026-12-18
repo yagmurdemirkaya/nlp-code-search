@@ -414,6 +414,9 @@ class GitHistory:
             return {"exists": str(key[1]), "date": c.date, "author": self.person(c.author)}[key[2]]
         if kind == "n_prs_merged":
             return len(self.pr_merges)
+        if kind == "head":  # tip of the branch: the commit the git counts are taken at
+            c = self.commits[self._git("rev-parse", self.branch).strip()]
+            return {"hash": c.sha, "date": c.date}[key[1]]
         if kind == "prs_merged_by":  # merged pull requests whose merge commit is by key[1]
             return sum(self.person(m.author) == key[1] for m, _ in self.pr_merges.values())
         raise RegistryError(f"unknown git key {key}")
@@ -823,6 +826,42 @@ def run_checks(
     return ok
 
 
+def _yaml_scalar(value: str) -> str:
+    """A single-quoted YAML scalar (safe for '#', ':', leading '[' and digits-only values)."""
+    return "'" + value.replace("'", "''") + "'"
+
+
+def refresh_git(registry_path: Path = REGISTRY_PATH, repo: Path = REPO, out=sys.stdout) -> int:
+    """Re-derive every ``source: git`` value from the local ``main`` history and rewrite it.
+
+    Only the ``value:`` line of block-style git entries changes; the rest of the file is kept
+    byte for byte. Run once after the last content merge, before the final build (git counts,
+    PR dates and the ``git.head.*`` "as of" commit move with every merge). Returns the number of
+    values changed.
+    """
+    text = registry_path.read_text(encoding="utf-8")
+    registry = yaml.safe_load(text)
+    ctx = Context(repo, registry)
+    changed = 0
+    for e in registry.get("numbers", []):
+        if e.get("source") != "git":
+            continue
+        new = format_value(raw_value(e, ctx), e["rule"])
+        if str(e["value"]) == new:
+            continue
+        pat = re.compile(rf"(^- id: {re.escape(e['id'])}\n  value: )[^\n]*$", re.M)
+        repl = r"\g<1>" + _yaml_scalar(new).replace("\\", r"\\")
+        text, n = pat.subn(repl, text)
+        if n != 1:
+            raise RegistryError(f"{e['id']}: expected one block-style entry, found {n}")
+        print(f"    {e['id']}: {e['value']} -> {new}", file=out)
+        changed += 1
+    if changed:
+        registry_path.write_text(text, encoding="utf-8")
+    print(f"refresh-git: {changed} values updated", file=out)
+    return changed
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     ap.add_argument("--registry", type=Path, default=REGISTRY_PATH)
@@ -830,7 +869,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument(
         "--skip", default="", help="comma-separated source kinds to skip: file, git, pytest"
     )
+    ap.add_argument(
+        "--refresh-git",
+        action="store_true",
+        help="rewrite every git-derived value from the local main history, then run all checks",
+    )
     args = ap.parse_args(argv)
+    if args.refresh_git:
+        refresh_git(args.registry)
     skip = [s for s in args.skip.split(",") if s]
     return 0 if run_checks(args.registry, args.report, skip=skip) else 1
 
