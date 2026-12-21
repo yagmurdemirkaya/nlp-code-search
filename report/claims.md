@@ -311,7 +311,7 @@ Kısaltmalar: DL = CLAUDE.md §10 Kararlar günlüğü (tarih); EA = `docs/error
 | P2.8.4 | Lisanslar (CodeSearchNet "other", gerçek sorgular MIT, modeller Apache-2.0, CodeBERT MIT yeniden yazıldı, Lucene durak sözcükleri Apache-2.0, proje MIT) | `docs/sources.md`; `LICENSE` |
 | P6.2.1 | Claude (sohbet arayüzü) planlama, çıktı inceleme, bölüm denetimi, kaynak doğrulama için kullanıldı; künyeler yayıncı/dizin kayıtlarından doğrulandı; tasarım seçenekleri yapay zekâ ile tartışıldı, kararlar ekibin | Faz 13d-2 istemi (ekip beyanı, 2026-12-18); `report/references.md` doğrulama notları |
 | P6.2.1 | Yapay zekâ beyanı; commit oranı (`git.head.*` itibarıyla) | `git.n_commits`, `git.n_commits_claude_coauthor`; CLAUDE.md §8; DL 2026-12-10 (disclosure wording); `docs/report_pack/ai_disclosure_tr.md`; `tr.postedit.identical`, `ea.agree.count` |
-| P2.11.d1 / Şekil 2 | Demo, "remove duplicates from a list": üç yöntem de ilk sırada find_duplicates; MiniLM'in ikinci sonucu unique (adı sorgu sözcüklerini içermez), BM25 (c)'nin ikincisi fill_dups_arr | `report/figures/sekil_demo_1.png` (valid havuzu, demo; değerlendirme sonucu değildir) |
+| P2.11.d1 / Şekil 2 | Demo, "remove duplicates from a list" (Faz 15-2: kırpılmış ekran görüntüsü, yalnız BM25 (c) ve MiniLM, ilk iki sonuç): iki yöntem de ilk sırada find_duplicates; MiniLM'in ikinci sonucu unique (adı sorgu sözcüklerini içermez), BM25 (c)'nin ikincisi fill_dups_arr | `report/figures/sekil_demo_1.png` (valid havuzu, demo; değerlendirme sonucu değildir) |
 | P2.11.d2 / Şekil 5 | Demo, "read a json file into a dict": hibritin ilk sonucu ve girdi listelerindeki sıraları | `report/figures/sekil_demo_2.png` |
 | P2.11.d3 / Şekil 6, Şekil 7 | Demo, Türkçe sorgular ve yerel çeviri; "authorization" → "autolysis" bozulması | `report/figures/sekil_demo_3.png`, `report/figures/sekil_demo_4.png`; `app/demo.py`; DL 2026-12-13 (demo language option) |
 
@@ -348,3 +348,16 @@ Kısaltmalar: DL = CLAUDE.md §10 Kararlar günlüğü (tarih); EA = `docs/error
 | P4.1, P4.2 | Çıktılar: yayın yok; açık depo, yeniden üretilebilir hat, yerel demo (Şekil 2, 5, 6, 7), bu rapor | Eski P4.1, Tablo 15, P5.1 satırları (yukarıda) |
 | P5.1 | Harcama yapılmadı; veri, model ve yazılımlar ücretsiz ve açık kaynaklı | Faz 15 istemi (ekip, cümle aynen); `docs/sources.md` |
 | PEK.1 | Ekler: her sayının kaynağı report/numbers.yaml | `report/check_numbers.py` |
+
+## Faz 15-2 (son düzenlemeler)
+
+| Paragraf / tablo | Değişiklik | Kanıt |
+|---|---|---|
+| Kapak, GENEL BİLGİLER, imza tablosu | Öğrenci numaraları "(Öğrenci No: …)" biçiminde | Faz 15-2 istemi (ekip); allowlist `2229230(03|26)` |
+| P2.11.d1 / Şekil 2 | Kırpılmış ekran görüntüsü: BM25 (c) ve MiniLM, ilk iki sonuç; hibrit anılmıyor | `report/figures/sekil_demo_1.png` (Faz 15-2; kişisel veri yok, yalnız depo adları ve URL'ler) |
+| Tablo 5 (Faz 7) | Neden: eşleştirilebilen etiketli fonksiyonların büyük çoğunluğu train'de (990/1.109 eşleşen satır); sızıntı uyarısı docs/real_queries.md §6.1 ile aynı; yalnız gerçek sorgu deneyine ilişkin | `docs/real_queries.md` §2 ("Matched rows by origin split"), §6.1; `real.relevant_train`, `real.relevant_total` |
+| Tablo 5 (Faz 8, Faz 9), Hedef 5, P2.7.4 | "Süreye sığmadı" / "zaman kısıtı" yerine planlama ifadesi (iki kişilik ekip, dönem takvimi) | DL 2026-12-09 ("time budget"), 2026-12-10 ("time reasons"), 2026-12-18 (Faz 8 nedeni); Faz 15-2 istemi |
+| Tablo 6 | Tarih = fazın ilk–son commit tarihi; PR; birleştirme ve commit sayısı sütunları kaldırıldı | `git.phase.N.dates` (rule `daterange`), `git.phase.N.prs` |
+| Tablo 14 | Geliştirme ortamı satırına Toprak'ın Windows/CPU test koşusu ve makineler arası denetimi; "Demo arayüzü ve depo yönetimi" ve "Rapor" ayrı satırlar | DL 2026-11-17 (Faz 6 Windows), Faz 15-2 istemi (ekip) |
+| Eski Tablo 15, P6.2.1 | Git sayı tablosu ve commit sayıları kaldırıldı; Ek tabloları 15–20 | — |
+| KAYNAKLAR | Derlemede 1–21 numaralı (alfabetik sıra korunur); metin içi atıflar yazar–yıl | `report/build_report.py` |

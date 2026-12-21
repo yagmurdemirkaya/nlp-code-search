@@ -6,6 +6,8 @@
 
 > **Faz 15 (Sonuç Raporu biçimi).** Rapor TÜBİTAK 2209-A Sonuç Raporu yapısına göre yeniden düzenlendi; aşağıdaki plan başlıklarının yanındaki "Faz 15:" notu yeni yeri verir. Plan metninin kendisi Faz 13a'daki gibidir (tarihsel kayıt); güncel numaralar `report/rapor.md` ve aşağıdaki eşlemedir. `python -m report.check_numbers` (g) bütün bölüm, tablo ve şekil göndermelerini denetler.
 
+> **Faz 15-2.** Git sayı tablosu (eski Tablo 15: commit ve PR sayıları, `git.head.*` anlık görüntüsü) ve yapay zekâ beyanındaki commit sayıları kaldırıldı; Ek tabloları bir numara geri kaydı (16 → 15, 17 → 16, 18 → 17, 19 → 18, 20 → 19, 21 → 20). Tablo 6 sütunları: Faz | İş | 6 Ekim planında | Tarih | PR (`git.phase.N.dates`). KAYNAKLAR derlemede 1–21 numaralanır. Bölüm 6 yeni sayfada başlar (Pages tablo satırlarında "sonrakiyle tut" uygulamıyor).
+
 ### Faz 15 içindekiler
 
 Kapak; GENEL BİLGİLER; ÖZET; 1. GİRİŞ; 2. YAPILAN ÇALIŞMALAR (2.1 Planlanan ve Gerçekleşen Çalışma, 2.2 Problem Tanımı ve Kapsam, 2.3 Veri ve Önişleme, 2.4 Erişim Yöntemleri, 2.5 Deney Düzeni, Ölçütler ve İstatistiksel Karşılaştırma, 2.6 Doğrulama Bölümünde Ayar Seçimi, 2.7 Ek Deneyler, 2.8 Tekrarlanabilirlik, Güvenlik ve Etik, 2.9 Başarısız Denemeler ve Değişiklikler, 2.10 Gerçekleşen İş-Zaman Çizelgesi, 2.11 Bulgular); 3. SONUÇ (3.1 Tartışma ve Sınırlılıklar, 3.2 Sonuç ve Öneriler); 4. ÇIKTILAR; 5. PROJE İLE İLGİLİ HARCAMA KALEMLERİ; 6. EKİP KATKILARI VE ÜRETKEN YAPAY ZEKÂ KULLANIMI (6.1 Ekip Katkıları, 6.2 Üretken Yapay Zekâ Kullanım Beyanı); imza tablosu; EKLER; KAYNAKLAR.

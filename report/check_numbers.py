@@ -129,7 +129,8 @@ def format_value(raw: Any, rule: str) -> str:
     notation, 2 significant digits: ``3,9e−1``; exact 0 → ``< 1e−300``), ``ciN``
     ((low, high) → ``[+a; +b]``), ``ci3z`` (like ``ci3``, but a bound that rounds to 0 at 3
     decimals is shown with 4: ``[+0,0004; +0,012]``), ``str``, ``shortN`` (first N characters,
-    e.g. a commit hash), ``date`` (``13.12.2026``), ``date_long`` (``13 Aralık 2026``).
+    e.g. a commit hash), ``date`` (``13.12.2026``), ``date_long`` (``13 Aralık 2026``),
+    ``daterange`` ((first, last) → ``05.11.2026`` if equal, else ``28.11–09.12.2026``).
     """
     m = re.fullmatch(r"(dec|sdec|pct|ci|short)(\d)", rule)
     if m:
@@ -160,6 +161,12 @@ def format_value(raw: Any, rule: str) -> str:
         return str(raw)
     if rule == "date":
         return _date_of(raw).strftime("%d.%m.%Y")
+    if rule == "daterange":  # (first, last) → 05.11.2026 | 28.11–09.12.2026 | 30.12.2025–02.01.2026
+        d1, d2 = (_date_of(x) for x in raw)
+        if d1 == d2:
+            return d1.strftime("%d.%m.%Y")
+        left = d1.strftime("%d.%m") if d1.year == d2.year else d1.strftime("%d.%m.%Y")
+        return f"{left}–{d2.strftime('%d.%m.%Y')}"
     if rule == "date_long":
         d = _date_of(raw)
         return f"{d.day} {TR_MONTHS[d.month - 1]} {d.year}"
@@ -407,6 +414,7 @@ class GitHistory:
             return {
                 "first_date": dates[0],
                 "last_date": dates[-1],
+                "date_range": (dates[0], dates[-1]),
                 "n_commits": len(cs),
                 "prs": ", ".join(f"#{n}" for n in prs) if prs else "—",
             }[what]

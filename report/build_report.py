@@ -20,12 +20,14 @@ paragraph                  ``Normal``; ``**Lead.** text`` = bold lead-in
 pipe table                 ``TabloKlavuzu`` (Table Grid), full text width, fixed layout; cells
                            ``TabloBaslik`` (header row, repeated) / ``TabloMetni`` /
                            ``TabloMetniSon`` (last row, kept with the caption); rows never
-                           split; empty trailing header cells merge into the first
+                           split; header row kept with the next row; tables under half a
+                           page kept on one page; empty trailing header cells merge into
+                           the first
 ``Tablo n. …`` / ``Şekil   ``SmallNote`` (caption)
 n. …`` paragraph
 ``![Şekil n. …](png)``     ``SekilParagraf`` picture at text width + ``SmallNote`` caption below
-paragraphs under           ``Kaynakca`` (hanging indent)
-``# KAYNAKLAR``
+paragraphs under           ``Kaynakca`` (hanging indent), numbered "1. ", "2. ", … in list
+``# KAYNAKLAR``            order
 ``\\newpage``              page break
 ``<!-- … -->``             dropped
 =========================  =====================================================
@@ -145,27 +147,27 @@ def _visible(cell: str) -> str:
     return re.sub(r"\*\*|`", "", cell)
 
 
-#: Approximate width of one character of 9 pt Times New Roman (bold, conservative) and the
-#: left + right cell margins, in twips; used only to size table columns.
-CHAR_TWIPS, CELL_MARGIN_TWIPS = 92, 230
-
-
 def column_widths(rows: list[list[str]], total: int = TEXT_WIDTH_TWIPS) -> list[int]:
     """Column widths (twips) summing to ``total``.
 
-    Each column is at least as wide as its longest word or short cell (so words are not broken),
-    capped at 35% of the width; the remaining width is shared in proportion to the longest cell
-    text.
+    Each column is at least as wide as its widest unbreakable token, measured with Times New
+    Roman metrics at 9 pt (bold in the header row), so that no token ("MRR@10", "ΔRecall@10",
+    "13.12.2026") is broken inside (a line may still wrap after a hyphen); a short body cell
+    (at most 12 characters, e.g. "Faz 0") is kept on one line; header cells wrap at spaces.
+    The minimum is capped at 35% of the width; the remaining width is shared in proportion to
+    the longest cell text.
     """
     n = len(rows[0])
-    texts = [[_visible(r[i]) for r in rows] for i in range(n)]
-    # a short cell ("Faz 0", "13.12.2026") is kept on one line; a longer one may wrap at spaces
-    longest_word = [
-        max((len(t) if len(t) <= 12 else max(map(len, t.split()), default=1)) for t in col)
-        for col in texts
-    ]
-    minw = [min(0.35 * total, CHAR_TWIPS * k + CELL_MARGIN_TWIPS) for k in longest_word]
-    want = [max(3, min(60, max(len(t) for t in col))) for col in texts]
+    minw = []
+    for i in range(n):
+        need = 0.0
+        for ri, r in enumerate(rows):
+            t = _visible(r[i]).replace("*", "")
+            units = [t] if ri > 0 and len(t) <= 12 else unbreakable_units(t)
+            for u in units:
+                need = max(need, text_twips(u, bold=ri == 0))
+        minw.append(min(0.35 * total, need / USABLE_FACTOR + CELL_MARGIN_TWIPS + 20))
+    want = [max(3, min(60, max(len(_visible(r[i])) for r in rows))) for i in range(n)]
     fixed: dict[int, float] = {}
     while True:
         free = [i for i in range(n) if i not in fixed]
@@ -208,24 +210,58 @@ _TIMES_WIDTHS: dict[str, int] = {
     "{": 480,
     "}": 480,
     "&": 778,
+    "Δ": 612,
+    "→": 1000,
+    "–": 500,
+    "—": 1000,
+    "κ": 500,
+    "⊂": 713,
+    "≥": 549,
 }
 #: Height of one 9 pt table line (single spacing, Times New Roman) and the extra height of a row
 #: (paragraph spacing 20 + 20 twips plus some padding), in twips.
 TABLE_LINE_TWIPS, TABLE_PARA_EXTRA_TWIPS = 210, 80
 
 
+#: Left + right cell margins (twips) and the share of the remaining width counted as usable, so
+#: that a line the renderer would just break is counted as broken.
+CELL_MARGIN_TWIPS, USABLE_FACTOR = 216, 0.96
+
+
+#: Phrases a table cell never breaks (their space becomes a no-break space).
+NOBREAK_PHRASES = ("McNemar p",)
+_SPACES_RE = re.compile(r"[ \t\r\n]+")  # not U+00A0: a no-break space joins a unit
+
+
+def nobreak(text: str) -> str:
+    for ph in NOBREAK_PHRASES:
+        text = text.replace(ph, ph.replace(" ", "\u00a0"))
+    return text
+
+
+def unbreakable_units(text: str) -> list[str]:
+    """Pieces a renderer cannot break: split at spaces and after a hyphen-minus
+    ("paraphrase-multilingual-…" may wrap after "-"; "MRR@10" and "−0,175" may not)."""
+    words = [w for w in _SPACES_RE.split(nobreak(text)) if w]
+    return [u for w in words for u in re.findall(r"[^-]+-?|-", w)]
+
+
+def text_twips(s: str, bold: bool = False) -> float:
+    """Width of ``s`` at 9 pt Times New Roman in twips (bold about 8% wider)."""
+    scale = 9 * 20 / 1000 * (1.08 if bold else 1.0)
+    return sum(_TIMES_WIDTHS.get(ch, 556) for ch in s) * scale
+
+
 def table_cell_lines(text: str, width: int, bold: bool = False) -> int:
     """Lines a cell needs at 9 pt Times New Roman: greedy wrap at spaces (long tokens wrap
-    anywhere). The usable width is the cell width minus the margins, less 4% so that a line the
-    renderer would just break is counted as broken."""
-    usable = (width - 216) * 0.96
-    scale = 9 * 20 / 1000 * (1.08 if bold else 1.0)
+    anywhere)."""
+    usable = (width - CELL_MARGIN_TWIPS) * USABLE_FACTOR
 
     def w(s: str) -> float:
-        return sum(_TIMES_WIDTHS.get(ch, 556) for ch in s) * scale
+        return text_twips(s, bold)
 
     lines, cur, space = 1, 0.0, w(" ")
-    for word in _visible(text).replace("*", "").split():
+    for word in (w for w in _SPACES_RE.split(nobreak(_visible(text).replace("*", ""))) if w):
         ww = w(word)
         if cur and cur + space + ww <= usable:
             cur += space + ww
@@ -239,21 +275,28 @@ def table_cell_lines(text: str, width: int, bold: bool = False) -> int:
     return lines
 
 
+#: A table whose estimated height is below this is kept on one page (every row "keep with
+#: next"); a longer table may split between rows, but never directly after its header row.
+#: Word honours these flags; Pages (used for the PDF export) ignores "keep with next" between
+#: table rows, so a short table that would still split there gets a ``\\newpage`` in rapor.md.
+KEEP_TABLE_MAX_TWIPS = TEXT_HEIGHT_TWIPS // 2
+
+
 def table_xml(rows: list[list[str]]) -> str:
     """Pipe table → full-width Table Grid with fixed layout (long tokens wrap inside the page).
 
-    Column widths: :func:`column_widths`. The header row repeats on
-    every page; no row is split across pages; the last row is kept with the caption below.
+    Column widths: :func:`column_widths`. The header row repeats on every page and is kept with
+    the first body row; no row is split across pages; the last row is kept with the caption
+    below. A table shorter than half a page (estimated) is kept on one page.
     Empty trailing cells of the header row are merged into the last non-empty one (gridSpan).
     """
     n = max(len(r) for r in rows)
-    rows = [r + [""] * (n - len(r)) for r in rows]
+    rows = [[nobreak(c) for c in r] + [""] * (n - len(r)) for r in rows]
     tw = column_widths(rows)
     grid = "".join(f'<w:gridCol w:w="{w}"/>' for w in tw)
-    trs = []
     last = len(rows) - 1
+    layout: list[tuple[list[tuple[str, int, int]], int]] = []  # (cells, row height)
     for ri, r in enumerate(rows):
-        style = "TabloBaslik" if ri == 0 else ("TabloMetniSon" if ri == last else "TabloMetni")
         cells: list[tuple[str, int, int]] = []  # (text, span, width)
         for ci in range(n):
             if ri == 0 and ci > 0 and r[ci] == "" and all(c == "" for c in r[ci:]):
@@ -261,18 +304,23 @@ def table_xml(rows: list[list[str]]) -> str:
                 cells[-1] = (txt, span + 1, w + tw[ci])
             else:
                 cells.append((r[ci], 1, tw[ci]))
+        # minimum row height from the estimated line count: Pages' PDF export otherwise sizes
+        # some rows one line short and clips their last line
+        lines = max(table_cell_lines(txt, w, bold=ri == 0) for txt, _, w in cells)
+        layout.append((cells, lines * TABLE_LINE_TWIPS + TABLE_PARA_EXTRA_TWIPS))
+    keep_all = sum(h for _, h in layout) < KEEP_TABLE_MAX_TWIPS
+    trs = []
+    for ri, (cells, h) in enumerate(layout):
+        style = "TabloBaslik" if ri == 0 else ("TabloMetniSon" if ri == last else "TabloMetni")
+        keep = "<w:keepNext/>" if ri < last and (ri == 0 or keep_all) else ""
         tcs = []
         for txt, span, w in cells:
             gs = f'<w:gridSpan w:val="{span}"/>' if span > 1 else ""
             tcs.append(
                 f'<w:tc><w:tcPr><w:tcW w:w="{w}" w:type="dxa"/>{gs}</w:tcPr>'
-                f'<w:p><w:pPr><w:pStyle w:val="{style}"/></w:pPr>{runs(txt)}</w:p></w:tc>'
+                f'<w:p><w:pPr><w:pStyle w:val="{style}"/>{keep}</w:pPr>{runs(txt)}</w:p></w:tc>'
             )
         hdr = "<w:tblHeader/>" if ri == 0 else ""
-        # minimum row height from the estimated line count: Pages' PDF export otherwise sizes
-        # some rows one line short and clips their last line
-        lines = max(table_cell_lines(txt, w, bold=ri == 0) for txt, _, w in cells)
-        h = lines * TABLE_LINE_TWIPS + TABLE_PARA_EXTRA_TWIPS
         trs.append(
             f'<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="{h}" w:hRule="atLeast"/>{hdr}'
             f"</w:trPr>{''.join(tcs)}</w:tr>"
@@ -284,6 +332,7 @@ def table_xml(rows: list[list[str]]) -> str:
         'w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr>'
     )
     return f"<w:tbl>{tblpr}<w:tblGrid>{grid}</w:tblGrid>{''.join(trs)}</w:tbl>"
+
 
 
 def png_size(path: Path) -> tuple[int, int, float]:
@@ -373,6 +422,7 @@ def body_xml(md: str, media: Media, repo: Path = REPO, cover_sect: str = "") -> 
     lines = md.splitlines()
     out: list[str] = []
     in_refs = False
+    ref_no = [0]  # KAYNAKLAR entries are numbered 1..n in their (alphabetical) order
     i = 0
     pid = 100
 
@@ -387,7 +437,8 @@ def body_xml(md: str, media: Media, repo: Path = REPO, cover_sect: str = "") -> 
         elif CAPTION_RE.match(text):
             out.append(para(text, "SmallNote"))
         elif in_refs:
-            out.append(para(text, "Kaynakca"))
+            ref_no[0] += 1
+            out.append(para(f"{ref_no[0]}. {text}", "Kaynakca"))
         elif WHOLE_BOLD_RE.match(text):
             out.append(para(text, "AraBaslik"))
         else:

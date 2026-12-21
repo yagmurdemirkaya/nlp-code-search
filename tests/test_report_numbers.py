@@ -35,6 +35,7 @@ from report.check_numbers import (
     refs_in,
     render_citations,
     render_refs,
+    strip_comments,
     unknown_refs,
     walk,
 )
@@ -737,3 +738,68 @@ def test_table_cell_lines_estimates_wrapping() -> None:
     assert table_cell_lines(long, 4535) == 2  # just too long for one line at 9 pt
     assert table_cell_lines(long, 9070) == 1
     assert table_cell_lines("x" * 200, 1500) > 5  # unbreakable token wraps anywhere
+
+
+def test_format_value_daterange() -> None:
+    assert format_value(
+        ("2026-11-05T10:00:00+03:00", "2026-11-05T23:00:00+03:00"), "daterange"
+    ) == ("05.11.2026")
+    assert format_value(
+        ("2026-11-28T10:00:00+03:00", "2026-12-09T09:00:00+03:00"), "daterange"
+    ) == ("28.11–09.12.2026")
+    assert format_value(("2025-12-30", "2026-01-02"), "daterange") == "30.12.2025–02.01.2026"
+
+
+def test_references_are_numbered_in_list_order(tmp_path: Path) -> None:
+    md = "# KAYNAKLAR\n\nAkın, A. 2020. Bir.\n\nBalcı, B. 2021. İki.\n"
+    with zipfile.ZipFile(build_docx(md, tmp_path / "r.docx", TEMPLATE, REPO)) as z:
+        doc = z.read("word/document.xml").decode("utf-8")
+    assert ">1. Akın, A. 2020. Bir.<" in doc and ">2. Balcı, B. 2021. İki.<" in doc
+
+
+def test_table_keep_together_rules() -> None:
+    short = table_xml([["A", "B"], ["1", "2"], ["3", "4"], ["5", "6"]])
+    rows = re.findall(r"<w:tr>.*?</w:tr>", short)
+    assert all("<w:keepNext/>" in r for r in rows[:-1])  # short table: kept on one page
+    assert "<w:keepNext/>" not in rows[-1].split("TabloMetniSon")[1]  # style keeps it with caption
+    long_rows = [["Başlık", "Metin"]] + [[f"satır {i}", "uzun metin " * 30] for i in range(40)]
+    rows = re.findall(r"<w:tr>.*?</w:tr>", table_xml(long_rows))
+    assert "<w:keepNext/>" in rows[0]  # header never alone at a page end
+    assert all("<w:keepNext/>" not in r for r in rows[1:])  # a long table may split
+
+
+def test_report_table_tokens_fit_their_columns() -> None:
+    """No token of any table in the rendered report ("MRR@10", "ΔRecall@10", dates) is wider
+    than its column, so no cell breaks inside a token (header cells measured bold; a line may
+    wrap after a hyphen)."""
+    from report.build_report import (
+        CELL_MARGIN_TWIPS,
+        USABLE_FACTOR,
+        _visible,
+        column_widths,
+        split_row,
+        text_twips,
+        unbreakable_units,
+    )
+
+    text = (REPO / "report" / "rapor.md").read_text(encoding="utf-8")
+    md = render_refs(render_citations(strip_comments(text), load_references()), load_registry())
+    tables, cur = [], []
+    for line in md.splitlines() + [""]:
+        if line.strip().startswith("|"):
+            r = split_row(line)
+            if not all(re.fullmatch(r":?-{2,}:?", c) for c in r):
+                cur.append(r)
+        elif cur:
+            tables.append(cur)
+            cur = []
+    assert len(tables) >= 20
+    for rows in tables:
+        n = max(len(r) for r in rows)
+        rows = [r + [""] * (n - len(r)) for r in rows]
+        widths = column_widths(rows)
+        for ri, r in enumerate(rows):
+            for ci, cell in enumerate(r):
+                usable = (widths[ci] - CELL_MARGIN_TWIPS) * USABLE_FACTOR
+                for tok in unbreakable_units(_visible(cell).replace("*", "")):
+                    assert text_twips(tok, bold=ri == 0) <= usable, (tok, rows[0])
