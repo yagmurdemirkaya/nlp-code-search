@@ -13,9 +13,11 @@ This module
     covered by the registry's explicit ``allowlist``;
 (d) checks citations against report/references.md (see :func:`check_citations`);
 (e) counts the words of the rendered ÖZET and fails outside the template's 25–450 limit;
-(f) lists the open team placeholders (`OPEN_TEAM_PLACEHOLDERS`) and fails on any other
-    placeholder marker (``[EKİP``, ``[ŞEKİL``, ``[KÜNYE``, ``[§7``, ``[PDF``, ``TO VERIFY``,
-    ``PENDING``) in the rendered report;
+(f) fails on any placeholder marker (``[EKİP``, ``[ŞEKİL``, ``[KÜNYE``, ``[§7``, ``[PDF``,
+    ``TO VERIFY``, ``PENDING``) in the rendered report; `OPEN_TEAM_PLACEHOLDERS` (listed, not a
+    failure) is empty since Phase 15, when the team filled the last two;
+(g) checks cross-references: every "Bölüm x.y", "Tablo n" and "Şekil n" in the body names an
+    existing heading or caption, and captions are numbered 1..n in order (:func:`check_crossrefs`);
 
 and offers :func:`render_refs`, used by report/build_report.py to replace ``{{num:id}}`` by the
 registered value.
@@ -67,7 +69,7 @@ ENTRY_HEAD_RE = re.compile(
 KAYNAKLAR_RE = re.compile(r"^#\s+KAYNAKLAR\s*$", re.M)
 DIGITS_RE = re.compile(r"\d+")
 
-# ÖZET word limit of the TÜBİTAK 2209-A template ("ÖZET (25–450 kelime)"), checked on the
+# ÖZET word limit of the TÜBİTAK 2209-A template (25–450 words), checked on the
 # rendered text (numbers and citations replaced), without the "Anahtar Kelimeler" line.
 OZET_HEADING_RE = re.compile(r"^#\s+ÖZET\b.*$", re.M)
 OZET_MIN_WORDS, OZET_MAX_WORDS = 25, 450
@@ -127,7 +129,8 @@ def format_value(raw: Any, rule: str) -> str:
     notation, 2 significant digits: ``3,9e−1``; exact 0 → ``< 1e−300``), ``ciN``
     ((low, high) → ``[+a; +b]``), ``ci3z`` (like ``ci3``, but a bound that rounds to 0 at 3
     decimals is shown with 4: ``[+0,0004; +0,012]``), ``str``, ``shortN`` (first N characters,
-    e.g. a commit hash), ``date`` (``13.12.2026``), ``date_long`` (``13 Aralık 2026``).
+    e.g. a commit hash), ``date`` (``13.12.2026``), ``date_long`` (``13 Aralık 2026``),
+    ``daterange`` ((first, last) → ``05.11.2026`` if equal, else ``28.11–09.12.2026``).
     """
     m = re.fullmatch(r"(dec|sdec|pct|ci|short)(\d)", rule)
     if m:
@@ -158,6 +161,12 @@ def format_value(raw: Any, rule: str) -> str:
         return str(raw)
     if rule == "date":
         return _date_of(raw).strftime("%d.%m.%Y")
+    if rule == "daterange":  # (first, last) → 05.11.2026 | 28.11–09.12.2026 | 30.12.2025–02.01.2026
+        d1, d2 = (_date_of(x) for x in raw)
+        if d1 == d2:
+            return d1.strftime("%d.%m.%Y")
+        left = d1.strftime("%d.%m") if d1.year == d2.year else d1.strftime("%d.%m.%Y")
+        return f"{left}–{d2.strftime('%d.%m.%Y')}"
     if rule == "date_long":
         d = _date_of(raw)
         return f"{d.day} {TR_MONTHS[d.month - 1]} {d.year}"
@@ -405,6 +414,7 @@ class GitHistory:
             return {
                 "first_date": dates[0],
                 "last_date": dates[-1],
+                "date_range": (dates[0], dates[-1]),
                 "n_commits": len(cs),
                 "prs": ", ".join(f"#{n}" for n in prs) if prs else "—",
             }[what]
@@ -734,10 +744,8 @@ def render_citations(text: str, refs: dict[str, Reference]) -> str:
 # ---------------------------------------------------------------------------------------------
 
 #: Placeholders the team fills in by hand before submission: listed by (f), never a failure.
-OPEN_TEAM_PLACEHOLDERS: tuple[str, ...] = (
-    "[EKİP DOLDURACAK: iş bölümü]",
-    "[ŞEKİL: demo ekran görüntüsü — ekip ekleyecek]",
-)
+#: Empty since Phase 15 (iş bölümü and the demo figures were filled in): every marker fails.
+OPEN_TEAM_PLACEHOLDERS: tuple[str, ...] = ()
 #: Any other occurrence of these markers in the rendered report fails (f).
 PLACEHOLDER_RE = re.compile(
     r"\[EKİP[^\]\n]*\]?|\[ŞEKİL[^\]\n]*\]?|\[KÜNYE[^\]\n]*\]?|\[§7[^\]\n]*\]?"
@@ -793,6 +801,48 @@ def ozet_word_count(text: str, registry: dict[str, Any], refs: dict[str, Referen
     rendered = render_refs(render_citations(strip_comments(text), refs), registry)
     body = ozet_text(rendered)
     return None if body is None else count_words(body)
+
+
+# ---------------------------------------------------------------------------------------------
+# Cross-references (Phase 15)
+# ---------------------------------------------------------------------------------------------
+
+HEADING_NUM_RE = re.compile(r"^#{1,2}\s+(\d+(?:\.\d+)?)\.?\s", re.M)
+CAPTION_NUM_RE = re.compile(r"^(?:!\[)?(Tablo|Şekil)\s+(\d+)\.\s", re.M)
+XREF_RE = re.compile(r"\b(?:Bölüm|bölüm|bkz\.)\s+(\d+(?:\.\d+)?)(?!\.\d)|\b(Tablo|Şekil)\s+(\d+)\b")
+
+
+def check_crossrefs(text: str) -> list[str]:
+    """(g) Section, table and figure references must resolve; captions numbered 1..n in order.
+
+    Headings ``# 2. …`` / ``## 2.3 …`` define sections; caption paragraphs ``Tablo n. …`` and
+    figure captions ``![Şekil n. …](…)`` define tables and figures. A reference ``Bölüm 2.3``,
+    ``bkz. 2.3``, ``Tablo n`` or ``Şekil n`` in the body must name one of them. Single section
+    numbers of 10 or more are chapters of the course material (e.g. "Bölüm 16"), not report
+    sections, and are not checked. The reference list is not scanned.
+    """
+    body, _ = split_report(text)
+    problems: list[str] = []
+    sections = set(HEADING_NUM_RE.findall(body))
+    caps: dict[str, list[int]] = {"Tablo": [], "Şekil": []}
+    for kind, n in CAPTION_NUM_RE.findall(body):
+        caps[kind].append(int(n))
+    for kind, nums in caps.items():
+        if nums != list(range(1, len(nums) + 1)):
+            problems.append(f"{kind} captions not numbered 1..n in order: {nums}")
+    for ln, line in enumerate(body.splitlines(), start=1):
+        if CAPTION_NUM_RE.match(line) and line.startswith(("Tablo", "Şekil", "![")):
+            line = line[CAPTION_NUM_RE.match(line).end() :]  # a caption's own label
+        for m in XREF_RE.finditer(line):
+            if m.group(1):
+                sec = m.group(1)
+                if "." not in sec and int(sec) >= 10:
+                    continue
+                if sec not in sections:
+                    problems.append(f"line {ln}: section {sec} not found")
+            elif int(m.group(3)) not in caps[m.group(2)]:
+                problems.append(f"line {ln}: {m.group(2)} {m.group(3)} has no caption")
+    return problems
 
 
 # ---------------------------------------------------------------------------------------------
@@ -870,6 +920,11 @@ def run_checks(
             for ln, ph in other_ph:
                 print(f"    line {ln}: {ph}", file=out)
             ok &= not other_ph
+        xprob = check_crossrefs(text)
+        print(f"(g) cross-references: {len(xprob)} problems", file=out)
+        for msg in xprob:
+            print(f"    {msg}", file=out)
+        ok &= not xprob
     else:
         print(f"(b)/(c) skipped: {report_path} not found", file=out)
     print("OK" if ok else "FAILED", file=out)

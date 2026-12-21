@@ -15,7 +15,7 @@
 #           "_row" = 1-based row number) | regex (pattern, group 1) | exists (file path)
 #   rule    decN | sdecN (signed) | int | pctN (share -> %) | p | psci2 (p-value, scientific,
 #           2 significant digits) | ciN | str | shortN |
-#           date (13.12.2026) | date_long (13 Aralık 2026)
+#           date (13.12.2026) | date_long (13 Aralık 2026) | daterange ((first, last) -> 28.11–09.12.2026)
 #   note    optional
 #
 # Precision (team decision, Phase 13b): MRR@10, Recall@k, nDCG@10, their differences and CIs
@@ -63,7 +63,9 @@ git:
     '12':
       prs: [16]
     '13':
-      prs: [17, 18, 19]
+      prs: [17, 18, 19, 20]
+    '14':
+      prs: [21]
 allowlist:
 - {pattern: 'BM25S?\b', why: 'method name (BM25, BM25S)'}
 - {pattern: \bk1\b, why: BM25 parameter name}
@@ -77,7 +79,9 @@ allowlist:
 - {pattern: '\bFaz \d+[ab]?\b', why: 'project phase label (Faz 0–12), defined in CLAUDE.md'}
 - {pattern: \bAR\d+\b, why: 'research-question label (AR1, AR2, ...)'}
 - {pattern: '\b(?:a|b|c)\)', why: list markers a) b) c)}
-- {pattern: \(25–450 kelime\), why: official template heading ÖZET (25–450 kelime)}
+- {pattern: '\b2229230(?:03|26)\b', why: 'student numbers of the two project leads (cover page, GENEL BİLGİLER; identifiers, not results)'}
+- {pattern: '\b(?:22\.12|06\.10)\.(?:2026\b)?', why: 'dates 22.12.2026 and 06.10.2026 (the year is matched by the builtin year rule first): submission date and topic-notification date (cover page, GENEL BİLGİLER, 2.1; dates, not results; the topic notification e-mail is not in the repository)'}
+- {pattern: '\b6 Ekim planında\b', why: 'column name in Tablo 6 (the plan of the 06.10.2026 topic notification)'}
 - {pattern: Apache-2\.0, why: license name}
 - {pattern: 'Δ[A-Za-z]+@\d+', why: 'difference of a metric with cut-off (ΔMRR@10, ΔnDCG@10)'}
 - {pattern: '^- \(\d\)', why: 'numbered contribution list (1)–(4) in 1.1, written as bullet items'}
@@ -3991,6 +3995,27 @@ numbers:
   - [query_tr, ==, 'col:query_tr_draft']
   - [_row, <=, 50]
   rule: int
+- id: tr.postedit.yagmur.row_from
+  value: '1'
+  source: docs/turkish_postedit_assignment.csv
+  key: [{post_editor: Yağmur}, row_from]
+  rule: int
+  note: Phase 15, 6.1 step table (post-editor by row range, authoritative record)
+- id: tr.postedit.yagmur.row_to
+  value: '50'
+  source: docs/turkish_postedit_assignment.csv
+  key: [{post_editor: Yağmur}, row_to]
+  rule: int
+- id: tr.postedit.toprak.row_from
+  value: '51'
+  source: docs/turkish_postedit_assignment.csv
+  key: [{post_editor: Toprak}, row_from]
+  rule: int
+- id: tr.postedit.toprak.row_to
+  value: '100'
+  source: docs/turkish_postedit_assignment.csv
+  key: [{post_editor: Toprak}, row_to]
+  rule: int
 - id: tr.postedit.identical_rows_51_100
   value: '44'
   source: results/turkish_queries.csv
@@ -6391,7 +6416,7 @@ numbers:
   key: [agreement_with_earlier_run, n_identical_ranks]
   rule: int
 - id: repro.tests_collected
-  value: '501'
+  value: '510'
   source: pytest
   key: [collected]
   rule: int
@@ -6502,6 +6527,8 @@ numbers:
 - {id: file.docs_audit_md, value: docs/audit.md, source: docs/audit.md, op: exists, rule: str}
 - {id: file.PROJE_GUNLUGU_md, value: PROJE_GUNLUGU.md, source: PROJE_GUNLUGU.md, op: exists, rule: str}
 - {id: file.README_md, value: README.md, source: README.md, op: exists, rule: str}
+- {id: file.docs_turkish_postedit_assignment_csv, value: docs/turkish_postedit_assignment.csv, source: docs/turkish_postedit_assignment.csv,
+  op: exists, rule: str}
 - {id: file.CLAUDE_md, value: CLAUDE.md, source: CLAUDE.md, op: exists, rule: str}
 - {id: file.requirements-lock_txt, value: requirements-lock.txt, source: requirements-lock.txt, op: exists, rule: str}
 - {id: file.src_evaluate_py, value: src/evaluate.py, source: src/evaluate.py, op: exists, rule: str}
@@ -6514,28 +6541,6 @@ numbers:
 - {id: file.app_demo_py, value: app/demo.py, source: app/demo.py, op: exists, rule: str}
 - {id: file.src_translate_py, value: src/translate.py, source: src/translate.py, op: exists, rule: str}
 - {id: file.src_privacy_py, value: src/privacy.py, source: src/privacy.py, op: exists, rule: str}
-- id: git.n_prs_merged
-  value: '20'
-  source: git
-  key: [n_prs_merged]
-  rule: int
-- id: git.n_commits
-  value: '56'
-  source: git
-  key: [n_commits]
-  rule: int
-  note: non-merge commits on main
-- id: git.n_commits_claude_coauthor
-  value: '52'
-  source: git
-  key: [n_commits_with_coauthor, Claude]
-  rule: int
-  note: 'non-merge commits on main with a Co-Authored-By: Claude trailer'
-- id: git.pr.1.merged_date
-  value: 05.11.2026
-  source: git
-  key: [pr, 1, merged_date]
-  rule: date
 - id: git.pr.1.merge_commit
   value: a025ebe
   source: git
@@ -6570,11 +6575,6 @@ numbers:
   value: 05.11.2026
   source: git
   key: [pr, 1, last_date]
-  rule: date
-- id: git.pr.2.merged_date
-  value: 05.11.2026
-  source: git
-  key: [pr, 2, merged_date]
   rule: date
 - id: git.pr.2.merge_commit
   value: 788222c
@@ -6611,11 +6611,6 @@ numbers:
   source: git
   key: [pr, 2, last_date]
   rule: date
-- id: git.pr.3.merged_date
-  value: 06.11.2026
-  source: git
-  key: [pr, 3, merged_date]
-  rule: date
 - id: git.pr.3.merge_commit
   value: 7f0b1f6
   source: git
@@ -6650,11 +6645,6 @@ numbers:
   value: 05.11.2026
   source: git
   key: [pr, 3, last_date]
-  rule: date
-- id: git.pr.4.merged_date
-  value: 06.11.2026
-  source: git
-  key: [pr, 4, merged_date]
   rule: date
 - id: git.pr.4.merge_commit
   value: afb29f2
@@ -6691,11 +6681,6 @@ numbers:
   source: git
   key: [pr, 4, last_date]
   rule: date
-- id: git.pr.5.merged_date
-  value: 06.11.2026
-  source: git
-  key: [pr, 5, merged_date]
-  rule: date
 - id: git.pr.5.merge_commit
   value: 353556e
   source: git
@@ -6730,11 +6715,6 @@ numbers:
   value: 06.11.2026
   source: git
   key: [pr, 5, last_date]
-  rule: date
-- id: git.pr.6.merged_date
-  value: 19.11.2026
-  source: git
-  key: [pr, 6, merged_date]
   rule: date
 - id: git.pr.6.merge_commit
   value: ee36d76
@@ -6771,11 +6751,6 @@ numbers:
   source: git
   key: [pr, 6, last_date]
   rule: date
-- id: git.pr.7.merged_date
-  value: 28.11.2026
-  source: git
-  key: [pr, 7, merged_date]
-  rule: date
 - id: git.pr.7.merge_commit
   value: 082db74
   source: git
@@ -6810,11 +6785,6 @@ numbers:
   value: 28.11.2026
   source: git
   key: [pr, 7, last_date]
-  rule: date
-- id: git.pr.8.merged_date
-  value: 28.11.2026
-  source: git
-  key: [pr, 8, merged_date]
   rule: date
 - id: git.pr.8.merge_commit
   value: 228ae61
@@ -6851,11 +6821,6 @@ numbers:
   source: git
   key: [pr, 8, last_date]
   rule: date
-- id: git.pr.9.merged_date
-  value: 09.12.2026
-  source: git
-  key: [pr, 9, merged_date]
-  rule: date
 - id: git.pr.9.merge_commit
   value: 56bda56
   source: git
@@ -6890,11 +6855,6 @@ numbers:
   value: 09.12.2026
   source: git
   key: [pr, 9, last_date]
-  rule: date
-- id: git.pr.10.merged_date
-  value: 09.12.2026
-  source: git
-  key: [pr, 10, merged_date]
   rule: date
 - id: git.pr.10.merge_commit
   value: 82d994b
@@ -7011,11 +6971,6 @@ numbers:
   source: git
   key: [pr, 12, last_date]
   rule: date
-- id: git.pr.13.merged_date
-  value: 10.12.2026
-  source: git
-  key: [pr, 13, merged_date]
-  rule: date
 - id: git.pr.13.merge_commit
   value: c80d36f
   source: git
@@ -7050,11 +7005,6 @@ numbers:
   value: 10.12.2026
   source: git
   key: [pr, 13, last_date]
-  rule: date
-- id: git.pr.14.merged_date
-  value: 10.12.2026
-  source: git
-  key: [pr, 14, merged_date]
   rule: date
 - id: git.pr.14.merge_commit
   value: 7cd7d7d
@@ -7091,11 +7041,6 @@ numbers:
   source: git
   key: [pr, 14, last_date]
   rule: date
-- id: git.pr.15.merged_date
-  value: 10.12.2026
-  source: git
-  key: [pr, 15, merged_date]
-  rule: date
 - id: git.pr.15.merge_commit
   value: 70cb09f
   source: git
@@ -7130,11 +7075,6 @@ numbers:
   value: 10.12.2026
   source: git
   key: [pr, 15, last_date]
-  rule: date
-- id: git.pr.16.merged_date
-  value: 13.12.2026
-  source: git
-  key: [pr, 16, merged_date]
   rule: date
 - id: git.pr.16.merge_commit
   value: 416c50a
@@ -7171,55 +7111,6 @@ numbers:
   source: git
   key: [pr, 16, last_date]
   rule: date
-- id: git.pr.17.merged_date
-  value: 13.12.2026
-  source: git
-  key:
-  - pr
-  - 17
-  - merged_date
-  rule: date
-- id: git.pr.18.merged_date
-  value: 13.12.2026
-  source: git
-  key:
-  - pr
-  - 18
-  - merged_date
-  rule: date
-- id: git.head.hash
-  value: '8ea33ec'
-  source: git
-  key:
-  - head
-  - hash
-  rule: short7
-  note: 'tip of main: the commit the git counts are taken at; refresh with --refresh-git'
-- id: git.head.date
-  value: '18.12.2026'
-  source: git
-  key:
-  - head
-  - date
-  rule: date
-- id: git.pr.19.merged_date
-  value: 18.12.2026
-  source: git
-  key:
-  - pr
-  - 19
-  - merged_date
-  rule: date
-- id: git.phase.0.first_date
-  value: 30.10.2026
-  source: git
-  key: [phase, '0', first_date]
-  rule: date
-- id: git.phase.0.last_date
-  value: 05.11.2026
-  source: git
-  key: [phase, '0', last_date]
-  rule: date
 - id: git.phase.0.n_commits
   value: '5'
   source: git
@@ -7230,26 +7121,12 @@ numbers:
   source: git
   key: [phase, '0', prs]
   rule: str
-- id: git.phase.0.commits.yagmur
-  value: '5'
+- id: git.phase.0.dates
+  value: '30.10–05.11.2026'
   source: git
-  key: [phase, '0', n_commits_by, Yağmur Demirkaya]
-  rule: int
-- id: git.phase.0.commits.toprak
-  value: '0'
-  source: git
-  key: [phase, '0', n_commits_by, Toprak Tahir Omaç]
-  rule: int
-- id: git.phase.1.first_date
-  value: 05.11.2026
-  source: git
-  key: [phase, '1', first_date]
-  rule: date
-- id: git.phase.1.last_date
-  value: 05.11.2026
-  source: git
-  key: [phase, '1', last_date]
-  rule: date
+  key: [phase, '0', date_range]
+  rule: daterange
+  note: first–last commit date of the phase (Tablo 6, Faz 15-2)
 - id: git.phase.1.n_commits
   value: '2'
   source: git
@@ -7260,26 +7137,12 @@ numbers:
   source: git
   key: [phase, '1', prs]
   rule: str
-- id: git.phase.1.commits.yagmur
-  value: '2'
+- id: git.phase.1.dates
+  value: '05.11.2026'
   source: git
-  key: [phase, '1', n_commits_by, Yağmur Demirkaya]
-  rule: int
-- id: git.phase.1.commits.toprak
-  value: '0'
-  source: git
-  key: [phase, '1', n_commits_by, Toprak Tahir Omaç]
-  rule: int
-- id: git.phase.2.first_date
-  value: 05.11.2026
-  source: git
-  key: [phase, '2', first_date]
-  rule: date
-- id: git.phase.2.last_date
-  value: 05.11.2026
-  source: git
-  key: [phase, '2', last_date]
-  rule: date
+  key: [phase, '1', date_range]
+  rule: daterange
+  note: first–last commit date of the phase (Tablo 6, Faz 15-2)
 - id: git.phase.2.n_commits
   value: '2'
   source: git
@@ -7290,26 +7153,12 @@ numbers:
   source: git
   key: [phase, '2', prs]
   rule: str
-- id: git.phase.2.commits.yagmur
-  value: '2'
+- id: git.phase.2.dates
+  value: '05.11.2026'
   source: git
-  key: [phase, '2', n_commits_by, Yağmur Demirkaya]
-  rule: int
-- id: git.phase.2.commits.toprak
-  value: '0'
-  source: git
-  key: [phase, '2', n_commits_by, Toprak Tahir Omaç]
-  rule: int
-- id: git.phase.3.first_date
-  value: 05.11.2026
-  source: git
-  key: [phase, '3', first_date]
-  rule: date
-- id: git.phase.3.last_date
-  value: 05.11.2026
-  source: git
-  key: [phase, '3', last_date]
-  rule: date
+  key: [phase, '2', date_range]
+  rule: daterange
+  note: first–last commit date of the phase (Tablo 6, Faz 15-2)
 - id: git.phase.3.n_commits
   value: '2'
   source: git
@@ -7320,26 +7169,12 @@ numbers:
   source: git
   key: [phase, '3', prs]
   rule: str
-- id: git.phase.3.commits.yagmur
-  value: '2'
+- id: git.phase.3.dates
+  value: '05.11.2026'
   source: git
-  key: [phase, '3', n_commits_by, Yağmur Demirkaya]
-  rule: int
-- id: git.phase.3.commits.toprak
-  value: '0'
-  source: git
-  key: [phase, '3', n_commits_by, Toprak Tahir Omaç]
-  rule: int
-- id: git.phase.4.first_date
-  value: 06.11.2026
-  source: git
-  key: [phase, '4', first_date]
-  rule: date
-- id: git.phase.4.last_date
-  value: 06.11.2026
-  source: git
-  key: [phase, '4', last_date]
-  rule: date
+  key: [phase, '3', date_range]
+  rule: daterange
+  note: first–last commit date of the phase (Tablo 6, Faz 15-2)
 - id: git.phase.4.n_commits
   value: '2'
   source: git
@@ -7350,26 +7185,12 @@ numbers:
   source: git
   key: [phase, '4', prs]
   rule: str
-- id: git.phase.4.commits.yagmur
-  value: '2'
+- id: git.phase.4.dates
+  value: '06.11.2026'
   source: git
-  key: [phase, '4', n_commits_by, Yağmur Demirkaya]
-  rule: int
-- id: git.phase.4.commits.toprak
-  value: '0'
-  source: git
-  key: [phase, '4', n_commits_by, Toprak Tahir Omaç]
-  rule: int
-- id: git.phase.5.first_date
-  value: 06.11.2026
-  source: git
-  key: [phase, '5', first_date]
-  rule: date
-- id: git.phase.5.last_date
-  value: 06.11.2026
-  source: git
-  key: [phase, '5', last_date]
-  rule: date
+  key: [phase, '4', date_range]
+  rule: daterange
+  note: first–last commit date of the phase (Tablo 6, Faz 15-2)
 - id: git.phase.5.n_commits
   value: '3'
   source: git
@@ -7380,26 +7201,12 @@ numbers:
   source: git
   key: [phase, '5', prs]
   rule: str
-- id: git.phase.5.commits.yagmur
-  value: '3'
+- id: git.phase.5.dates
+  value: '06.11.2026'
   source: git
-  key: [phase, '5', n_commits_by, Yağmur Demirkaya]
-  rule: int
-- id: git.phase.5.commits.toprak
-  value: '0'
-  source: git
-  key: [phase, '5', n_commits_by, Toprak Tahir Omaç]
-  rule: int
-- id: git.phase.6.first_date
-  value: 17.11.2026
-  source: git
-  key: [phase, '6', first_date]
-  rule: date
-- id: git.phase.6.last_date
-  value: 17.11.2026
-  source: git
-  key: [phase, '6', last_date]
-  rule: date
+  key: [phase, '5', date_range]
+  rule: daterange
+  note: first–last commit date of the phase (Tablo 6, Faz 15-2)
 - id: git.phase.6.n_commits
   value: '1'
   source: git
@@ -7410,26 +7217,12 @@ numbers:
   source: git
   key: [phase, '6', prs]
   rule: str
-- id: git.phase.6.commits.yagmur
-  value: '0'
+- id: git.phase.6.dates
+  value: '17.11.2026'
   source: git
-  key: [phase, '6', n_commits_by, Yağmur Demirkaya]
-  rule: int
-- id: git.phase.6.commits.toprak
-  value: '1'
-  source: git
-  key: [phase, '6', n_commits_by, Toprak Tahir Omaç]
-  rule: int
-- id: git.phase.7.first_date
-  value: 28.11.2026
-  source: git
-  key: [phase, '7', first_date]
-  rule: date
-- id: git.phase.7.last_date
-  value: 28.11.2026
-  source: git
-  key: [phase, '7', last_date]
-  rule: date
+  key: [phase, '6', date_range]
+  rule: daterange
+  note: first–last commit date of the phase (Tablo 6, Faz 15-2)
 - id: git.phase.7.n_commits
   value: '1'
   source: git
@@ -7440,26 +7233,12 @@ numbers:
   source: git
   key: [phase, '7', prs]
   rule: str
-- id: git.phase.7.commits.yagmur
-  value: '1'
+- id: git.phase.7.dates
+  value: '28.11.2026'
   source: git
-  key: [phase, '7', n_commits_by, Yağmur Demirkaya]
-  rule: int
-- id: git.phase.7.commits.toprak
-  value: '0'
-  source: git
-  key: [phase, '7', n_commits_by, Toprak Tahir Omaç]
-  rule: int
-- id: git.phase.8.first_date
-  value: 28.11.2026
-  source: git
-  key: [phase, '8', first_date]
-  rule: date
-- id: git.phase.8.last_date
-  value: 09.12.2026
-  source: git
-  key: [phase, '8', last_date]
-  rule: date
+  key: [phase, '7', date_range]
+  rule: daterange
+  note: first–last commit date of the phase (Tablo 6, Faz 15-2)
 - id: git.phase.8.n_commits
   value: '9'
   source: git
@@ -7470,26 +7249,12 @@ numbers:
   source: git
   key: [phase, '8', prs]
   rule: str
-- id: git.phase.8.commits.yagmur
-  value: '8'
+- id: git.phase.8.dates
+  value: '28.11–09.12.2026'
   source: git
-  key: [phase, '8', n_commits_by, Yağmur Demirkaya]
-  rule: int
-- id: git.phase.8.commits.toprak
-  value: '1'
-  source: git
-  key: [phase, '8', n_commits_by, Toprak Tahir Omaç]
-  rule: int
-- id: git.phase.9.first_date
-  value: 09.12.2026
-  source: git
-  key: [phase, '9', first_date]
-  rule: date
-- id: git.phase.9.last_date
-  value: 10.12.2026
-  source: git
-  key: [phase, '9', last_date]
-  rule: date
+  key: [phase, '8', date_range]
+  rule: daterange
+  note: first–last commit date of the phase (Tablo 6, Faz 15-2)
 - id: git.phase.9.n_commits
   value: '10'
   source: git
@@ -7500,26 +7265,12 @@ numbers:
   source: git
   key: [phase, '9', prs]
   rule: str
-- id: git.phase.9.commits.yagmur
-  value: '9'
+- id: git.phase.9.dates
+  value: '09.12–10.12.2026'
   source: git
-  key: [phase, '9', n_commits_by, Yağmur Demirkaya]
-  rule: int
-- id: git.phase.9.commits.toprak
-  value: '1'
-  source: git
-  key: [phase, '9', n_commits_by, Toprak Tahir Omaç]
-  rule: int
-- id: git.phase.10.first_date
-  value: 10.12.2026
-  source: git
-  key: [phase, '10', first_date]
-  rule: date
-- id: git.phase.10.last_date
-  value: 10.12.2026
-  source: git
-  key: [phase, '10', last_date]
-  rule: date
+  key: [phase, '9', date_range]
+  rule: daterange
+  note: first–last commit date of the phase (Tablo 6, Faz 15-2)
 - id: git.phase.10.n_commits
   value: '3'
   source: git
@@ -7530,26 +7281,12 @@ numbers:
   source: git
   key: [phase, '10', prs]
   rule: str
-- id: git.phase.10.commits.yagmur
-  value: '3'
+- id: git.phase.10.dates
+  value: '10.12.2026'
   source: git
-  key: [phase, '10', n_commits_by, Yağmur Demirkaya]
-  rule: int
-- id: git.phase.10.commits.toprak
-  value: '0'
-  source: git
-  key: [phase, '10', n_commits_by, Toprak Tahir Omaç]
-  rule: int
-- id: git.phase.11.first_date
-  value: 10.12.2026
-  source: git
-  key: [phase, '11', first_date]
-  rule: date
-- id: git.phase.11.last_date
-  value: 10.12.2026
-  source: git
-  key: [phase, '11', last_date]
-  rule: date
+  key: [phase, '10', date_range]
+  rule: daterange
+  note: first–last commit date of the phase (Tablo 6, Faz 15-2)
 - id: git.phase.11.n_commits
   value: '1'
   source: git
@@ -7560,26 +7297,12 @@ numbers:
   source: git
   key: [phase, '11', prs]
   rule: str
-- id: git.phase.11.commits.yagmur
-  value: '1'
+- id: git.phase.11.dates
+  value: '10.12.2026'
   source: git
-  key: [phase, '11', n_commits_by, Yağmur Demirkaya]
-  rule: int
-- id: git.phase.11.commits.toprak
-  value: '0'
-  source: git
-  key: [phase, '11', n_commits_by, Toprak Tahir Omaç]
-  rule: int
-- id: git.phase.12.first_date
-  value: 13.12.2026
-  source: git
-  key: [phase, '12', first_date]
-  rule: date
-- id: git.phase.12.last_date
-  value: 13.12.2026
-  source: git
-  key: [phase, '12', last_date]
-  rule: date
+  key: [phase, '11', date_range]
+  rule: daterange
+  note: first–last commit date of the phase (Tablo 6, Faz 15-2)
 - id: git.phase.12.n_commits
   value: '5'
   source: git
@@ -7590,34 +7313,14 @@ numbers:
   source: git
   key: [phase, '12', prs]
   rule: str
-- id: git.phase.12.commits.yagmur
-  value: '5'
+- id: git.phase.12.dates
+  value: '13.12.2026'
   source: git
-  key: [phase, '12', n_commits_by, Yağmur Demirkaya]
-  rule: int
-- id: git.phase.12.commits.toprak
-  value: '0'
-  source: git
-  key: [phase, '12', n_commits_by, Toprak Tahir Omaç]
-  rule: int
-- id: git.phase.13.first_date
-  value: 13.12.2026
-  source: git
-  key:
-  - phase
-  - '13'
-  - first_date
-  rule: date
-- id: git.phase.13.last_date
-  value: '18.12.2026'
-  source: git
-  key:
-  - phase
-  - '13'
-  - last_date
-  rule: date
+  key: [phase, '12', date_range]
+  rule: daterange
+  note: first–last commit date of the phase (Tablo 6, Faz 15-2)
 - id: git.phase.13.n_commits
-  value: '8'
+  value: '10'
   source: git
   key:
   - phase
@@ -7625,55 +7328,41 @@ numbers:
   - n_commits
   rule: int
 - id: git.phase.13.prs
-  value: '#17, #18, #19'
+  value: '#17, #18, #19, #20'
   source: git
   key:
   - phase
   - '13'
   - prs
   rule: str
-- id: git.phase.13.commits.yagmur
-  value: '8'
+- id: git.phase.13.dates
+  value: '13.12–18.12.2026'
+  source: git
+  key: [phase, '13', date_range]
+  rule: daterange
+  note: first–last commit date of the phase (Tablo 6, Faz 15-2)
+- id: git.phase.14.n_commits
+  value: '2'
   source: git
   key:
   - phase
-  - '13'
-  - n_commits_by
-  - Yağmur Demirkaya
+  - '14'
+  - n_commits
   rule: int
-- id: git.phase.13.commits.toprak
-  value: '0'
+- id: git.phase.14.prs
+  value: '#21'
   source: git
   key:
   - phase
-  - '13'
-  - n_commits_by
-  - Toprak Tahir Omaç
-  rule: int
-- id: git.prs_merged_by.yagmur
-  value: '20'
+  - '14'
+  - prs
+  rule: str
+- id: git.phase.14.dates
+  value: '18.12.2026'
   source: git
-  key:
-  - prs_merged_by
-  - Yağmur Demirkaya
-  rule: int
-- id: git.prs_merged_by.toprak
-  value: '0'
-  source: git
-  key:
-  - prs_merged_by
-  - Toprak Tahir Omaç
-  rule: int
-- id: git.commits.yagmur
-  value: '53'
-  source: git
-  key: [commits_by, Yağmur Demirkaya]
-  rule: int
-- id: git.commits.toprak
-  value: '3'
-  source: git
-  key: [commits_by, Toprak Tahir Omaç]
-  rule: int
+  key: [phase, '14', date_range]
+  rule: daterange
+  note: first–last commit date of the phase (Tablo 6, Faz 15-2)
 - id: git.commit.445ccdd
   value: 445ccdd
   source: git
@@ -7704,11 +7393,6 @@ numbers:
   source: git
   key: [commit, 7ecd201, date]
   rule: date
-- id: git.commit.c430001
-  value: c430001
-  source: git
-  key: [commit, c430001, exists]
-  rule: str
 - id: git.commit.c430001.date
   value: 08.12.2026
   source: git
@@ -7724,21 +7408,11 @@ numbers:
   source: git
   key: [commit, 3c7a6da, date]
   rule: date
-- id: git.commit.94c73a7
-  value: 94c73a7
-  source: git
-  key: [commit, 94c73a7, exists]
-  rule: str
 - id: git.commit.94c73a7.date
   value: 17.11.2026
   source: git
   key: [commit, 94c73a7, date]
   rule: date
-- id: git.commit.bb99861
-  value: bb99861
-  source: git
-  key: [commit, bb99861, exists]
-  rule: str
 - id: git.commit.bb99861.date
   value: 10.12.2026
   source: git
