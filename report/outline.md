@@ -4,6 +4,21 @@
 
 > Faz 13d notu: AR1–AR7 1.1'in sonuna taşındı; bölüm 3–6 tablo numaraları Tablo 11–20, demo Şekil 4 (aşağıdaki Tablo 12–19 ve Şekil 8 önerileri yerine). Metin: `report/rapor.md`.
 
+> **Faz 15 (Sonuç Raporu biçimi).** Rapor TÜBİTAK 2209-A Sonuç Raporu yapısına göre yeniden düzenlendi; aşağıdaki plan başlıklarının yanındaki "Faz 15:" notu yeni yeri verir. Plan metninin kendisi Faz 13a'daki gibidir (tarihsel kayıt); güncel numaralar `report/rapor.md` ve aşağıdaki eşlemedir. `python -m report.check_numbers` (g) bütün bölüm, tablo ve şekil göndermelerini denetler.
+
+### Faz 15 içindekiler
+
+Kapak; GENEL BİLGİLER; ÖZET; 1. GİRİŞ; 2. YAPILAN ÇALIŞMALAR (2.1 Planlanan ve Gerçekleşen Çalışma, 2.2 Problem Tanımı ve Kapsam, 2.3 Veri ve Önişleme, 2.4 Erişim Yöntemleri, 2.5 Deney Düzeni, Ölçütler ve İstatistiksel Karşılaştırma, 2.6 Doğrulama Bölümünde Ayar Seçimi, 2.7 Ek Deneyler, 2.8 Tekrarlanabilirlik, Güvenlik ve Etik, 2.9 Başarısız Denemeler ve Değişiklikler, 2.10 Gerçekleşen İş-Zaman Çizelgesi, 2.11 Bulgular); 3. SONUÇ (3.1 Tartışma ve Sınırlılıklar, 3.2 Sonuç ve Öneriler); 4. ÇIKTILAR; 5. PROJE İLE İLGİLİ HARCAMA KALEMLERİ; 6. EKİP KATKILARI VE ÜRETKEN YAPAY ZEKÂ KULLANIMI (6.1 Ekip Katkıları, 6.2 Üretken Yapay Zekâ Kullanım Beyanı); imza tablosu; EKLER; KAYNAKLAR.
+
+### Faz 15 yeniden numaralandırma (Faz 13d numarası → Faz 15 numarası)
+
+| Tür | Eşleme |
+|---|---|
+| Bölüm | 1.1 → 1; 1.2 → 1 (hedeflerin durumu 2.1); 2.1 → 2.2; 2.2 → 2.3; 2.3 → 2.4; 2.4 → 2.5; 2.5 → 2.6; 2.6 → 2.7; 2.7 → 2.8; 2.8 → 2.11; 2.9 → 3.1; 3.1 → 2.10; 3.2 → 2.9; 3.3 → 2.8 (Donanım ve yazılım) + Ek Tablo 21; 4 + 5 → 4 ve 6.2; 6 → EKLER; yeni: 2.1, 3.2, 5, 6.1 |
+| Tablo | 1 → 2; 2 → 3; 3 → 4; 4 → 7; 5 → 8; 6 → 9; 7 → 10; 8 → 11; 9 → 12; 10 → 13; 11 → 6; 12 → 15; 13 → 5 (genişletildi); 14 → 21; 15 kaldırıldı (maddeler 4. Çıktılar'a); 16–20 aynı; yeni: Tablo 1 (plan), Tablo 14 (iş bölümü) |
+| Şekil | 1 → 1; 2 → 3; 3 → 4; Şekil 4 yer tutucusu kaldırıldı; yeni demo şekilleri: 2, 5, 6, 7 |
+| Paragraf | P1.1.1 → P1.1; P1.1.2 → P1.2; P1.1.3 → P1.3; P1.1.4 silindi; P1.1.5 → P1.5; P1.2.0 → P1.4; P1.2.k → P1.4.k (tanım) ve P2.1.2 (durum); P2.1.x → P2.2.x; P2.2.x → P2.3.x; P2.3.x → P2.4.x; P2.4.x → P2.5.x; P2.5.x → P2.6.x; P2.6.x → P2.7.x; P2.7.x → P2.8.x; P2.8.x → P2.11.x; P2.9.x → P3.1.x; P3.1.1 → P2.10.1; P3.1.2 → Tablo 15; P3.2.1 → P2.9.1; P3.3.1 → P2.8.5; P4.1 + P5.1 → P4.1; P5.2 → P2.8.4; P5.3 → P6.2.1; P6.1 → PEK.1; yeni: P2.1.1, P2.1.2, P2.11.d1–d3, P3.2.1, P3.2.2, P4.2, P5.1, P6.1.1 |
+
 Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o bölüme girecek maddeler, kullanılacak sayıların `report/numbers.yaml` kimlikleri (`id`), tablolar (Tablo n) ve şekiller (Şekil n) yer alır. `*` bir kimlik ailesini gösterir (ör. `test.full.*.mrr10` = beş yöntemin MRR@10 değeri).
 
 ## Yazım kuralları (karar verildi)
@@ -32,7 +47,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - **Anahtar Kelimeler:** kod arama; bilgi erişimi; BM25; yoğun vektör gösterimleri; CodeSearchNet (öneri).
 - Tablo / şekil: yok.
 
-## 1.1 KONUNUN ÖNEMİ VE ARAŞTIRMA ÖNERİSİNİN BİLİMSEL NİTELİĞİ
+## 1.1 KONUNUN ÖNEMİ VE ARAŞTIRMA ÖNERİSİNİN BİLİMSEL NİTELİĞİ — Faz 15: 1. GİRİŞ
 
 - **Problem.** Geliştiriciler adını bilmedikleri bir işlevi kod tabanında doğal dille arar; sorgu sözcükleri ile kod tanımlayıcıları arasındaki sözcük uyuşmazlığı ("remove" ↔ `delete`) sözcük temelli aramayı zorlar.
 - **Görev tanımı.** Girdi: kısa İngilizce doğal dil sorgusu. Çıktı: aday havuzundaki Python fonksiyonlarından ilgiye göre sıralanmış ilk 10. Sorgu = docstring'in ilk paragrafı, doğru cevap = o docstring'in fonksiyonu (tek doğru cevap).
@@ -42,7 +57,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - Sayılar: gerekmez (isteğe bağlı: `data.test.final`).
 - Tablo / şekil: yok.
 
-## 1.2 AMAÇ VE HEDEFLER
+## 1.2 AMAÇ VE HEDEFLER — Faz 15: 1. GİRİŞ (amaç ve hedefler); durum 2.1
 
 - **Amaç.** Sözcük temelli erişim (BM25, temel yöntem) ile hazır, önceden eğitilmiş yoğun gömmelerin kod aramasında karşılaştırılması; hiçbir model eğitilmedi ya da ince ayarlanmadı.
 - **Araştırma soruları** (hipotez değil):
@@ -56,18 +71,18 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - **Hedefler** (şablondaki "Hedef n:" biçiminde): Hedef 1 tekrar üretilebilir veri hazırlama; Hedef 2 BM25 ve yoğun erişim uygulaması ve valid üzerinde ayar seçimi; Hedef 3 test bölümünde tek değerlendirme ve istatistiksel karşılaştırma; Hedef 4 ek deneyler (hibrit, gerçek sorgular, Türkçe sorgular, çeviri-sonra-arama); Hedef 5 hata analizi; Hedef 6 açık depo, demo ve tekrar üretim.
 - Sayılar: yok. Tablo / şekil: yok.
 
-## 2. YÖNTEM
+## 2. YÖNTEM — Faz 15: 2. YAPILAN ÇALIŞMALAR
 
 (Şablonun "2. YÖNTEM" başlığının altında kısa bir giriş paragrafı: bölümün düzeni.)
 
-### 2.1 Problem Tanımı, Kapsam ve Araştırma Soruları
+### 2.1 Problem Tanımı, Kapsam ve Araştırma Soruları — Faz 15: 2.2
 
 - Girdi / çıktı / tek doğru cevap varsayımı; kapsam: yalnız Python, fonksiyon düzeyi, İngilizce sorgular (ek: Türkçe).
 - Her fonksiyon hem aday hem sorgu; değerlendirme havuzu = filtrelenmiş bölümün tamamı (`data.valid.final`, `data.test.final`).
 - Sınırlar: model eğitimi yok; havuz dışı arama yok; ilk 10 dışında kalan doğru cevabın karşılıklı sırası 0.
 - Sayılar: `data.valid.final`, `data.test.final`. Tablo / şekil: yok.
 
-### 2.2 Veri ve Önişleme
+### 2.2 Veri ve Önişleme — Faz 15: 2.3
 
 - **Veri.** CodeSearchNet Python alt kümesi, Hugging Face Hub, sabit revizyon `data.revision`; yalnız valid ve test parquet dosyaları, SHA-256 doğrulaması; train bölümü kullanılmadı (tek kayıtlı istisna: 2.6). Ham boyutlar `data.valid.raw`, `data.test.raw`; depo sayısı `data.*.n_repos`.
 - **Sorgu çıkarımı.** Docstring'in ilk paragrafı; parametre / dönüş / hata bölümleri ve doctest kesildi; upstream önek kalıntısı (`data.*.docstring_prefix`, `data.*.docstring_prefix_share`) temizlendi.
@@ -78,7 +93,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - **Tablo 1** — Veri filtreleri (valid / test, her adımda çıkarılan ve kalan). Kaynak: `docs/report_pack/tables/tablo_01_veri_filtreleri.*`; sayılar `data.*.filter.*`.
 - Ders materyali: Bölüm 3, Bölüm 4.
 
-### 2.3 Erişim Yöntemleri
+### 2.3 Erişim Yöntemleri — Faz 15: 2.4
 
 - **BM25.** Kendi numpy / scipy uygulaması; `bm25s` ile çapraz kontrol (yalnız sıralama denkliği; raporlanan sonuçlarda kullanılmadı). Robertson IDF = ln((N − n + 0,5)/(n + 0,5)) [formüldeki rakamlar için allowlist kararı gerekir, bkz. "Açık noktalar"]; her farklı sorgu terimi bir kez sayılır. Sözcükleme türleri (a), (b), (c) tanımları. Temel yöntem: (a), `param.bm25_a.k1`, `param.bm25_a.b`; seçilen: (c), `param.bm25_c.k1`, `param.bm25_c.b`.
 - **Yoğun erişim.** all-MiniLM-L6-v2 (sentence-transformers; `model.minilm.revision`) ve UniXcoder (düz transformers, yalnız kodlayıcı kipi, ortalama havuzlama; resmî kullanım CodeBERT deposu `model.codebert.commit`; `model.unixcoder.revision`, safetensors dönüşümü, main `model.unixcoder.main_parent`). L2 normalizasyonu, kosinüs = iç çarpım, numpy ile tam kaba kuvvet arama; en çok girdi uzunluğu `param.max_len` (belge ve sorgu).
@@ -87,7 +102,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - **Tablo 2** — Kullanılan modeller: ad, revizyon, parametre / boyut, en çok girdi uzunluğu, havuzlama, lisans, eğitim verisinde CodeSearchNet var mı (yeni tablo; kaynak `docs/model_notes.md`, `docs/sources.md`; sayılar `model.*.revision`, `param.max_len`).
 - Ders materyali: Bölüm 3, Bölüm 5, Bölüm 8, §11.6, Bölüm 16 (§16.4.1).
 
-### 2.4 Deney Düzeni, Ölçütler ve İstatistiksel Karşılaştırma
+### 2.4 Deney Düzeni, Ölçütler ve İstatistiksel Karşılaştırma — Faz 15: 2.5
 
 - Ölçütler: MRR@10 (birincil), Recall@1/5/10; gerçek sorgularda nDCG@10 (kazanç 2^g − 1) ve Recall@10.
 - İstatistik: sorgular üzerinden eşleştirilmiş bootstrap %95 güven aralığı (`stat.n_resamples` yeniden örnekleme, tohum `stat.seed`, düzey `stat.confidence`) ve Recall@10 isabetleri için kesin McNemar testi (Efron ve Tibshirani 1993; Smucker ve ark. 2007; McNemar 1947).
@@ -96,7 +111,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - Tablo / şekil: yok (süreler Ek'te, Tablo 16).
 - Ders materyali: §4.7–4.8; Bölüm 16 (erişim ölçütleri).
 
-### 2.5 Doğrulama Bölümünde Ayar Seçimi
+### 2.5 Doğrulama Bölümünde Ayar Seçimi — Faz 15: 2.6
 
 - Seçim kuralı (her deneyden önce sabitlendi): en yüksek valid MRR@10.
 - Sözcükleme ablasyonu: `valid.bm25.tok_{a,b,c}.*`; eşleştirilmiş farklar `cmp.valid.tok_b_vs_a.*`, `cmp.valid.tok_c_vs_b.*`; sözlük boyutları `valid.bm25.tok_*.vocab`; negatif IDF'li terimler `valid.bm25.tok_*.negative_idf_terms`.
@@ -106,7 +121,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - Dondurulmuş yapılandırma (Faz 6'dan önce): dört yöntem + hibrit.
 - **Tablo 3** — Valid seçim tablosu (kaynak `docs/report_pack/tables/tablo_02_valid_secim.*`). Tam k1 × b ızgarası Ek'te (**Tablo 15**).
 
-### 2.6 Ek Deneyler
+### 2.6 Ek Deneyler — Faz 15: 2.7
 
 - **Gerçek sorgular (Faz 7).** github/CodeSearchNet'in 99 sorgusu ve insan etiketleri (commit `real.commit`, MIT); URL eşleşmesi train olmadan `real.matched_without_train` / `real.annotations` (`real.match_rate_without_train`) kaldı; train bölümü yalnız etiketli fonksiyonları bulmak için kullanıldı (kayıtlı istisna) → `real.annotations_matched` (`real.match_rate`); havuz `real.pool` (= test havuzu + `real.pool_extra`); değerlendirilen sorgu `real.n_evaluated` (Recall@10 için `real.n_recall`); not birleştirme = ortalama; etiketsiz = 0. Kaynak: `docs/real_queries.md`.
 - **Türkçe sorgular (Faz 8).** `tr.n_queries` test sorgusu; kod biçimli (`tr.sample.excluded_code`) ve uzun (`tr.sample.excluded_long`) sorgular dışlandı, uygun `tr.sample.eligible`; **yapay zekâ taslağı + insan son düzeltmesi** (taslakla aynı kalan `tr.postedit.identical`, değişen `tr.postedit.changed`; satır 1–50 Yağmur Demirkaya, 51–100 Toprak Tahir Omaç); sorgular kod karışık. Çok dilli MiniLM (`model.multilingual.revision`) eklendi.
@@ -115,7 +130,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - Tablo / şekil: yok (bulgular 2.8'de).
 - Ders materyali: §3.9 (Cohen's kappa), Bölüm 16 (nDCG, §16.9.1 etiketlenmemiş belgeler), Bölüm 8 (çok dilli gömmeler).
 
-### 2.7 Tekrarlanabilirlik, Güvenlik ve Etik
+### 2.7 Tekrarlanabilirlik, Güvenlik ve Etik — Faz 15: 2.8
 
 - Sabit revizyonlar (veri `data.revision`, modeller `model.*.revision`), SHA-256 manifesti, uzak kod yok (`trust_remote_code` kullanılmadı), pickle yok, safetensors; yalnız pickle ağırlığı olan modellerde Hub'ın safetensors dönüşümü ve doğrulaması (UniXcoder: model kartındaki benzerlikler `model.unixcoder.card_sim_1` / `model.unixcoder.card_sim_2` yeniden üretildi; opus-mt: bayt düzeyinde eşitlik).
 - Makineler arası tekrar üretim: işlenmiş veri özetleri aynı (`repro.processed_test_sha` = `repro.windows.processed_test_sha`); test sıralarının Mac–Windows uyumu `repro.test_minilm_identical_ranks` / `repro.test_minilm_n`, BM25 `repro.test_bm25c_identical_ranks` (valid uyumu yalnız günlükte olduğundan raporda kullanılmaz; Windows süreleri ve sürümleri de alıntılanmaz). Hızlı koşu tekrarı: `repro.quick.ref{1,2}.*.ranks_differ` / `repro.quick.n_queries` (gömmeler önbellekten okunur; yeniden kodlama değil, arama ve değerlendirme hattının tekrarı).
@@ -124,7 +139,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - Tek komutla yeniden üretim: `python -m src.run_all` (Faz 2–6) ve `--quick`.
 - Tablo / şekil: yok.
 
-### 2.8 Bulgular
+### 2.8 Bulgular — Faz 15: 2.11
 
 - **AR1 — Ana sonuçlar.** `test.full.{bm25_a,bm25_c,minilm,unixcoder,hybrid}.{mrr10,r1,r5,r10}`; eşleştirilmiş karşılaştırmalar `cmp.test.minilm_vs_bm25c.*`, `cmp.test.unixcoder_vs_bm25c.*`, `cmp.test.unixcoder_vs_minilm.*` (yakın; testte UniXcoder lehine küçük fark; valid'de berabere), `cmp.test.hybrid_vs_*`; nDCG@10 `test.full.*.ndcg10` (Faz 13b'de saklanan sıralardan türetildi; tek doğru cevapta nDCG@10 MRR@10'a çok yakın bilgi taşır, yalnız tabloda).
   - **Tablo 4** — Test, tam havuz: beş yöntem (kaynak pack Tablo 3).
@@ -145,7 +160,7 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - **AR7 — Hata analizi.** Dağılım `ea.dist.{group}.{1..7}` (ve `.share`); baskın kategoriler (BM25 başarısız: sözcük uyuşmazlığı `ea.dist.bm25_fail_minilm_ok.2`; ikisi de başarısız: eşdeğer fonksiyon `ea.dist.both_fail.3`); uyum `ea.agree.count` / `ea.agree.n` (`ea.agree.rate`), kişi ve grup bazında `ea.agree.*`, kappa `ea.kappa` (çapalama yanlılığı); değiştirilen etiket `ea.changed`; somut örnekler `docs/error_analysis.md` §5 (depo adıyla, kod gösterilmeden).
   - **Tablo 11** — Hata kategorileri (pack Tablo 13). **Şekil 7** — hata kategorileri (pack Şekil 7). Uyum ve karışıklık matrisi Ek'te (**Tablo 17**, **Tablo 18**).
 
-### 2.9 Tartışma ve Sınırlılıklar
+### 2.9 Tartışma ve Sınırlılıklar — Faz 15: 3.1
 
 - AR'lere kısa cevaplar (sayısız özet + 2.8'e gönderme).
 - **Sızıntı (zorunlu).** all-MiniLM-L6-v2'nin eğitim verisinde CodeSearchNet var; UniXcoder CodeSearchNet verisiyle ön eğitildi (Guo ve ark. 2022, Ek B; bölümler belirtilmemiş → "değerlendirme verisini görmüş olabilir"). Mutlak yoğun skorlar şişkin olabilir; genel – koda özel model farkı yalnız alan eğitimiyle açıklanamaz.
@@ -157,16 +172,16 @@ Bu dosya yalnız plandır; metin henüz yazılmadı. Her başlığın altında o
 - Gelecek çalışmalar 4'te.
 - Ders materyali: Bölüm 4 (dış geçerlilik, sızıntı).
 
-## 3. PROJE YÖNETİMİ
+## 3. PROJE YÖNETİMİ — Faz 15: 2.9, 2.10, 6.1
 
-### 3.1 Çalışma Takvimi
+### 3.1 Çalışma Takvimi — Faz 15: 2.10
 
 - Takvim yalnız git geçmişinden türetildi (`git.phase.*`, `git.pr.*`); proje günlüğü tarihleri kullanılmadı. İlk commit `git.first_commit_date`; güvenlik kurallarıyla yeniden başlangıç `git.restart_date`; toplam birleştirilmiş PR `git.n_prs_merged`; son teslim 22 Aralık 2026.
 - **Tablo 12** — Faz, PR'lar, ilk / son commit tarihi, birleştirme tarihi (aşağıdaki "Git'ten takvim" tablosunun Türkçe hâli; her hücre bir registry kimliği).
 - **Planlanan ve gerçekleşen.** "Planlanan" sütunu yalnız depoda yazılı plan olan yerlerde: CLAUDE.md'nin ilk faz listesi (commit `git.commit.c612f47`, `git.commit.c612f47.date`; Faz 0–9, tarihsiz) ve yeniden başlangıç listesi (commit `git.commit.f3d0599`, `git.commit.f3d0599.date`; Faz 0–11, tarihsiz). İki listede de tarih yok → tarih sütunu "yazılı plan yok". Faz 12 hiçbir planda yok (CLAUDE.md'ye 13 Aralık 2026'da `git.commit.8e21368` ile eklendi). 26 Ekim 2026 tarihli proje planı depoda olmadığı için kullanılmaz (bkz. depo tutarlılığı listesi).
 - **Katkılar.** **Tablo 13** — git'ten olgusal katkı tablosu (commit sayıları `git.phase.*.commits.{yagmur,toprak}`, `git.commits.*`; PR yazarı / birleştiren `git.pr.*.authors`, `git.pr.*.merger`) ve günlükteki commit dışı işler (Faz 6 koşusu ve makineler arası kontrol Windows'ta; Türkçe son düzeltme 1–50 / 51–100; hata etiketi doğrulaması 30 / 30). Anlatı: **[EKİP DOLDURACAK]**. Anlatının tutarlı olması gereken yerler aşağıda listelendi.
 
-### 3.2 Risk Yönetimi
+### 3.2 Risk Yönetimi — Faz 15: 2.9 (Başarısız Denemeler ve Değişiklikler)
 
 Yalnız gerçekleşen riskler ve nasıl ele alındıkları (kaynak: `PROJE_GUNLUGU.md`, `docs/report_pack/planned_vs_actual.md` §3–4). **Tablo 14** — Risk, ne oldu, etkisi, alınan önlem:
 
@@ -181,14 +196,14 @@ Yalnız gerçekleşen riskler ve nasıl ele alındıkları (kaynak: `PROJE_GUNLU
 - Donanım farkı (MPS / CPU) → sıra uyumu ölçüldü (`repro.test_minilm_identical_ranks`).
 - Önlenemeyen risk: modellerin eğitim verisinde CodeSearchNet (yalnız raporlandı).
 
-### 3.3 Araştırma Olanakları
+### 3.3 Araştırma Olanakları — Faz 15: 2.8 (Donanım ve yazılım) ve Ek Tablo 21
 
 - Donanım: ekip üyelerinin kendi bilgisayarları (MacBook Air, Apple Silicon, MPS; Windows dizüstü, CPU). Google Colab yedekti, kullanılmadı.
 - Yazılım: Python `repro.python_minor`, açık kaynak kütüphaneler (`repro.version.*`), GitHub (özel depo, teslimde açılacak).
 - Veri ve modeller herkese açık; harcama yapılmadı.
 - Süre bilgisi Ek'te (**Tablo 16**; valid, MacBook: `valid.bm25.timing.*`, `valid.*.single_query_ms`).
 
-## 4. ARAŞTIRMA ÖNERİSİNİN YAYGIN ETKİSİ
+## 4. ARAŞTIRMA ÖNERİSİNİN YAYGIN ETKİSİ — Faz 15: 4. ÇIKTILAR
 
 - Çıktılar: açık GitHub deposu (kod, `repro.tests_collected` test, belgeler, sonuç dosyaları, proje günlüğü), Streamlit demo (yalnız valid havuzu, localhost, Türkçe sorgu için çeviri seçeneği), tek komutla yeniden üretim, bu rapor ve sayı kaydı (`report/numbers.yaml`).
 - Eğitimsel değer: ders materyalindeki yöntemlerin gerçek bir görevde uçtan uca uygulanması; şeffaf BM25 uygulaması ve ders materyalindeki örneklerin testlerle yeniden üretimi.
@@ -196,18 +211,18 @@ Yalnız gerçekleşen riskler ve nasıl ele alındıkları (kaynak: `PROJE_GUNLU
 - Gelecek çalışmalar: CodeSearchNet'i görmemiş modellerle karşılaştırma; parçalama / uzun bağlam; çoklu doğru cevaplı ve gerçek sorgulu değerlendirme; insan tarafından sıfırdan yazılmış Türkçe sorgular; çok dilli kod modelleri; ince ayar (bu projenin kapsamı dışında).
 - Tablo / şekil: yok (demo ekran görüntüsü "Görseller"de).
 
-## 5. BELİRTMEK İSTEDİĞİNİZ DİĞER KONULAR
+## 5. BELİRTMEK İSTEDİĞİNİZ DİĞER KONULAR — Faz 15: 2.8 (lisanslar), 4 (depo), 6.2 (yapay zekâ beyanı)
 
 - **Lisanslar.** Veri: CodeSearchNet (Hub kartı "other"; her örnek kendi deposunun lisansını taşır; veri depoya konmadı, yeniden dağıtılmadı); 99 sorgu ve etiketler MIT; modeller Apache-2.0; yeniden kullanılan kod: CodeBERT deposu (MIT, yeniden yazıldı), Lucene durak sözcük listesi (Apache-2.0); proje kodu MIT (`LICENSE`). Kaynak: `docs/sources.md`.
 - **Depo bağlantısı:** [DEPO BAĞLANTISI — teslimde eklenecek].
 - **Üretken yapay zekâ kullanım beyanı** (CLAUDE.md §8 ve `docs/report_pack/ai_disclosure_tr.md` ile aynı anlamda): kod, ekip kararları altında Claude Code (Anthropic) ile yazıldı (ana daldaki `git.n_commits` commit'in `git.n_commits_claude_coauthor`'ı Claude ortak yazar satırı taşıyor); belge taslakları Claude Code ile hazırlandı; Türkçe sorgu taslakları ve hata analizi ön etiketleri yapay zekâ tarafından üretildi, insanlar tarafından doğrulandı / düzeltildi (`tr.postedit.*`, `ea.agree.*`); bu rapor yapay zekâ yardımıyla taslak olarak hazırlandı ve ekip tarafından doğrulandı. Tasarım kararları, onaylar, doğrulama ve son okuma ekibe aittir.
 
-### Görseller
+### Görseller — Faz 15: Şekil 2, 5, 6, 7 (demo)
 
 - **Şekil 8** — Demo ekran görüntüsü ("read a json file into a dict" sorgusu; görüntüde kod varsa kaynak depo adı görünmeli). Ekip alacak.
 - Karar (ekip): ana şekiller (Şekil 1–7) 2.8'de metnin yanında mı kalsın, yoksa şablondaki gibi bu başlık altında mı toplansın? Plan: 2.8'de; burada yalnız demo görseli.
 
-## 6. EKLER
+## 6. EKLER — Faz 15: EKLER
 
 - **Tablo 15** — BM25 k1 × b ızgarası (valid; `valid.bm25.grid.*`).
 - **Tablo 16** — Süreler (valid, MacBook; pack Tablo 16).

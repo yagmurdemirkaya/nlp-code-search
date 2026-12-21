@@ -1,21 +1,30 @@
-"""Build report/build/rapor.docx from report/rapor.md with the look of report/template_2209a.docx.
+"""Build report/build/rapor.docx from report/rapor.md in the look of the Phase 15 template
+(report/template_sonuc_raporu.docx).
 
 Standard library only (zipfile + XML strings): the template's own parts (styles, numbering,
-theme, settings, header, footer) are copied unchanged, and only ``word/document.xml`` is
-generated, using the template's style ids:
+theme, settings, header, footers) are copied unchanged, and only ``word/document.xml`` is
+generated. All layout comes from the template's styles (report/make_template.py, Phase 15:
+Times New Roman, A4, 2.5 cm margins); the body carries no direct font, size or spacing:
 
 =========================  =====================================================
-Markdown                   Word (template style id / formatting)
+Markdown                   Word (template style id)
 =========================  =====================================================
 ``# text``                 ``Balk1`` (heading 1); ``{.center}`` at the end centers it
 ``## text``                ``Balk2`` (heading 2)
-paragraph                  ``Normal`` (justified); ``**Lead.** text`` = bold lead-in
+paragraph                  ``Normal``; ``**Lead.** text`` = bold lead-in
+``**whole line bold**``    ``AraBaslik`` (kept with the next paragraph)
+``text {.kapak}``          ``Kapak`` (cover line); ``{.kapakbaslik}`` = ``KapakBaslik``
+``\\vspace``               ``KapakBosluk`` (empty cover spacer)
+``\\sectionbreak``         end of the cover section (template's cover ``<w:sectPr>``)
 ``- item``                 ``ListeMaddemi`` (List Bullet)
-pipe table                 ``TabloKlavuzu`` (Table Grid), 8 pt cells, bold header row
-``Tablo n. …`` / ``Şekil   ``SmallNote`` (Small Note caption)
+pipe table                 ``TabloKlavuzu`` (Table Grid), full text width, fixed layout; cells
+                           ``TabloBaslik`` (header row, repeated) / ``TabloMetni`` /
+                           ``TabloMetniSon`` (last row, kept with the caption); rows never
+                           split; empty trailing header cells merge into the first
+``Tablo n. …`` / ``Şekil   ``SmallNote`` (caption)
 n. …`` paragraph
-``![Şekil n. …](png)``     centered inline picture + ``SmallNote`` caption below
-paragraphs under           hanging indent 312 twips (template reference style)
+``![Şekil n. …](png)``     ``SekilParagraf`` picture at text width + ``SmallNote`` caption below
+paragraphs under           ``Kaynakca`` (hanging indent)
 ``# KAYNAKLAR``
 ``\\newpage``              page break
 ``<!-- … -->``             dropped
@@ -50,19 +59,15 @@ from report.check_numbers import (
     run_checks,
     strip_comments,
 )
+from report.make_template import TARGET as TEMPLATE
+from report.make_template import TEXT_HEIGHT_TWIPS, TEXT_WIDTH_TWIPS
 
-TEMPLATE = REPO / "report" / "template_2209a.docx"
 SOURCE = REPO / "report" / "rapor.md"
 OUT_DIR = REPO / "report" / "build"
 
-HEADER_TEXT = "Doğal Dil İşleme Dersi • Dönem Projesi Raporu"
-FOOTER_TEXT = "[Ad Soyad]  |  Doğal Dille Kod Arama  |  "
-HEADER_PLACEHOLDER = "[Üst bilgi: ders adı / rapor türü]"
-FOOTER_PLACEHOLDER = "[Ad Soyad]  |  [Proje adı]  |  "
-
-# Text width of the template page: 12240 − 2 × 1247 twips = 9746 twips; 1 twip = 635 EMU.
-TEXT_WIDTH_EMU = 9746 * 635
-FIGURE_WIDTH_SHARE = 0.9
+TWIP_EMU = 635
+TEXT_WIDTH_EMU = TEXT_WIDTH_TWIPS * TWIP_EMU
+MAX_FIGURE_HEIGHT_EMU = int(TEXT_HEIGHT_TWIPS * TWIP_EMU * 0.6)
 FIXED_ZIP_TIME = (2026, 1, 1, 0, 0, 0)
 REFERENCES_HEADING = "KAYNAKLAR"
 
@@ -96,37 +101,34 @@ W_NS = (
 INLINE_RE = re.compile(r"(\*\*.+?\*\*|`[^`]+`|(?<![\w*])\*[^*\s][^*]*?\*(?![\w*]))")
 
 
-def runs(text: str, size: int | None = None, bold: bool = False) -> str:
+def runs(text: str) -> str:
     """Markdown inline text → ``<w:r>`` runs (bold, italic; code spans as plain text)."""
     out = []
     for part in INLINE_RE.split(text):
         if not part:
             continue
-        b, i, t = bold, False, part
+        b, i, t = False, False, part
         if part.startswith("**") and part.endswith("**") and len(part) > 4:
             b, t = True, part[2:-2]
         elif part.startswith("`") and part.endswith("`"):
             t = part[1:-1]
         elif part.startswith("*") and part.endswith("*") and len(part) > 2:
             i, t = True, part[1:-1]
-        rpr = "".join(
-            [
-                "<w:b/>" if b else "",
-                "<w:i/>" if i else "",
-                '<w:color w:val="auto"/>',
-                f'<w:sz w:val="{size}"/>' if size else "",
-            ]
-        )
-        out.append(f'<w:r><w:rPr>{rpr}</w:rPr><w:t xml:space="preserve">{escape(t)}</w:t></w:r>')
+        rpr = ("<w:b/>" if b else "") + ("<w:i/>" if i else "")
+        rpr = f"<w:rPr>{rpr}</w:rPr>" if rpr else ""
+        out.append(f'<w:r>{rpr}<w:t xml:space="preserve">{escape(t)}</w:t></w:r>')
     return "".join(out)
 
 
-def para(text: str, style: str | None = None, jc: str = "both", extra_ppr: str = "") -> str:
+def para(text: str, style: str | None = None, center: bool = False) -> str:
     ps = f'<w:pStyle w:val="{style}"/>' if style else ""
-    ppr = (
-        f'<w:pPr>{ps}{extra_ppr}<w:jc w:val="{jc}"/><w:rPr><w:color w:val="auto"/></w:rPr></w:pPr>'
-    )
+    jc = '<w:jc w:val="center"/>' if center else ""
+    ppr = f"<w:pPr>{ps}{jc}</w:pPr>" if ps or jc else ""
     return f"<w:p>{ppr}{runs(text)}</w:p>"
+
+
+def empty_para(style: str, inner_ppr: str = "") -> str:
+    return f'<w:p><w:pPr><w:pStyle w:val="{style}"/>{inner_ppr}</w:pPr></w:p>'
 
 
 # ---------------------------------------------------------------------------------------------
@@ -139,30 +141,145 @@ def split_row(line: str) -> list[str]:
     return [c.strip() for c in cells]
 
 
+def _visible(cell: str) -> str:
+    return re.sub(r"\*\*|`", "", cell)
+
+
+#: Approximate width of one character of 9 pt Times New Roman (bold, conservative) and the
+#: left + right cell margins, in twips; used only to size table columns.
+CHAR_TWIPS, CELL_MARGIN_TWIPS = 92, 230
+
+
+def column_widths(rows: list[list[str]], total: int = TEXT_WIDTH_TWIPS) -> list[int]:
+    """Column widths (twips) summing to ``total``.
+
+    Each column is at least as wide as its longest word or short cell (so words are not broken),
+    capped at 35% of the width; the remaining width is shared in proportion to the longest cell
+    text.
+    """
+    n = len(rows[0])
+    texts = [[_visible(r[i]) for r in rows] for i in range(n)]
+    # a short cell ("Faz 0", "13.12.2026") is kept on one line; a longer one may wrap at spaces
+    longest_word = [
+        max((len(t) if len(t) <= 12 else max(map(len, t.split()), default=1)) for t in col)
+        for col in texts
+    ]
+    minw = [min(0.35 * total, CHAR_TWIPS * k + CELL_MARGIN_TWIPS) for k in longest_word]
+    want = [max(3, min(60, max(len(t) for t in col))) for col in texts]
+    fixed: dict[int, float] = {}
+    while True:
+        free = [i for i in range(n) if i not in fixed]
+        room = total - sum(fixed.values())
+        share = {i: room * want[i] / sum(want[j] for j in free) for i in free}
+        low = [i for i in free if share[i] < minw[i]]
+        if not low:
+            break
+        for i in low:
+            fixed[i] = minw[i]
+        if len(fixed) == n:  # everything at its minimum: scale down proportionally
+            scale = total / sum(fixed.values())
+            share = {i: fixed[i] * scale for i in range(n)}
+            fixed = {}
+            break
+    widths = {**fixed, **share}
+    out = [round(widths[i]) for i in range(n)]
+    out[-1] += total - sum(out)
+    return out
+
+
+#: Advance widths of Times Roman in 1/1000 em (Adobe Times-Roman AFM, metric-compatible with
+#: Times New Roman); Turkish letters take the width of their base letter, anything else 556.
+_TIMES_WIDTHS: dict[str, int] = {
+    **dict.fromkeys(" ,.", 250),
+    **dict.fromkeys("ijlt:;/ıİI", 278),
+    **dict.fromkeys("fr()[]-'", 333),
+    **dict.fromkeys("sşJ", 389),
+    **dict.fromkeys("aceçzv?", 444),
+    **dict.fromkeys("bdghknopquxyüöğ0123456789_#*$", 500),
+    **dict.fromkeys("FPSŞZ", 556),
+    **dict.fromkeys("ELT=+<>×−∈", 611),
+    **dict.fromkeys("BCÇR", 667),
+    **dict.fromkeys("ADGĞHKNOÖQUÜVXY", 722),
+    **dict.fromkeys("wm", 778),
+    **dict.fromkeys("%M", 889),
+    "W": 944,
+    "@": 921,
+    '"': 408,
+    "{": 480,
+    "}": 480,
+    "&": 778,
+}
+#: Height of one 9 pt table line (single spacing, Times New Roman) and the extra height of a row
+#: (paragraph spacing 20 + 20 twips plus some padding), in twips.
+TABLE_LINE_TWIPS, TABLE_PARA_EXTRA_TWIPS = 210, 80
+
+
+def table_cell_lines(text: str, width: int, bold: bool = False) -> int:
+    """Lines a cell needs at 9 pt Times New Roman: greedy wrap at spaces (long tokens wrap
+    anywhere). The usable width is the cell width minus the margins, less 4% so that a line the
+    renderer would just break is counted as broken."""
+    usable = (width - 216) * 0.96
+    scale = 9 * 20 / 1000 * (1.08 if bold else 1.0)
+
+    def w(s: str) -> float:
+        return sum(_TIMES_WIDTHS.get(ch, 556) for ch in s) * scale
+
+    lines, cur, space = 1, 0.0, w(" ")
+    for word in _visible(text).replace("*", "").split():
+        ww = w(word)
+        if cur and cur + space + ww <= usable:
+            cur += space + ww
+            continue
+        if cur:
+            lines += 1
+        while ww > usable:  # an unbreakable token longer than the cell
+            lines += 1
+            ww -= usable
+        cur = ww
+    return lines
+
+
 def table_xml(rows: list[list[str]]) -> str:
-    """Pipe table → template table: Table Grid, 100% width, 8 pt, bold header row."""
+    """Pipe table → full-width Table Grid with fixed layout (long tokens wrap inside the page).
+
+    Column widths: :func:`column_widths`. The header row repeats on
+    every page; no row is split across pages; the last row is kept with the caption below.
+    Empty trailing cells of the header row are merged into the last non-empty one (gridSpan).
+    """
     n = max(len(r) for r in rows)
-    lens = [max(3, max(len(r[i]) if i < len(r) else 0 for r in rows)) for i in range(n)]
-    total = sum(lens)
-    widths = [max(400, round(5000 * x / total)) for x in lens]  # fiftieths of a percent
-    grid = "".join(f'<w:gridCol w:w="{round(9746 * w / 5000)}"/>' for w in widths)
+    rows = [r + [""] * (n - len(r)) for r in rows]
+    tw = column_widths(rows)
+    grid = "".join(f'<w:gridCol w:w="{w}"/>' for w in tw)
     trs = []
+    last = len(rows) - 1
     for ri, r in enumerate(rows):
-        tcs = []
+        style = "TabloBaslik" if ri == 0 else ("TabloMetniSon" if ri == last else "TabloMetni")
+        cells: list[tuple[str, int, int]] = []  # (text, span, width)
         for ci in range(n):
-            txt = r[ci] if ci < len(r) else ""
-            ppr = (
-                '<w:pPr><w:spacing w:before="40" w:after="40" w:line="240" w:lineRule="auto"/>'
-                '<w:jc w:val="left"/><w:rPr><w:color w:val="auto"/></w:rPr></w:pPr>'
-            )
+            if ri == 0 and ci > 0 and r[ci] == "" and all(c == "" for c in r[ci:]):
+                txt, span, w = cells[-1]
+                cells[-1] = (txt, span + 1, w + tw[ci])
+            else:
+                cells.append((r[ci], 1, tw[ci]))
+        tcs = []
+        for txt, span, w in cells:
+            gs = f'<w:gridSpan w:val="{span}"/>' if span > 1 else ""
             tcs.append(
-                f'<w:tc><w:tcPr><w:tcW w:w="{widths[ci]}" w:type="pct"/></w:tcPr>'
-                f"<w:p>{ppr}{runs(txt, size=16, bold=ri == 0)}</w:p></w:tc>"
+                f'<w:tc><w:tcPr><w:tcW w:w="{w}" w:type="dxa"/>{gs}</w:tcPr>'
+                f'<w:p><w:pPr><w:pStyle w:val="{style}"/></w:pPr>{runs(txt)}</w:p></w:tc>'
             )
-        hdr = "<w:trPr><w:tblHeader/></w:trPr>" if ri == 0 else ""
-        trs.append(f"<w:tr>{hdr}{''.join(tcs)}</w:tr>")
+        hdr = "<w:tblHeader/>" if ri == 0 else ""
+        # minimum row height from the estimated line count: Pages' PDF export otherwise sizes
+        # some rows one line short and clips their last line
+        lines = max(table_cell_lines(txt, w, bold=ri == 0) for txt, _, w in cells)
+        h = lines * TABLE_LINE_TWIPS + TABLE_PARA_EXTRA_TWIPS
+        trs.append(
+            f'<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="{h}" w:hRule="atLeast"/>{hdr}'
+            f"</w:trPr>{''.join(tcs)}</w:tr>"
+        )
     tblpr = (
-        '<w:tblPr><w:tblStyle w:val="TabloKlavuzu"/><w:tblW w:w="5000" w:type="pct"/>'
+        f'<w:tblPr><w:tblStyle w:val="TabloKlavuzu"/><w:tblW w:w="{TEXT_WIDTH_TWIPS}" '
+        'w:type="dxa"/><w:tblLayout w:type="fixed"/>'
         '<w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" '
         'w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr>'
     )
@@ -201,17 +318,22 @@ class Media:
         return rid
 
 
+def figure_extent(w: int, h: int) -> tuple[int, int]:
+    """Picture size in EMU: text width, scaled down only if taller than 60% of the text height."""
+    cx = TEXT_WIDTH_EMU
+    cy = int(cx * h / w)
+    if cy > MAX_FIGURE_HEIGHT_EMU:
+        cx = int(cx * MAX_FIGURE_HEIGHT_EMU / cy)
+        cy = MAX_FIGURE_HEIGHT_EMU
+    return cx, cy
+
+
 def picture_xml(path: Path, rid: str, pid: int) -> str:
-    w, h, dpi = png_size(path)
-    cx = int(w / dpi * 914400)
-    cy = int(h / dpi * 914400)
-    max_cx = int(TEXT_WIDTH_EMU * FIGURE_WIDTH_SHARE)
-    if cx > max_cx:
-        cy = int(cy * max_cx / cx)
-        cx = max_cx
+    w, h, _ = png_size(path)
+    cx, cy = figure_extent(w, h)
     name = escape(path.name)
     return (
-        '<w:p><w:pPr><w:keepNext/><w:spacing w:after="60"/><w:jc w:val="center"/></w:pPr>'
+        '<w:p><w:pPr><w:pStyle w:val="SekilParagraf"/></w:pPr>'
         f'<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">'
         f'<wp:extent cx="{cx}" cy="{cy}"/><wp:docPr id="{pid}" name="{name}"/>'
         '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>'
@@ -230,9 +352,22 @@ def picture_xml(path: Path, rid: str, pid: int) -> str:
 
 IMAGE_RE = re.compile(r"^!\[(.*)\]\(([^)]+)\)\s*$")
 CAPTION_RE = re.compile(r"^(?:\*\*)?(Tablo|Şekil)\s+\d+\.")
+CLASS_RE = re.compile(r"\s*\{\.(kapak|kapakbaslik)\}\s*$")
+WHOLE_BOLD_RE = re.compile(r"^\*\*[^*]+\*\*$")
+SECT_IN_PARA_RE = re.compile(r"<w:pPr>(?:(?!</w:pPr>).)*?(<w:sectPr\b.*?</w:sectPr>)</w:pPr>", re.S)
+FINAL_SECT_RE = re.compile(r"(<w:sectPr\b(?:(?!<w:sectPr\b).)*?</w:sectPr>)\s*</w:body>", re.S)
 
 
-def body_xml(md: str, media: Media, repo: Path = REPO) -> str:
+def template_sections(template_doc: str) -> tuple[str, str]:
+    """(cover section, main section) ``<w:sectPr>`` of the template's document.xml."""
+    cover = SECT_IN_PARA_RE.search(template_doc)
+    main = FINAL_SECT_RE.search(template_doc)
+    if not cover or not main:
+        raise ValueError("template lacks the cover or the main section properties")
+    return cover.group(1), main.group(1)
+
+
+def body_xml(md: str, media: Media, repo: Path = REPO, cover_sect: str = "") -> str:
     """Convert the restricted Markdown of rapor.md into the body of word/document.xml."""
     md = re.sub(r"<!--.*?-->", "", md, flags=re.S)
     lines = md.splitlines()
@@ -245,10 +380,16 @@ def body_xml(md: str, media: Media, repo: Path = REPO) -> str:
         if not buf:
             return
         text = " ".join(s.strip() for s in buf)
-        if CAPTION_RE.match(text):
+        cls = CLASS_RE.search(text)
+        if cls:
+            style = "KapakBaslik" if cls.group(1) == "kapakbaslik" else "Kapak"
+            out.append(para(text[: cls.start()], style))
+        elif CAPTION_RE.match(text):
             out.append(para(text, "SmallNote"))
         elif in_refs:
-            out.append(para(text, extra_ppr='<w:ind w:left="312" w:hanging="312"/>'))
+            out.append(para(text, "Kaynakca"))
+        elif WHOLE_BOLD_RE.match(text):
+            out.append(para(text, "AraBaslik"))
         else:
             out.append(para(text))
         buf.clear()
@@ -266,14 +407,26 @@ def body_xml(md: str, media: Media, repo: Path = REPO) -> str:
             out.append('<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
             i += 1
             continue
+        if s == "\\vspace":
+            flush(buf)
+            out.append(empty_para("KapakBosluk"))
+            i += 1
+            continue
+        if s == "\\sectionbreak":
+            flush(buf)
+            if not cover_sect:
+                raise ValueError("\\sectionbreak needs the template's cover section")
+            out.append(empty_para("Kapak", cover_sect))
+            i += 1
+            continue
         m = re.match(r"^(#{1,2})\s+(.*)$", s)
         if m:
             flush(buf)
             text = m.group(2)
-            jc = "both"
-            if text.endswith("{.center}"):
-                text, jc = text[: -len("{.center}")].rstrip(), "center"
-            out.append(para(text, "Balk1" if len(m.group(1)) == 1 else "Balk2", jc=jc))
+            center = text.endswith("{.center}")
+            if center:
+                text = text[: -len("{.center}")].rstrip()
+            out.append(para(text, "Balk1" if len(m.group(1)) == 1 else "Balk2", center=center))
             in_refs = len(m.group(1)) == 1 and text.strip().upper() == REFERENCES_HEADING
             i += 1
             continue
@@ -314,35 +467,24 @@ def body_xml(md: str, media: Media, repo: Path = REPO) -> str:
 
 
 def document_xml(template_doc: str, body: str) -> str:
-    """Keep the template's <w:sectPr> (page size, margins, header/footer refs)."""
-    sect = re.search(r"<w:sectPr.*?</w:sectPr>", template_doc, re.S)
-    if not sect:
-        raise ValueError("template has no section properties")
+    """Body + the template's main <w:sectPr> (page size, margins, footer, page numbering)."""
+    _, main_sect = template_sections(template_doc)
     return (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-        f"<w:document {W_NS}><w:body>{body}{sect.group(0)}</w:body></w:document>"
+        f"<w:document {W_NS}><w:body>{body}{main_sect}</w:body></w:document>"
     )
 
 
 def build_docx(md: str, out_path: Path, template: Path = TEMPLATE, repo: Path = REPO) -> Path:
     media = Media()
-    body = body_xml(md, media, repo)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(template) as zin:
         names = zin.namelist()
         parts = {n: zin.read(n) for n in names}
-    doc = document_xml(parts["word/document.xml"].decode("utf-8"), body)
-    header = parts["word/header1.xml"].decode("utf-8")
-    footer = parts["word/footer1.xml"].decode("utf-8")
-    if escape(HEADER_PLACEHOLDER) not in header or escape(FOOTER_PLACEHOLDER) not in footer:
-        raise ValueError("header/footer placeholders not found in the template")
-    parts["word/header1.xml"] = header.replace(
-        escape(HEADER_PLACEHOLDER), escape(HEADER_TEXT)
-    ).encode("utf-8")
-    parts["word/footer1.xml"] = footer.replace(
-        escape(FOOTER_PLACEHOLDER), escape(FOOTER_TEXT)
-    ).encode("utf-8")
-    parts["word/document.xml"] = doc.encode("utf-8")
+    template_doc = parts["word/document.xml"].decode("utf-8")
+    cover_sect, _ = template_sections(template_doc)
+    body = body_xml(md, media, repo, cover_sect)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    parts["word/document.xml"] = document_xml(template_doc, body).encode("utf-8")
     rels = parts["word/_rels/document.xml.rels"].decode("utf-8")
     extra = []
     for k, (rid, path) in enumerate(media.items, start=1):

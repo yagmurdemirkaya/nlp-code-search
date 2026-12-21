@@ -63,7 +63,9 @@ git:
     '12':
       prs: [16]
     '13':
-      prs: [17, 18, 19]
+      prs: [17, 18, 19, 20]
+    '14':
+      prs: [21]
 allowlist:
 - {pattern: 'BM25S?\b', why: 'method name (BM25, BM25S)'}
 - {pattern: \bk1\b, why: BM25 parameter name}
@@ -77,7 +79,9 @@ allowlist:
 - {pattern: '\bFaz \d+[ab]?\b', why: 'project phase label (Faz 0–12), defined in CLAUDE.md'}
 - {pattern: \bAR\d+\b, why: 'research-question label (AR1, AR2, ...)'}
 - {pattern: '\b(?:a|b|c)\)', why: list markers a) b) c)}
-- {pattern: \(25–450 kelime\), why: official template heading ÖZET (25–450 kelime)}
+- {pattern: '\b2229230(?:03|26)\b', why: 'student numbers of the two project leads (cover page, GENEL BİLGİLER; identifiers, not results)'}
+- {pattern: '\b(?:22\.12|06\.10)\.(?:2026\b)?', why: 'dates 22.12.2026 and 06.10.2026 (the year is matched by the builtin year rule first): submission date and topic-notification date (cover page, GENEL BİLGİLER, 2.1; dates, not results; the topic notification e-mail is not in the repository)'}
+- {pattern: '\b6 Ekim planında\b', why: 'column name in Tablo 6 (the plan of the 06.10.2026 topic notification)'}
 - {pattern: Apache-2\.0, why: license name}
 - {pattern: 'Δ[A-Za-z]+@\d+', why: 'difference of a metric with cut-off (ΔMRR@10, ΔnDCG@10)'}
 - {pattern: '^- \(\d\)', why: 'numbered contribution list (1)–(4) in 1.1, written as bullet items'}
@@ -3991,6 +3995,27 @@ numbers:
   - [query_tr, ==, 'col:query_tr_draft']
   - [_row, <=, 50]
   rule: int
+- id: tr.postedit.yagmur.row_from
+  value: '1'
+  source: docs/turkish_postedit_assignment.csv
+  key: [{post_editor: Yağmur}, row_from]
+  rule: int
+  note: Phase 15, 6.1 step table (post-editor by row range, authoritative record)
+- id: tr.postedit.yagmur.row_to
+  value: '50'
+  source: docs/turkish_postedit_assignment.csv
+  key: [{post_editor: Yağmur}, row_to]
+  rule: int
+- id: tr.postedit.toprak.row_from
+  value: '51'
+  source: docs/turkish_postedit_assignment.csv
+  key: [{post_editor: Toprak}, row_from]
+  rule: int
+- id: tr.postedit.toprak.row_to
+  value: '100'
+  source: docs/turkish_postedit_assignment.csv
+  key: [{post_editor: Toprak}, row_to]
+  rule: int
 - id: tr.postedit.identical_rows_51_100
   value: '44'
   source: results/turkish_queries.csv
@@ -6391,7 +6416,7 @@ numbers:
   key: [agreement_with_earlier_run, n_identical_ranks]
   rule: int
 - id: repro.tests_collected
-  value: '501'
+  value: '506'
   source: pytest
   key: [collected]
   rule: int
@@ -6502,6 +6527,8 @@ numbers:
 - {id: file.docs_audit_md, value: docs/audit.md, source: docs/audit.md, op: exists, rule: str}
 - {id: file.PROJE_GUNLUGU_md, value: PROJE_GUNLUGU.md, source: PROJE_GUNLUGU.md, op: exists, rule: str}
 - {id: file.README_md, value: README.md, source: README.md, op: exists, rule: str}
+- {id: file.docs_turkish_postedit_assignment_csv, value: docs/turkish_postedit_assignment.csv, source: docs/turkish_postedit_assignment.csv,
+  op: exists, rule: str}
 - {id: file.CLAUDE_md, value: CLAUDE.md, source: CLAUDE.md, op: exists, rule: str}
 - {id: file.requirements-lock_txt, value: requirements-lock.txt, source: requirements-lock.txt, op: exists, rule: str}
 - {id: file.src_evaluate_py, value: src/evaluate.py, source: src/evaluate.py, op: exists, rule: str}
@@ -6515,18 +6542,18 @@ numbers:
 - {id: file.src_translate_py, value: src/translate.py, source: src/translate.py, op: exists, rule: str}
 - {id: file.src_privacy_py, value: src/privacy.py, source: src/privacy.py, op: exists, rule: str}
 - id: git.n_prs_merged
-  value: '20'
+  value: '21'
   source: git
   key: [n_prs_merged]
   rule: int
 - id: git.n_commits
-  value: '56'
+  value: '58'
   source: git
   key: [n_commits]
   rule: int
   note: non-merge commits on main
 - id: git.n_commits_claude_coauthor
-  value: '52'
+  value: '54'
   source: git
   key: [n_commits_with_coauthor, Claude]
   rule: int
@@ -7188,7 +7215,7 @@ numbers:
   - merged_date
   rule: date
 - id: git.head.hash
-  value: '8ea33ec'
+  value: '4196c29'
   source: git
   key:
   - head
@@ -7617,7 +7644,7 @@ numbers:
   - last_date
   rule: date
 - id: git.phase.13.n_commits
-  value: '8'
+  value: '10'
   source: git
   key:
   - phase
@@ -7625,7 +7652,7 @@ numbers:
   - n_commits
   rule: int
 - id: git.phase.13.prs
-  value: '#17, #18, #19'
+  value: '#17, #18, #19, #20'
   source: git
   key:
   - phase
@@ -7633,7 +7660,7 @@ numbers:
   - prs
   rule: str
 - id: git.phase.13.commits.yagmur
-  value: '8'
+  value: '10'
   source: git
   key:
   - phase
@@ -7650,8 +7677,74 @@ numbers:
   - n_commits_by
   - Toprak Tahir Omaç
   rule: int
+- id: git.pr.20.merged_date
+  value: '18.12.2026'
+  source: git
+  key:
+  - pr
+  - 20
+  - merged_date
+  rule: date
+- id: git.pr.21.merged_date
+  value: '18.12.2026'
+  source: git
+  key:
+  - pr
+  - 21
+  - merged_date
+  rule: date
+- id: git.phase.14.first_date
+  value: '18.12.2026'
+  source: git
+  key:
+  - phase
+  - '14'
+  - first_date
+  rule: date
+- id: git.phase.14.last_date
+  value: '18.12.2026'
+  source: git
+  key:
+  - phase
+  - '14'
+  - last_date
+  rule: date
+- id: git.phase.14.n_commits
+  value: '2'
+  source: git
+  key:
+  - phase
+  - '14'
+  - n_commits
+  rule: int
+- id: git.phase.14.prs
+  value: '#21'
+  source: git
+  key:
+  - phase
+  - '14'
+  - prs
+  rule: str
+- id: git.phase.14.commits.yagmur
+  value: '2'
+  source: git
+  key:
+  - phase
+  - '14'
+  - n_commits_by
+  - Yağmur Demirkaya
+  rule: int
+- id: git.phase.14.commits.toprak
+  value: '0'
+  source: git
+  key:
+  - phase
+  - '14'
+  - n_commits_by
+  - Toprak Tahir Omaç
+  rule: int
 - id: git.prs_merged_by.yagmur
-  value: '20'
+  value: '21'
   source: git
   key:
   - prs_merged_by
@@ -7665,7 +7758,7 @@ numbers:
   - Toprak Tahir Omaç
   rule: int
 - id: git.commits.yagmur
-  value: '53'
+  value: '55'
   source: git
   key: [commits_by, Yağmur Demirkaya]
   rule: int

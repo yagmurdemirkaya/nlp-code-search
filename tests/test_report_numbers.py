@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import zipfile
 from pathlib import Path
 
 import pytest
 
-from report.build_report import TEMPLATE, build_docx, png_size
+from report.build_report import TEMPLATE, build_docx, figure_extent, png_size, table_xml
 from report.check_numbers import (
     REPO,
     Context,
@@ -17,6 +18,7 @@ from report.check_numbers import (
     RegistryError,
     bare_numbers,
     check_citations,
+    check_crossrefs,
     check_registry,
     cited_keys,
     count_words,
@@ -36,6 +38,7 @@ from report.check_numbers import (
     unknown_refs,
     walk,
 )
+from report.make_template import TEXT_WIDTH_TWIPS, build_template
 
 MINUS = "−"
 
@@ -354,25 +357,75 @@ def test_find_placeholders_open_and_other(tmp_path: Path):
         "Durum: TO VERIFY.\n# KAYNAKLAR\n{{ref:textbook}}\n"
     )
     open_, other = find_placeholders(text, refs)
-    assert [ph for _, ph in open_] == [
+    assert open_ == []  # Phase 15: no open team placeholder is allowed any more
+    assert [ph for _, ph in other] == [
         "[EKİP DOLDURACAK: iş bölümü]",
         "[ŞEKİL: demo ekran görüntüsü — ekip ekleyecek]",
-    ]
-    assert [ph for _, ph in other] == [
         "[EKİP DOLDURACAK]",
         "[ŞEKİL: başka]",
         "[§7 EKİP ONAYI BEKLİYOR]",
         "TO VERIFY",
         "[KÜNYE HOCAYA SORULACAK]",  # inside the rendered reference entry
     ]
-    assert other[0][0] == 4  # comment lines are kept as blank lines
+    assert other[2][0] == 4  # comment lines are kept as blank lines
 
 
-def test_real_report_has_only_open_team_placeholders():
+def test_real_report_has_no_placeholders():
     text = (REPO / "report" / "rapor.md").read_text(encoding="utf-8")
     open_, other = find_placeholders(text, load_references())
-    assert other == []
-    assert len(open_) == 2
+    assert other == [] and open_ == []
+
+
+def test_check_crossrefs_finds_unresolved_references():
+    text = "\n".join(
+        [
+            "# 1. GİRİŞ",
+            "Bkz. Bölüm 2.1, Tablo 1, Şekil 1 ve ders materyalinin Bölüm 16'sı.",
+            "## 2.1 Plan",
+            "| A |",
+            "|---|",
+            "| x |",
+            "",
+            "Tablo 1. Açıklama; Tablo 3'e bakınız.",
+            "",
+            "![Şekil 2. Yanlış numara.](a.png)",
+            "Bölüm 2.4 ve bkz. 3.1 yok; Bölüm 1 var.",
+            "# KAYNAKLAR",
+            "Tablo 9 burada denetlenmez.",
+        ]
+    )
+    assert check_crossrefs(text) == [
+        "Şekil captions not numbered 1..n in order: [2]",
+        "line 2: Şekil 1 has no caption",
+        "line 8: Tablo 3 has no caption",
+        "line 11: section 2.4 not found",
+        "line 11: section 3.1 not found",
+    ]
+
+
+def test_real_report_structure_and_crossrefs():
+    """Phase 15: Sonuç Raporu headings in order; every reference resolves."""
+    text = (REPO / "report" / "rapor.md").read_text(encoding="utf-8")
+    assert check_crossrefs(text) == []
+    body = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    h1 = re.findall(r"^# (.+)$", body, re.M)
+    assert h1 == [
+        "ÖZET",
+        "1. GİRİŞ",
+        "2. YAPILAN ÇALIŞMALAR",
+        "3. SONUÇ",
+        "4. ÇIKTILAR",
+        "5. PROJE İLE İLGİLİ HARCAMA KALEMLERİ",
+        "6. EKİP KATKILARI VE ÜRETKEN YAPAY ZEKÂ KULLANIMI",
+        "EKLER",
+        "KAYNAKLAR",
+    ]
+    h2 = re.findall(r"^## (\d+\.\d+) ", body, re.M)
+    assert h2 == [f"2.{i}" for i in range(1, 12)] + ["3.1", "3.2", "6.1", "6.2"]
+    cover, rest = body.split("\\sectionbreak", 1)
+    assert "SONUÇ RAPORU {.kapakbaslik}" in cover and "2209" not in cover
+    assert "| GENEL BİLGİLER | |" in rest.split("# ÖZET")[0]
+    assert "herkese açılacak" not in body and "önerisi" not in body
 
 
 # ------------------------------------------------------------------------------- derived results
@@ -584,9 +637,20 @@ def test_build_docx_uses_template_styles(tmp_path: Path):
     md = "\n".join(
         [
             "<!-- yorum -->",
+            "Kapak satırı {.kapak}",
+            "",
+            "SONUÇ RAPORU {.kapakbaslik}",
+            "",
+            "\\vspace",
+            "",
+            "\\sectionbreak",
+            "",
             "# Başlık {.center}",
             "## 2.1 Alt bölüm",
             "**Kalın.** Gövde & metni.",
+            "",
+            "**Tamamı kalın ara başlık**",
+            "",
             "- madde",
             "",
             "| A | B |",
@@ -606,17 +670,70 @@ def test_build_docx_uses_template_styles(tmp_path: Path):
     with zipfile.ZipFile(out) as z:
         names = z.namelist()
         doc = z.read("word/document.xml").decode("utf-8")
-        header = z.read("word/header1.xml").decode("utf-8")
         footer = z.read("word/footer1.xml").decode("utf-8")
         rels = z.read("word/_rels/document.xml.rels").decode("utf-8")
         styles_same = z.read("word/styles.xml") == zipfile.ZipFile(TEMPLATE).read("word/styles.xml")
     assert styles_same
     assert '<w:pStyle w:val="Balk1"/><w:jc w:val="center"/>' in doc
     assert '<w:pStyle w:val="Balk2"/>' in doc and '<w:pStyle w:val="ListeMaddemi"/>' in doc
-    assert '<w:tblStyle w:val="TabloKlavuzu"/>' in doc and '<w:sz w:val="16"/>' in doc
+    assert '<w:pStyle w:val="Kapak"/>' in doc and '<w:pStyle w:val="KapakBaslik"/>' in doc
+    assert '<w:pStyle w:val="KapakBosluk"/>' in doc and '<w:pStyle w:val="AraBaslik"/>' in doc
+    assert '<w:tblStyle w:val="TabloKlavuzu"/>' in doc and '<w:tblLayout w:type="fixed"/>' in doc
+    assert '<w:pStyle w:val="TabloBaslik"/>' in doc and '<w:pStyle w:val="TabloMetniSon"/>' in doc
+    assert re.search(
+        r'<w:cantSplit/><w:trHeight w:val="\d+" w:hRule="atLeast"/><w:tblHeader/>', doc
+    )
+    assert '<w:pStyle w:val="Kaynakca"/>' in doc
     assert doc.count('<w:pStyle w:val="SmallNote"/>') == 2
-    assert '<w:ind w:left="312" w:hanging="312"/>' in doc
-    assert "Gövde &amp; metni." in doc and "yorum" not in doc
-    assert "<w:sectPr" in doc and "word/media/image1.png" in names and "media/image1.png" in rels
-    assert "Doğal Dil İşleme Dersi • Dönem Projesi Raporu" in header
-    assert "Doğal Dille Kod Arama" in footer and "PAGE" in footer and "[Proje adı]" not in footer
+    assert '<w:pStyle w:val="SekilParagraf"/>' in doc
+    # styles only: no direct font, size or colour in the body
+    assert "<w:sz " not in doc and "<w:rFonts" not in doc and "<w:color" not in doc
+    assert "Gövde &amp; metni." in doc and "yorum" not in doc and "{.kapak" not in doc
+    # two sections: the cover (empty footer, in a paragraph) and the main one (page 1)
+    assert doc.count("<w:sectPr") == 2 and '<w:pgNumType w:start="1"/>' in doc
+    assert doc.index("rIdFooterCover") < doc.index("Başlık")
+    assert "word/media/image1.png" in names and "media/image1.png" in rels
+    assert "Doğal Dil İşleme Dersi Projesi" in footer and "PAGE" in footer
+
+
+def test_template_is_fresh_and_times_new_roman(tmp_path: Path):
+    """The committed template equals a fresh build from template_2209a.docx (Phase 15 layout)."""
+    fresh = build_template(target=tmp_path / "t.docx")
+    assert fresh.read_bytes() == TEMPLATE.read_bytes()
+    with zipfile.ZipFile(TEMPLATE) as z:
+        styles = z.read("word/styles.xml").decode("utf-8")
+        theme = z.read("word/theme/theme1.xml").decode("utf-8")
+        doc = z.read("word/document.xml").decode("utf-8")
+        header = z.read("word/header1.xml").decode("utf-8")
+    assert "Aptos" not in styles and 'typeface="Times New Roman"' in theme
+    normal = re.search(r'w:styleId="Normal".*?</w:style>', styles, re.S).group(0)
+    assert '<w:sz w:val="22"/>' in normal and 'w:line="276"' in normal and 'w:after="120"' in normal
+    assert '<w:jc w:val="both"/>' in normal
+    assert '<w:sz w:val="24"/>' in re.search(r'w:styleId="Balk1".*?</w:style>', styles, re.S).group(
+        0
+    )
+    assert '<w:sz w:val="18"/>' in re.search(
+        r'w:styleId="SmallNote".*?</w:style>', styles, re.S
+    ).group(0)
+    assert '<w:pgSz w:w="11906" w:h="16838"/>' in doc and doc.count('w:left="1418"') == 2
+    assert "<w:t>" not in header  # no header text
+
+
+def test_table_xml_full_width_and_header_merge():
+    xml = table_xml([["GENEL BİLGİLER", ""], ["**Konu**", "metin"], ["a", "b"]])
+    assert '<w:gridSpan w:val="2"/>' in xml and xml.count("<w:tc>") == 5
+    widths = [int(w) for w in re.findall(r'<w:gridCol w:w="(\d+)"/>', xml)]
+    assert sum(widths) == TEXT_WIDTH_TWIPS
+    assert f'<w:tblW w:w="{TEXT_WIDTH_TWIPS}" w:type="dxa"/>' in xml
+    cx, cy = figure_extent(2910, 1626)
+    assert cx == TEXT_WIDTH_TWIPS * 635 and cy < cx
+
+
+def test_table_cell_lines_estimates_wrapping() -> None:
+    from report.build_report import table_cell_lines
+
+    assert table_cell_lines("Ortak", 4000) == 1
+    long = "Geliştirme ortamı, veri indirme, önişleme ve sızıntı denetimi"
+    assert table_cell_lines(long, 4535) == 2  # just too long for one line at 9 pt
+    assert table_cell_lines(long, 9070) == 1
+    assert table_cell_lines("x" * 200, 1500) > 5  # unbreakable token wraps anywhere
